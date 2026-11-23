@@ -9,7 +9,7 @@ _Last updated: 2026-11-24_
 | Phase | Status |
 |---|---|
 | 0 Inspect & plan | ✅ Approved 2026-11-22 (commit 492019c, pushed) |
-| 1 Foundation | ✅ Approved 2026-11-24 |
+| 1 Foundation | ✅ Approved 2026-11-24 (phase commit aec244b + CI fix a5a80de, pushed; CI green) |
 | 2 Synthetic data & ingestion | Not started. Starts with 🔶 embedding model decision, then 🔶 ERD sign-off |
 | 3 Retrieval & eval harness | Not started |
 | 4 HSE Assistant | Not started |
@@ -31,7 +31,8 @@ _Last updated: 2026-11-24_
 - **Tooling:** ruff, mypy --strict, eslint, tsc strict, `alembic check`, and the Makefile all pass locally. GitHub Actions CI is written. **Its first run happens on push.**
 
 ## Known issues / shortcuts
-- CI has not run yet (needs the push). Confirm it's green after approval.
+- CI green on a5a80de (run 45293269876). The first run on aec244b failed: a bare `models/` in .gitignore had kept `backend/app/db/models/` out of Git. Cache patterns are now root-anchored, and a fresh clone passes lint, types and 38 tests.
+- CI annotations: pnpm/action-setup@v4 and astral-sh/setup-uv@v6 still target Node 20 (warning only). Bump them when Node 24 versions are confirmed.
 - No server-side session revocation (logout clears the cookie; the token stays valid until expiry, 8h). Future work: a denylist.
 - `POST /auth/register` reveals whether an email exists (409). Accepted for the demo.
 - Dark-mode tokens exist, but there's no theme toggle.
