@@ -149,3 +149,19 @@ Each entry: **Context → Decision → Consequences.** Status is `Accepted`, `Pr
 - No gradients or decorative effects.
 - Empty sections show an honest empty state with no buttons, because the spec forbids controls that do nothing.
 **Consequences:** Phases 2–8 use the tokens for risk levels and statuses. Dark mode tokens exist, but there is no theme toggle yet.
+
+---
+
+# Phase 2: Synthetic data and ingestion
+
+## ADR-021 — Embedding model: bge-small-en-v1.5 (384 dims), pinned snapshot via fastembed
+**Status:** Accepted (user choice at the 🔶 decision point) · Phase 2
+**Context:** The chunk table's `vector(D)` column fixes the dimension. Options were bge-small (384), bge-base (768) and OpenAI text-embedding-3-small (1536, paid API).
+**Decision:**
+- Default to `BAAI/bge-small-en-v1.5`, 384 dims, 512-token input limit, through fastembed.
+- Queries use `query_embed` (BGE query instruction) and passages use `embed`.
+- Facts verified on fastembed 0.9.1:
+  - fastembed serves bge-small as **Qdrant's quantized ONNX export** (`Qdrant/bge-small-en-v1.5-onnx-Q`), not BAAI's original PyTorch weights. Eval results must say so.
+  - There is no `revision` argument. Pinning is done by `make download-models`, which fetches an exact Hub commit (`EMBEDDING_REVISION`) with `huggingface_hub`. The app then loads that snapshot via fastembed's `specific_model_path`. Every chunk records `embedding_model`, and each eval result records the revision.
+  - **bge-m3 is not supported** by fastembed for dense embeddings. The Phase 3 model comparison needs an eval-only route for it, proposed then (not a runtime dependency).
+**Consequences:** Free, offline after one download, fast on a 4-CPU / 3.8 GB Docker VM. Small index. Retrieval quality on jargon is measured, not assumed, in Phase 3.
