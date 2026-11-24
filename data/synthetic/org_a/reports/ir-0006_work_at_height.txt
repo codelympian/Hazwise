@@ -1,0 +1,66 @@
+Incident Investigation Report IR-0006
+=====================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Report No: IR-0006
+Report Date: 2024-10-21
+Site: Halden Chemical Works (fictional)
+Area: Drum Filling Shed
+Department: Maintenance
+Activity: Work at height (scaffold)
+Equipment: Scaffold at column C-301
+Incident Type: injury incident
+Hazard Category: Falls from height
+Actual Severity: 2
+Potential Severity: 5
+
+1. Summary
+
+During the reporting period, an injury incident occurred during Work at height (scaffold) work in Drum Filling Shed at Halden Chemical Works (fictional). Minor strain to the technician's shoulder.
+
+
+2. Description of Event
+
+a three-person mechanical team found that the Scaffold at column C-301 had a missing toe board and handrail on the top lift. The scaffold tag showed it had been inspected the previous week. A spanner dropped from the platform and landed near people below. The area was made safe and the event was reported to the shift supervisor, who started an investigation.
+
+
+3. Immediate Causes
+
+- Edge protection was incomplete on the working platform.
+- A scaffold board had been removed without re-tagging the scaffold.
+
+4. Root Cause Analysis
+
+The investigation team used a structured root cause analysis.
+
+
+4.1 Root Cause
+
+Weekly scaffold inspections did not include a check for alterations since the last inspection.
+
+
+4.2 Contributing Factors
+
+- Inadequate inspection
+- Dropped object controls missing
+
+5. Unsafe Conditions and Acts
+
+- Unsafe condition: Missing toe board and handrail
+- Unsafe act: Altered scaffold without authorisation
+
+6. Consequences
+
+Actual consequence: Minor strain to the technician's shoulder. Potential consequence: Serious head injury to a person below from a dropped object.
+
+
+7. Corrective Actions
+
+Action: Require 100% tie-off above 1.8 metres; Owner: Electrical Supervisor; Due Date: 2024-12-13
+Action: Provide tool lanyards and tool bags for all work at height; Owner: Electrical Supervisor; Due Date: 2024-11-28
+Action: Restrict scaffold alterations to qualified scaffolders only; Owner: HSE Advisor; Due Date: 2025-01-12
+
+8. Lessons Learned
+
+A scaffold tag is only valid if nobody has changed the scaffold since. Keep three points of contact on ladders.

@@ -1,0 +1,67 @@
+Near Miss Report NM-0015
+========================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Report No: NM-0015
+Date of Incident: 2025-01-30
+Report Date: 2025-02-07
+Site: Halden Chemical Works (fictional)
+Area: Effluent Treatment
+Department: Operations
+Activity: Chemical handling
+Equipment: Sulphuric acid IBC
+Incident Type: near miss
+Hazard Category: Chemical exposure
+Actual Severity: 1
+Potential Severity: 3
+
+1. Summary
+
+On 2025-01-30, a near miss occurred during Chemical handling work in Effluent Treatment at Halden Chemical Works (fictional). No injury or damage. Near miss.
+
+
+2. Description of Event
+
+While taking a sample at Sulphuric acid IBC, the sample valve stuck open. Hot amine splashed onto the technician's face shield and overalls. The technician was wearing the required face shield, which prevented eye injury. The area was made safe and the event was reported to the shift supervisor, who started an investigation.
+
+
+3. Immediate Causes
+
+- The sample valve was known to stick but had not been repaired.
+- Ventilation was inadequate for solvent transfer indoors.
+
+4. Root Cause Analysis
+
+The investigation team used a structured root cause analysis.
+
+
+4.1 Root Cause
+
+Defect reports for the sample valve were closed without repair.
+
+
+4.2 Contributing Factors
+
+- Inadequate ppe
+- Missing procedure
+
+5. Unsafe Conditions and Acts
+
+- Unsafe condition: Sticking sample valve
+- Unsafe act: Disconnected hose without checking pressure
+
+6. Consequences
+
+Actual consequence: No injury or damage. Near miss. Potential consequence: Loss of consciousness from solvent vapour.
+
+
+7. Corrective Actions
+
+Action: Replace the sample valve and review the defect closure process; Owner: Permit Coordinator; Due Date: 2025-03-01
+Action: Write a hose disconnection procedure requiring depressurisation and draining; Owner: Electrical Supervisor; Due Date: 2025-03-31
+Action: Repair the shed ventilation and prohibit indoor solvent transfer while it is out of service; Owner: Electrical Supervisor; Due Date: 2025-04-30
+
+8. Lessons Learned
+
+Assume every hose is under pressure until proven otherwise. Ventilation is a primary control, not an optional extra.

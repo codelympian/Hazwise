@@ -1,0 +1,68 @@
+Incident Investigation Report IR-0018
+=====================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Report No: IR-0018
+Date of Incident: 2024-09-26
+Report Date: 2024-10-05
+Site: Northmoor Terminal (fictional)
+Area: Pig Receiver Bay
+Department: Mechanical
+Activity: Hot work (welding and grinding)
+Equipment: Pipe rack support PR-7
+Incident Type: injury incident
+Hazard Category: Fire and explosion
+Actual Severity: 3
+Potential Severity: 4
+
+1. Summary
+
+On 2024-09-26, an injury incident occurred during Hot work (welding and grinding) work in Pig Receiver Bay at Northmoor Terminal (fictional). Minor smouldering of insulation, extinguished with a dry powder extinguisher.
+
+
+2. Description of Event
+
+Cutting work on Pipe rack support PR-7 produced molten slag that fell through grating onto insulation below. The insulation smouldered and was extinguished by the fire watch. The lower level had not been inspected before work started. The area was made safe and the event was reported to the shift supervisor, who started an investigation.
+
+
+3. Immediate Causes
+
+- Combustible material within 11 metres of the hot work was not removed or covered.
+- The fire watch was also assisting with the job and was not watching continuously.
+
+4. Root Cause Analysis
+
+The investigation team used a structured root cause analysis.
+
+
+4.1 Root Cause
+
+The hot work permit checklist did not require inspection of levels below grated floors.
+
+
+4.2 Contributing Factors
+
+- Poor housekeeping
+- Permit issued without site visit
+- Fire watch not dedicated
+
+5. Unsafe Conditions and Acts
+
+- Unsafe condition: Uncovered drain within spark range
+- Unsafe act: Did not repeat gas test after break
+
+6. Consequences
+
+Actual consequence: Minor smouldering of insulation, extinguished with a dry powder extinguisher. Potential consequence: Fire escalating to the pipe rack and loss of the unit.
+
+
+7. Corrective Actions
+
+Action: Provide a dedicated, trained fire watch for every hot work permit; Owner: HSE Advisor; Due Date: 2024-10-26
+Action: Brief all permit issuers on mandatory site visits before issue; Owner: Maintenance Superintendent; Due Date: 2024-11-10
+Action: Add inspection of lower levels and drains to the hot work permit checklist; Owner: Site Training Coordinator; Due Date: 2024-11-10
+
+8. Lessons Learned
+
+A gas test is only valid for the conditions at the time it was taken. Sparks from grinding can travel more than 10 metres and fall through grating.

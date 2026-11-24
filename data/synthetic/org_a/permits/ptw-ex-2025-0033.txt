@@ -1,0 +1,21 @@
+Excavation Permit PTW-EX-2025-0033 (example)
+============================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Document Type: Permit to work
+Permit Type: Excavation
+Site: Kestrel Bay Refinery (fictional)
+Location: South of Tank Farm B, new drain line
+Services Check: Drawings checked, cable avoidance tool scan completed
+Depth: Up to 1.5 m, trench shoring required
+Hand Dig Zone: Within 0.5 m of 11 kV cable route
+
+1. Precautions and Notes
+
+Spoil to be kept 1 m from trench edge. Inspection at start of each shift.
+
+
+2. Sign-off
+
+Issued by the area authority. Accepted by the performing authority. This is a fictional example permit.

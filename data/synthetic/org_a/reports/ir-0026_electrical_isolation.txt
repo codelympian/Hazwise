@@ -1,0 +1,67 @@
+Incident Investigation Report IR-0026
+=====================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Report No: IR-0026
+Date of Incident: 2025-08-05
+Report Date: 2025-08-12
+Site: Halden Chemical Works (fictional)
+Area: Effluent Treatment
+Department: Electrical
+Activity: Electrical isolation (LOTO)
+Equipment: Cooling fan motor CF-12
+Incident Type: injury incident
+Hazard Category: Electrical
+Actual Severity: 2
+Potential Severity: 5
+
+1. Summary
+
+On 2025-08-05, an injury incident occurred during Electrical isolation (LOTO) work in Effluent Treatment at Halden Chemical Works (fictional). No injury. Arc flash contained by arc-rated PPE.
+
+
+2. Description of Event
+
+During fault finding on Cooling fan motor CF-12, a technician's screwdriver slipped and caused a short circuit. An arc flash occurred. The technician was wearing arc-rated clothing and was not injured. The area was made safe and the event was reported to the shift supervisor, who started an investigation.
+
+
+3. Immediate Causes
+
+- A personal lock was removed without the owner present.
+- Live work was carried out without a live-work permit.
+
+4. Root Cause Analysis
+
+The investigation team used a structured root cause analysis.
+
+
+4.1 Root Cause
+
+Panel labelling did not match the single-line diagram after a modification.
+
+
+4.2 Contributing Factors
+
+- Time pressure
+- Inadequate isolation
+
+5. Unsafe Conditions and Acts
+
+- Unsafe condition: Exposed live terminals
+- Unsafe act: Skipped test-before-touch
+
+6. Consequences
+
+Actual consequence: No injury. Arc flash contained by arc-rated PPE. Potential consequence: Crush injury from unexpected start-up.
+
+
+7. Corrective Actions
+
+Action: Require test-before-touch for every isolation and record it on the isolation certificate; Owner: Site Training Coordinator; Due Date: 2025-11-03
+Action: Add a group isolation hand-over step to the LOTO procedure; Owner: Mechanical Engineer; Due Date: 2025-09-04
+Action: Re-label all MCC buckets against the current single-line diagram; Owner: Permit Coordinator; Due Date: 2025-09-04
+
+8. Lessons Learned
+
+A lock on the wrong breaker gives false confidence. Never remove another person's lock.

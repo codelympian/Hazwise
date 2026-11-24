@@ -1,0 +1,68 @@
+Incident Investigation Report IR-0023
+=====================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Report No: IR-0023
+Date of Incident: 2023-01-15
+Report Date: 2023-01-17
+Site: Northmoor Gas Terminal (fictional)
+Area: Slug Catcher Area
+Department: Operations
+Activity: Line breaking
+Equipment: Amine regenerator overhead line
+Incident Type: gas release
+Hazard Category: Toxic gas release
+Actual Severity: 3
+Potential Severity: 4
+
+1. Summary
+
+On 2023-01-15, a gas release occurred during Line breaking work in Slug Catcher Area at Northmoor Gas Terminal (fictional). Minor exposure symptoms, recovered fully.
+
+
+2. Description of Event
+
+During line breaking on Amine regenerator overhead line, residual liquid sprayed from the joint because a low-point drain was blocked. The crew had donned breathing apparatus as required and withdrew safely. The area was made safe and the event was reported to the shift supervisor, who started an investigation.
+
+
+3. Immediate Causes
+
+- A blocked low-point drain trapped liquid.
+- The line had not been verified gas-free at the break point.
+
+4. Root Cause Analysis
+
+The investigation team used a structured root cause analysis.
+
+
+4.1 Root Cause
+
+The line-breaking procedure did not require a gas test at the break point itself.
+
+
+4.2 Contributing Factors
+
+- Inadequate gas testing
+- Procedure gap
+- Incomplete draining
+
+5. Unsafe Conditions and Acts
+
+- Unsafe condition: Blocked low-point drain
+- Unsafe act: Opened flange before gas-free verification
+
+6. Consequences
+
+Actual consequence: Minor exposure symptoms, recovered fully. Potential consequence: Multiple casualties downwind.
+
+
+7. Corrective Actions
+
+Action: Mandate breathing apparatus for first break on sour service lines; Owner: Mechanical Engineer; Due Date: 2023-02-14
+Action: Add drain blockage checks to the line-breaking procedure; Owner: Site Training Coordinator; Due Date: 2023-04-15
+Action: Require a gas test at the break point before first break of containment; Owner: Mechanical Engineer; Due Date: 2023-03-01
+
+8. Lessons Learned
+
+First break of containment is a high-risk moment. Purged does not mean gas-free until tested.

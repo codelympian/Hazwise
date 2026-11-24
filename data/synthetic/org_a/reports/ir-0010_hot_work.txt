@@ -1,0 +1,68 @@
+Incident Investigation Report IR-0010
+=====================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Report No: IR-0010
+Date of Incident: 2023-06-17
+Report Date: 2023-07-01
+Site: Kestrel Bay Refinery (fictional)
+Area: Hydrotreater HT-2
+Department: Mechanical
+Activity: Hot work (welding and grinding)
+Equipment: Product line 6-P-112
+Incident Type: injury incident
+Hazard Category: Fire and explosion
+Actual Severity: 3
+Potential Severity: 5
+
+1. Summary
+
+On 2023-06-17, an injury incident occurred during Hot work (welding and grinding) work in Hydrotreater HT-2 at Kestrel Bay Refinery (fictional). No injury. Work stopped and area evacuated.
+
+
+2. Description of Event
+
+the night-shift technician was grinding a bracket near Product line 6-P-112 when the portable gas detector alarmed at 12% LEL. Work stopped and the area was evacuated. A leaking flange gasket upstream was releasing hydrocarbon vapour into the work area. The area was made safe and the event was reported to the shift supervisor, who started an investigation.
+
+
+3. Immediate Causes
+
+- The gas test was valid at the start of the shift but was not repeated after a two-hour break.
+- The fire watch was also assisting with the job and was not watching continuously.
+
+4. Root Cause Analysis
+
+The investigation team used a structured root cause analysis.
+
+
+4.1 Root Cause
+
+Hot work permits were issued without a site visit by the area authority because of workload.
+
+
+4.2 Contributing Factors
+
+- Inadequate gas testing
+- Time pressure to restart the unit
+- Permit issued without site visit
+
+5. Unsafe Conditions and Acts
+
+- Unsafe condition: Leaking flange upstream of work
+- Unsafe act: Continued work after detector alarm
+
+6. Consequences
+
+Actual consequence: No injury. Work stopped and area evacuated. Potential consequence: Explosion inside the vessel with multiple fatalities.
+
+
+7. Corrective Actions
+
+Action: Provide a dedicated, trained fire watch for every hot work permit; Owner: HSE Advisor; Due Date: 2023-07-17
+Action: Require continuous gas monitoring with a 10% LEL alarm for all hot work in process areas; Owner: Permit Coordinator; Due Date: 2023-07-17
+Action: Brief all permit issuers on mandatory site visits before issue; Owner: Mechanical Engineer; Due Date: 2023-08-01
+
+8. Lessons Learned
+
+Sparks from grinding can travel more than 10 metres and fall through grating. A fire watch who is also working is not a fire watch.

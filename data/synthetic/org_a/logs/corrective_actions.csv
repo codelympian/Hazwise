@@ -1,0 +1,176 @@
+action_id,incident_ref,action,owner,due_date,status
+CA-0001,IR-0001,Add inspection of lower levels and drains to the hot work permit checklist,Permit Coordinator,2023-08-05,open
+CA-0002,IR-0001,Require continuous gas monitoring with a 10% LEL alarm for all hot work in process areas,Mechanical Engineer,2023-08-05,in_progress
+CA-0003,IR-0001,Brief all permit issuers on mandatory site visits before issue,Maintenance Superintendent,2023-08-05,open
+CA-0004,IR-0002,Run quarterly confined space rescue drills,Maintenance Superintendent,2023-03-07,in_progress
+CA-0005,IR-0002,Require a dedicated standby attendant who may not leave the entry point,Area Operations Lead,2023-04-06,open
+CA-0006,IR-0002,Make continuous four-gas monitoring mandatory for all confined space entries,Area Operations Lead,2023-05-06,in_progress
+CA-0007,IR-0003,Repair the shed ventilation and prohibit indoor solvent transfer while it is out of service,Electrical Supervisor,2024-05-09,closed
+CA-0008,IR-0003,Write a hose disconnection procedure requiring depressurisation and draining,Site Training Coordinator,2024-07-08,open
+CA-0009,IR-0003,Replace the sample valve and review the defect closure process,HSE Advisor,2024-07-08,in_progress
+CA-0010,IR-0004,Re-label all MCC buckets against the current single-line diagram,Permit Coordinator,2024-05-18,open
+CA-0011,IR-0004,Require test-before-touch for every isolation and record it on the isolation certificate,Area Operations Lead,2024-04-18,in_progress
+CA-0012,IR-0004,Add a group isolation hand-over step to the LOTO procedure,Site Training Coordinator,2024-05-03,closed
+CA-0013,IR-0005,Introduce a pre-lift rigging checklist signed by the appointed person,HSE Advisor,2024-08-25,closed
+CA-0014,IR-0005,Mandate a lift plan with exclusion zone for every crane lift over 1 tonne,Permit Coordinator,2024-08-10,in_progress
+CA-0015,IR-0005,Add a ground bearing assessment to the lift plan template,HSE Advisor,2024-08-10,open
+CA-0016,IR-0006,Require 100% tie-off above 1.8 metres,Electrical Supervisor,2024-12-13,in_progress
+CA-0017,IR-0006,Provide tool lanyards and tool bags for all work at height,Electrical Supervisor,2024-11-28,open
+CA-0018,IR-0006,Restrict scaffold alterations to qualified scaffolders only,HSE Advisor,2025-01-12,closed
+CA-0019,IR-0007,Require double block and bleed for pumps handling hot hydrocarbons,Site Training Coordinator,2024-03-23,closed
+CA-0020,IR-0007,Add a zero-speed check before guard removal to the job plan template,Site Training Coordinator,2024-04-07,open
+CA-0021,IR-0007,Add a stored-energy identification step to all mechanical isolation plans,Mechanical Engineer,2024-04-07,in_progress
+CA-0022,IR-0008,Introduce vibration and seal condition monitoring on hot oil pumps,Site Training Coordinator,2025-08-16,closed
+CA-0023,IR-0008,Add oil-soaked insulation to the monthly inspection checklist,Permit Coordinator,2025-08-16,closed
+CA-0024,IR-0009,Require a gas test at the break point before first break of containment,Mechanical Engineer,2023-05-23,in_progress
+CA-0025,IR-0009,Add drain blockage checks to the line-breaking procedure,Electrical Supervisor,2023-06-07,open
+CA-0026,IR-0009,Mandate breathing apparatus for first break on sour service lines,Maintenance Superintendent,2023-06-07,closed
+CA-0027,IR-0010,"Provide a dedicated, trained fire watch for every hot work permit",HSE Advisor,2023-07-17,in_progress
+CA-0028,IR-0010,Require continuous gas monitoring with a 10% LEL alarm for all hot work in process areas,Permit Coordinator,2023-07-17,closed
+CA-0029,IR-0010,Brief all permit issuers on mandatory site visits before issue,Mechanical Engineer,2023-08-01,in_progress
+CA-0030,IR-0011,Run quarterly confined space rescue drills,Site Training Coordinator,2023-07-13,closed
+CA-0031,IR-0011,Make continuous four-gas monitoring mandatory for all confined space entries,Permit Coordinator,2023-07-13,in_progress
+CA-0032,IR-0011,Require a dedicated standby attendant who may not leave the entry point,Mechanical Engineer,2023-05-14,open
+CA-0033,IR-0012,Write a hose disconnection procedure requiring depressurisation and draining,HSE Advisor,2025-04-11,open
+CA-0034,IR-0012,Replace the sample valve and review the defect closure process,Maintenance Superintendent,2025-04-26,in_progress
+CA-0035,IR-0012,Repair the shed ventilation and prohibit indoor solvent transfer while it is out of service,Permit Coordinator,2025-04-11,in_progress
+CA-0036,IR-0013,Mandate a lift plan with exclusion zone for every crane lift over 1 tonne,Permit Coordinator,2023-08-29,in_progress
+CA-0037,IR-0013,Introduce a pre-lift rigging checklist signed by the appointed person,Maintenance Superintendent,2023-09-28,in_progress
+CA-0038,IR-0013,Add a ground bearing assessment to the lift plan template,Maintenance Superintendent,2023-08-29,in_progress
+CA-0039,IR-0014,Require double block and bleed for pumps handling hot hydrocarbons,Site Training Coordinator,2025-09-28,closed
+CA-0040,IR-0014,Add a stored-energy identification step to all mechanical isolation plans,Permit Coordinator,2025-10-28,open
+CA-0041,IR-0014,Add a zero-speed check before guard removal to the job plan template,Maintenance Superintendent,2025-09-28,closed
+CA-0042,IR-0015,Require permits to list all interacting activities and cross-reference permit numbers,Electrical Supervisor,2025-10-10,closed
+CA-0043,IR-0015,Train permit issuers on the SIMOPS matrix,Permit Coordinator,2025-08-11,open
+CA-0044,IR-0015,Establish a single permit control point per area with a daily SIMOPS review,Electrical Supervisor,2025-08-26,closed
+CA-0045,IR-0016,Add oil-soaked insulation to the monthly inspection checklist,HSE Advisor,2023-08-22,in_progress
+CA-0046,IR-0016,Introduce vibration and seal condition monitoring on hot oil pumps,Maintenance Superintendent,2023-10-21,in_progress
+CA-0047,IR-0017,Mandate breathing apparatus for first break on sour service lines,Area Operations Lead,2025-04-05,in_progress
+CA-0048,IR-0017,Add drain blockage checks to the line-breaking procedure,Electrical Supervisor,2025-06-04,in_progress
+CA-0049,IR-0017,Require a gas test at the break point before first break of containment,Permit Coordinator,2025-06-04,open
+CA-0050,IR-0018,"Provide a dedicated, trained fire watch for every hot work permit",HSE Advisor,2024-10-26,in_progress
+CA-0051,IR-0018,Brief all permit issuers on mandatory site visits before issue,Maintenance Superintendent,2024-11-10,open
+CA-0052,IR-0018,Add inspection of lower levels and drains to the hot work permit checklist,Site Training Coordinator,2024-11-10,closed
+CA-0053,IR-0019,Replace the sample valve and review the defect closure process,Site Training Coordinator,2024-07-18,in_progress
+CA-0054,IR-0019,Repair the shed ventilation and prohibit indoor solvent transfer while it is out of service,HSE Advisor,2024-07-18,in_progress
+CA-0055,IR-0019,Write a hose disconnection procedure requiring depressurisation and draining,Maintenance Superintendent,2024-07-18,open
+CA-0056,IR-0020,Add a zero-speed check before guard removal to the job plan template,Mechanical Engineer,2023-06-08,open
+CA-0057,IR-0020,Require double block and bleed for pumps handling hot hydrocarbons,Site Training Coordinator,2023-06-08,in_progress
+CA-0058,IR-0020,Add a stored-energy identification step to all mechanical isolation plans,Permit Coordinator,2023-06-08,closed
+CA-0059,IR-0021,Require permits to list all interacting activities and cross-reference permit numbers,Site Training Coordinator,2024-06-04,closed
+CA-0060,IR-0021,Train permit issuers on the SIMOPS matrix,Area Operations Lead,2024-06-19,closed
+CA-0061,IR-0021,Establish a single permit control point per area with a daily SIMOPS review,HSE Advisor,2024-06-04,open
+CA-0062,IR-0022,Add oil-soaked insulation to the monthly inspection checklist,Site Training Coordinator,2023-11-06,closed
+CA-0063,IR-0022,Introduce vibration and seal condition monitoring on hot oil pumps,Site Training Coordinator,2023-12-21,in_progress
+CA-0064,IR-0023,Mandate breathing apparatus for first break on sour service lines,Mechanical Engineer,2023-02-14,open
+CA-0065,IR-0023,Add drain blockage checks to the line-breaking procedure,Site Training Coordinator,2023-04-15,in_progress
+CA-0066,IR-0023,Require a gas test at the break point before first break of containment,Mechanical Engineer,2023-03-01,in_progress
+CA-0067,IR-0024,Link blind list sign-off to the entry permit so entry cannot be authorised before isolation,HSE Advisor,2025-03-23,in_progress
+CA-0068,IR-0024,Run quarterly confined space rescue drills,Permit Coordinator,2025-03-23,in_progress
+CA-0069,IR-0024,Make continuous four-gas monitoring mandatory for all confined space entries,Site Training Coordinator,2025-04-22,in_progress
+CA-0070,IR-0025,Replace the sample valve and review the defect closure process,Mechanical Engineer,2023-07-28,closed
+CA-0071,IR-0025,Repair the shed ventilation and prohibit indoor solvent transfer while it is out of service,HSE Advisor,2023-09-11,in_progress
+CA-0072,IR-0025,Write a hose disconnection procedure requiring depressurisation and draining,HSE Advisor,2023-08-12,closed
+CA-0073,IR-0026,Require test-before-touch for every isolation and record it on the isolation certificate,Site Training Coordinator,2025-11-03,closed
+CA-0074,IR-0026,Add a group isolation hand-over step to the LOTO procedure,Mechanical Engineer,2025-09-04,open
+CA-0075,IR-0026,Re-label all MCC buckets against the current single-line diagram,Permit Coordinator,2025-09-04,closed
+CA-0076,IR-0027,Require 100% tie-off above 1.8 metres,Mechanical Engineer,2023-08-19,closed
+CA-0077,IR-0027,Provide tool lanyards and tool bags for all work at height,Site Training Coordinator,2023-09-03,closed
+CA-0078,IR-0027,Restrict scaffold alterations to qualified scaffolders only,HSE Advisor,2023-08-19,closed
+CA-0079,IR-0028,Add a zero-speed check before guard removal to the job plan template,Electrical Supervisor,2023-04-27,open
+CA-0080,IR-0028,Add a stored-energy identification step to all mechanical isolation plans,Maintenance Superintendent,2023-03-28,closed
+CA-0081,IR-0028,Require double block and bleed for pumps handling hot hydrocarbons,Mechanical Engineer,2023-03-28,closed
+CA-0082,IR-0029,Train permit issuers on the SIMOPS matrix,Site Training Coordinator,2024-01-26,open
+CA-0083,IR-0029,Require permits to list all interacting activities and cross-reference permit numbers,Permit Coordinator,2024-03-11,closed
+CA-0084,IR-0029,Establish a single permit control point per area with a daily SIMOPS review,Site Training Coordinator,2024-01-11,closed
+CA-0085,IR-0030,Add oil-soaked insulation to the monthly inspection checklist,Mechanical Engineer,2025-01-13,closed
+CA-0086,IR-0030,Introduce vibration and seal condition monitoring on hot oil pumps,Mechanical Engineer,2025-01-13,in_progress
+CA-0087,IR-0031,Add drain blockage checks to the line-breaking procedure,Electrical Supervisor,2024-07-15,closed
+CA-0088,IR-0031,Mandate breathing apparatus for first break on sour service lines,HSE Advisor,2024-07-30,in_progress
+CA-0089,IR-0031,Require a gas test at the break point before first break of containment,Mechanical Engineer,2024-08-14,open
+CA-0090,IR-0032,Install drain covers at the unloading bay,Area Operations Lead,2023-04-20,closed
+CA-0091,IR-0032,Add transfer hoses to the six-monthly pressure test schedule,Site Training Coordinator,2023-04-20,open
+CA-0092,IR-0032,Fit locks to all bund drain valves and include them in daily rounds,Area Operations Lead,2023-04-05,closed
+CA-0093,IR-0033,Make continuous four-gas monitoring mandatory for all confined space entries,Mechanical Engineer,2024-03-10,open
+CA-0094,IR-0033,Run quarterly confined space rescue drills,Mechanical Engineer,2024-03-10,open
+CA-0095,IR-0033,Link blind list sign-off to the entry permit so entry cannot be authorised before isolation,Mechanical Engineer,2024-03-10,closed
+CA-0096,IR-0034,Write a hose disconnection procedure requiring depressurisation and draining,Maintenance Superintendent,2023-05-26,closed
+CA-0097,IR-0034,Repair the shed ventilation and prohibit indoor solvent transfer while it is out of service,Area Operations Lead,2023-05-26,closed
+CA-0098,IR-0034,Replace the sample valve and review the defect closure process,Maintenance Superintendent,2023-04-26,closed
+CA-0099,IR-0035,Mandate a lift plan with exclusion zone for every crane lift over 1 tonne,Maintenance Superintendent,2024-08-13,closed
+CA-0100,IR-0035,Introduce a pre-lift rigging checklist signed by the appointed person,Electrical Supervisor,2024-08-28,closed
+CA-0101,IR-0035,Add a ground bearing assessment to the lift plan template,HSE Advisor,2024-08-28,in_progress
+CA-0102,IR-0036,Provide tool lanyards and tool bags for all work at height,Site Training Coordinator,2024-02-24,closed
+CA-0103,IR-0036,Restrict scaffold alterations to qualified scaffolders only,Site Training Coordinator,2024-02-09,open
+CA-0104,IR-0036,Require 100% tie-off above 1.8 metres,Electrical Supervisor,2024-02-09,open
+CA-0105,IR-0037,Add a zero-speed check before guard removal to the job plan template,Site Training Coordinator,2023-08-17,closed
+CA-0106,IR-0037,Require double block and bleed for pumps handling hot hydrocarbons,Area Operations Lead,2023-09-01,closed
+CA-0107,IR-0037,Add a stored-energy identification step to all mechanical isolation plans,Maintenance Superintendent,2023-10-01,in_progress
+CA-0108,IR-0038,Establish a single permit control point per area with a daily SIMOPS review,HSE Advisor,2024-10-18,open
+CA-0109,IR-0038,Require permits to list all interacting activities and cross-reference permit numbers,Electrical Supervisor,2024-11-17,open
+CA-0110,IR-0038,Train permit issuers on the SIMOPS matrix,Permit Coordinator,2024-11-17,closed
+CA-0111,IR-0039,Add oil-soaked insulation to the monthly inspection checklist,Maintenance Superintendent,2025-01-29,in_progress
+CA-0112,IR-0039,Introduce vibration and seal condition monitoring on hot oil pumps,Site Training Coordinator,2024-12-15,closed
+CA-0113,IR-0040,Mandate breathing apparatus for first break on sour service lines,Maintenance Superintendent,2025-10-16,closed
+CA-0114,IR-0040,Add drain blockage checks to the line-breaking procedure,Area Operations Lead,2025-10-16,closed
+CA-0115,IR-0040,Require a gas test at the break point before first break of containment,HSE Advisor,2025-09-01,open
+CA-0116,IR-0041,Fit locks to all bund drain valves and include them in daily rounds,Mechanical Engineer,2023-05-20,in_progress
+CA-0117,IR-0041,Add transfer hoses to the six-monthly pressure test schedule,Site Training Coordinator,2023-05-20,in_progress
+CA-0118,IR-0041,Install drain covers at the unloading bay,Electrical Supervisor,2023-07-04,closed
+CA-0119,IR-0042,Add inspection of lower levels and drains to the hot work permit checklist,Site Training Coordinator,2025-10-17,open
+CA-0120,IR-0042,"Provide a dedicated, trained fire watch for every hot work permit",Electrical Supervisor,2025-12-16,in_progress
+CA-0121,IR-0042,Require continuous gas monitoring with a 10% LEL alarm for all hot work in process areas,HSE Advisor,2025-11-16,closed
+CA-0122,IR-0043,Link blind list sign-off to the entry permit so entry cannot be authorised before isolation,Area Operations Lead,2024-06-30,in_progress
+CA-0123,IR-0043,Require a dedicated standby attendant who may not leave the entry point,Area Operations Lead,2024-05-31,open
+CA-0124,IR-0043,Run quarterly confined space rescue drills,HSE Advisor,2024-06-30,closed
+CA-0125,IR-0044,Introduce a pre-lift rigging checklist signed by the appointed person,Site Training Coordinator,2023-06-04,in_progress
+CA-0126,IR-0044,Add a ground bearing assessment to the lift plan template,HSE Advisor,2023-06-04,closed
+CA-0127,IR-0044,Mandate a lift plan with exclusion zone for every crane lift over 1 tonne,Electrical Supervisor,2023-06-19,open
+CA-0128,NM-0001,Train permit issuers on the SIMOPS matrix,HSE Advisor,2025-10-17,closed
+CA-0129,NM-0001,Establish a single permit control point per area with a daily SIMOPS review,Area Operations Lead,2025-10-02,closed
+CA-0130,NM-0001,Require permits to list all interacting activities and cross-reference permit numbers,HSE Advisor,2025-10-02,closed
+CA-0131,NM-0002,Fit locks to all bund drain valves and include them in daily rounds,Permit Coordinator,2023-04-10,closed
+CA-0132,NM-0002,Install drain covers at the unloading bay,Maintenance Superintendent,2023-02-09,closed
+CA-0133,NM-0002,Add transfer hoses to the six-monthly pressure test schedule,Site Training Coordinator,2023-02-09,in_progress
+CA-0134,NM-0003,Require test-before-touch for every isolation and record it on the isolation certificate,Site Training Coordinator,2024-07-10,in_progress
+CA-0135,NM-0003,Re-label all MCC buckets against the current single-line diagram,Area Operations Lead,2024-06-10,closed
+CA-0136,NM-0003,Add a group isolation hand-over step to the LOTO procedure,Area Operations Lead,2024-05-11,in_progress
+CA-0137,NM-0004,Provide tool lanyards and tool bags for all work at height,Mechanical Engineer,2024-04-30,closed
+CA-0138,NM-0004,Require 100% tie-off above 1.8 metres,Mechanical Engineer,2024-05-30,open
+CA-0139,NM-0004,Restrict scaffold alterations to qualified scaffolders only,Maintenance Superintendent,2024-04-30,closed
+CA-0140,NM-0005,Install drain covers at the unloading bay,Site Training Coordinator,2025-10-09,in_progress
+CA-0141,NM-0005,Fit locks to all bund drain valves and include them in daily rounds,Electrical Supervisor,2025-11-23,closed
+CA-0142,NM-0005,Add transfer hoses to the six-monthly pressure test schedule,Area Operations Lead,2025-10-24,in_progress
+CA-0143,NM-0006,Make continuous four-gas monitoring mandatory for all confined space entries,Electrical Supervisor,2023-06-03,closed
+CA-0144,NM-0006,Link blind list sign-off to the entry permit so entry cannot be authorised before isolation,HSE Advisor,2023-06-03,in_progress
+CA-0145,NM-0006,Run quarterly confined space rescue drills,Electrical Supervisor,2023-08-02,in_progress
+CA-0146,NM-0007,Re-label all MCC buckets against the current single-line diagram,Electrical Supervisor,2023-08-10,in_progress
+CA-0147,NM-0007,Add a group isolation hand-over step to the LOTO procedure,Mechanical Engineer,2023-08-10,open
+CA-0148,NM-0007,Require test-before-touch for every isolation and record it on the isolation certificate,Maintenance Superintendent,2023-08-10,open
+CA-0149,NM-0008,Introduce a pre-lift rigging checklist signed by the appointed person,Mechanical Engineer,2024-11-09,open
+CA-0150,NM-0008,Mandate a lift plan with exclusion zone for every crane lift over 1 tonne,Area Operations Lead,2024-11-24,closed
+CA-0151,NM-0008,Add a ground bearing assessment to the lift plan template,Site Training Coordinator,2024-11-24,closed
+CA-0152,NM-0009,Restrict scaffold alterations to qualified scaffolders only,Site Training Coordinator,2023-06-09,closed
+CA-0153,NM-0009,Provide tool lanyards and tool bags for all work at height,Electrical Supervisor,2023-05-10,closed
+CA-0154,NM-0009,Require 100% tie-off above 1.8 metres,Electrical Supervisor,2023-04-25,closed
+CA-0155,NM-0010,Fit locks to all bund drain valves and include them in daily rounds,Permit Coordinator,2023-12-04,open
+CA-0156,NM-0010,Install drain covers at the unloading bay,HSE Advisor,2023-12-04,open
+CA-0157,NM-0010,Add transfer hoses to the six-monthly pressure test schedule,Permit Coordinator,2023-12-04,closed
+CA-0158,NM-0011,Add inspection of lower levels and drains to the hot work permit checklist,Permit Coordinator,2025-10-11,closed
+CA-0159,NM-0011,"Provide a dedicated, trained fire watch for every hot work permit",Area Operations Lead,2025-10-11,closed
+CA-0160,NM-0011,Require continuous gas monitoring with a 10% LEL alarm for all hot work in process areas,Area Operations Lead,2025-10-26,closed
+CA-0161,NM-0012,Introduce a pre-lift rigging checklist signed by the appointed person,Electrical Supervisor,2023-05-02,in_progress
+CA-0162,NM-0012,Mandate a lift plan with exclusion zone for every crane lift over 1 tonne,Maintenance Superintendent,2023-04-02,closed
+CA-0163,NM-0012,Add a ground bearing assessment to the lift plan template,Maintenance Superintendent,2023-04-02,closed
+CA-0164,NM-0013,Brief all permit issuers on mandatory site visits before issue,HSE Advisor,2024-10-01,closed
+CA-0165,NM-0013,Require continuous gas monitoring with a 10% LEL alarm for all hot work in process areas,Permit Coordinator,2024-10-31,in_progress
+CA-0166,NM-0013,"Provide a dedicated, trained fire watch for every hot work permit",Area Operations Lead,2024-10-01,in_progress
+CA-0167,NM-0014,Add a group isolation hand-over step to the LOTO procedure,HSE Advisor,2025-11-06,closed
+CA-0168,NM-0014,Require test-before-touch for every isolation and record it on the isolation certificate,Permit Coordinator,2025-10-07,open
+CA-0169,NM-0014,Re-label all MCC buckets against the current single-line diagram,Area Operations Lead,2025-10-07,open
+CA-0170,NM-0015,Replace the sample valve and review the defect closure process,Permit Coordinator,2025-03-01,in_progress
+CA-0171,NM-0015,Write a hose disconnection procedure requiring depressurisation and draining,Electrical Supervisor,2025-03-31,closed
+CA-0172,NM-0015,Repair the shed ventilation and prohibit indoor solvent transfer while it is out of service,Electrical Supervisor,2025-04-30,in_progress
+CA-0173,NM-0016,Re-label all MCC buckets against the current single-line diagram,Electrical Supervisor,2025-05-11,closed
+CA-0174,NM-0016,Require test-before-touch for every isolation and record it on the isolation certificate,Mechanical Engineer,2025-03-27,open
+CA-0175,NM-0016,Add a group isolation hand-over step to the LOTO procedure,Permit Coordinator,2025-03-27,in_progress

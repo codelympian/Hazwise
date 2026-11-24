@@ -1,0 +1,68 @@
+Incident Investigation Report IR-0015
+=====================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Report No: IR-0015
+Date of Incident: 2025-07-12
+Report Date: 2025-07-22
+Site: Northmoor Gas Terminal (fictional)
+Area: Pig Receiver Bay
+Department: Operations
+Activity: Simultaneous operations (hot work and fuel transfer)
+Equipment: Fuel bowser
+Incident Type: fire
+Hazard Category: Fire and explosion
+Actual Severity: 2
+Potential Severity: 5
+
+1. Summary
+
+On 2025-07-12, a fire occurred during Simultaneous operations (hot work and fuel transfer) work in Pig Receiver Bay at Northmoor Gas Terminal (fictional). No injury. Activities stopped by supervisor.
+
+
+2. Description of Event
+
+Welding was taking place near Fuel bowser in Pig Receiver Bay while a diesel transfer was in progress at the same time in the same zone. Neither permit referred to the other activity. A vapour release at the transfer connection was detected by a fixed gas detector, and all work was stopped. The area was made safe and the event was reported to the shift supervisor, who started an investigation.
+
+
+3. Immediate Causes
+
+- Permits for interacting activities were not cross-referenced.
+- Hot work and fuel transfer were carried out in the same zone at the same time.
+
+4. Root Cause Analysis
+
+The investigation team used a structured root cause analysis.
+
+
+4.1 Root Cause
+
+The SIMOPS matrix existed but was not used during permit issue.
+
+
+4.2 Contributing Factors
+
+- Permits not cross-referenced
+- Poor communication between shifts
+- Simops matrix not applied
+
+5. Unsafe Conditions and Acts
+
+- Unsafe condition: Hydrocarbon vapour near ignition source
+- Unsafe act: Issued conflicting permits
+
+6. Consequences
+
+Actual consequence: No injury. Activities stopped by supervisor. Potential consequence: Major fire at the loading bay.
+
+
+7. Corrective Actions
+
+Action: Require permits to list all interacting activities and cross-reference permit numbers; Owner: Electrical Supervisor; Due Date: 2025-10-10
+Action: Train permit issuers on the SIMOPS matrix; Owner: Permit Coordinator; Due Date: 2025-08-11
+Action: Establish a single permit control point per area with a daily SIMOPS review; Owner: Electrical Supervisor; Due Date: 2025-08-26
+
+8. Lessons Learned
+
+Permit issuers must see the whole picture of activities in an area. Two safe jobs can be dangerous together.

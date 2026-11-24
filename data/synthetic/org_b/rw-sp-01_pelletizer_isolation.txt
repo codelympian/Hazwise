@@ -1,0 +1,18 @@
+Pelletizer Isolation Procedure (RW-SP-01)
+=========================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Document Type: Safety procedure
+Document No: RW-SP-01
+Site: Ridgeway Polymer Plant (fictional)
+Revision: 3
+
+1. Purpose
+
+Isolation of the pelletizer and extruder melt pump at Ridgeway Polymer Plant (fictional).
+
+
+2. Requirements
+
+The melt pump must be stopped and melt pressure confirmed below 2 bar on the local gauge before the cutter hub is opened. Wear a full face shield and heat-resistant sleeves.

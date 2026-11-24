@@ -1,0 +1,68 @@
+Incident Investigation Report IR-0044
+=====================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Report No: IR-0044
+Date of Incident: 2023-05-05
+Report Date: 2023-05-17
+Site: Kestrel Bay Refinery (fictional)
+Area: Crude Unit 1
+Department: Projects
+Activity: Lifting operations (crane)
+Equipment: 50 t mobile crane
+Incident Type: property damage incident
+Hazard Category: Dropped objects
+Actual Severity: 3
+Potential Severity: 4
+
+1. Summary
+
+On 2023-05-05, a property damage incident occurred during Lifting operations (crane) work in Crude Unit 1 at Kestrel Bay Refinery (fictional). Minor bruising to a rigger's hand.
+
+
+2. Description of Event
+
+the night-shift technician was lifting a valve with the 50 t mobile crane. A shackle pin had not been fully tightened and backed out, and the valve dropped about one metre onto the deck. The drop zone had been barriered and nobody was in it. The area was made safe and the event was reported to the shift supervisor, who started an investigation.
+
+
+3. Immediate Causes
+
+- The shackle pin was not secured.
+- Ground bearing capacity was not assessed before crane set-up.
+
+4. Root Cause Analysis
+
+The investigation team used a structured root cause analysis.
+
+
+4.1 Root Cause
+
+Rigging inspection before the lift was not recorded.
+
+
+4.2 Contributing Factors
+
+- Rigging not inspected
+- Poor communication
+- Inadequate lift plan
+
+5. Unsafe Conditions and Acts
+
+- Unsafe condition: Unsecured shackle pin
+- Unsafe act: Started lift without banksman signal
+
+6. Consequences
+
+Actual consequence: Minor bruising to a rigger's hand. Potential consequence: Fatal crush injury from a dropped load.
+
+
+7. Corrective Actions
+
+Action: Introduce a pre-lift rigging checklist signed by the appointed person; Owner: Site Training Coordinator; Due Date: 2023-06-04
+Action: Add a ground bearing assessment to the lift plan template; Owner: HSE Advisor; Due Date: 2023-06-04
+Action: Mandate a lift plan with exclusion zone for every crane lift over 1 tonne; Owner: Electrical Supervisor; Due Date: 2023-06-19
+
+8. Lessons Learned
+
+Never stand under a suspended load. The ground under a crane is part of the lifting equipment.

@@ -1,0 +1,661 @@
+[
+  {
+    "path": "org_a/jsa/jsa_01.docx",
+    "org": "A",
+    "doc_type": "jsa",
+    "incident_refs": []
+  },
+  {
+    "path": "org_a/jsa/jsa_02.docx",
+    "org": "A",
+    "doc_type": "jsa",
+    "incident_refs": []
+  },
+  {
+    "path": "org_a/jsa/jsa_03.docx",
+    "org": "A",
+    "doc_type": "jsa",
+    "incident_refs": []
+  },
+  {
+    "path": "org_a/jsa/jsa_04.docx",
+    "org": "A",
+    "doc_type": "jsa",
+    "incident_refs": []
+  },
+  {
+    "path": "org_a/logs/corrective_actions.csv",
+    "org": "A",
+    "doc_type": "corrective_action_log",
+    "incident_refs": []
+  },
+  {
+    "path": "org_a/logs/incident_log.csv",
+    "org": "A",
+    "doc_type": "incident_log",
+    "incident_refs": [
+      "IR-0023",
+      "IL-0011",
+      "IR-0011",
+      "NM-0007",
+      "IL-0025",
+      "IL-0024",
+      "IR-0010",
+      "IL-0021",
+      "IL-0017",
+      "IL-0004",
+      "IL-0022",
+      "IL-0018",
+      "IL-0029",
+      "IL-0027",
+      "IR-0007",
+      "IL-0020",
+      "NM-0004",
+      "IR-0021",
+      "IL-0007",
+      "IL-0013",
+      "IL-0008",
+      "IL-0012",
+      "IL-0026",
+      "IL-0005",
+      "IL-0028",
+      "IL-0014",
+      "IR-0030",
+      "IL-0001",
+      "IL-0015",
+      "IL-0019",
+      "IL-0016",
+      "IL-0006",
+      "IL-0030",
+      "IL-0009",
+      "IL-0010",
+      "IL-0023",
+      "IL-0003",
+      "IL-0002",
+      "IR-0006",
+      "IR-0035"
+    ]
+  },
+  {
+    "path": "org_a/permits/eic-2025-0077.docx",
+    "org": "A",
+    "doc_type": "permit",
+    "incident_refs": []
+  },
+  {
+    "path": "org_a/permits/ptw-cse-2025-0198.txt",
+    "org": "A",
+    "doc_type": "permit",
+    "incident_refs": []
+  },
+  {
+    "path": "org_a/permits/ptw-ex-2025-0033.txt",
+    "org": "A",
+    "doc_type": "permit",
+    "incident_refs": []
+  },
+  {
+    "path": "org_a/permits/ptw-hw-2025-0412.pdf",
+    "org": "A",
+    "doc_type": "permit",
+    "incident_refs": []
+  },
+  {
+    "path": "org_a/procedures/sp-01_hot_work_procedure.pdf",
+    "org": "A",
+    "doc_type": "procedure",
+    "incident_refs": []
+  },
+  {
+    "path": "org_a/procedures/sp-02_confined_space_entry_procedure.docx",
+    "org": "A",
+    "doc_type": "procedure",
+    "incident_refs": []
+  },
+  {
+    "path": "org_a/procedures/sp-03_energy_isolation_and_lockout_tagout.pdf",
+    "org": "A",
+    "doc_type": "procedure",
+    "incident_refs": []
+  },
+  {
+    "path": "org_a/procedures/sp-04_working_at_height_procedure.docx",
+    "org": "A",
+    "doc_type": "procedure",
+    "incident_refs": []
+  },
+  {
+    "path": "org_a/procedures/sp-05_lifting_operations_procedure.txt",
+    "org": "A",
+    "doc_type": "procedure",
+    "incident_refs": []
+  },
+  {
+    "path": "org_a/procedures/sp-06_gas_testing_procedure.pdf",
+    "org": "A",
+    "doc_type": "procedure",
+    "incident_refs": []
+  },
+  {
+    "path": "org_a/procedures/sp-07_chemical_handling_and_transfer_procedure.docx",
+    "org": "A",
+    "doc_type": "procedure",
+    "incident_refs": []
+  },
+  {
+    "path": "org_a/procedures/sp-08_excavation_and_ground_disturbance_procedure.txt",
+    "org": "A",
+    "doc_type": "procedure",
+    "incident_refs": []
+  },
+  {
+    "path": "org_a/reports/ir-0001_hot_work.docx",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0001"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0002_confined_space.docx",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0002"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0003_chemical_handling.docx",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0003"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0004_electrical_isolation.pdf",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0004"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0005_lifting.pdf",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0005"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0006_work_at_height.txt",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0006"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0007_mechanical_maintenance.pdf",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0007"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0008_fire.docx",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0008"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0009_gas_release.docx",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0009"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0010_hot_work.txt",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0010"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0011_confined_space.docx",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0011"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0012_chemical_handling.docx",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0012"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0013_lifting.txt",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0013"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0014_mechanical_maintenance.pdf",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0014"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0015_simops.txt",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0015"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0016_fire.docx",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0016"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0017_gas_release.txt",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0017"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0018_hot_work.txt",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0018"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0019_chemical_handling.pdf",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0019"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0020_mechanical_maintenance.txt",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0020"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0021_simops.docx",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0021"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0022_fire.txt",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0022"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0023_gas_release.txt",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0023"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0024_confined_space.pdf",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0024"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0025_chemical_handling.pdf",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0025"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0026_electrical_isolation.txt",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0026"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0027_work_at_height.pdf",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0027"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0028_mechanical_maintenance.docx",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0028"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0029_simops.docx",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0029"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0030_fire.txt",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0030"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0031_gas_release.pdf",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0031"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0032_environmental_spill.pdf",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0032"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0033_confined_space.docx",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0033"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0034_chemical_handling.docx",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0034"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0035_lifting.docx",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0035"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0036_work_at_height.docx",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0036"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0037_mechanical_maintenance.docx",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0037"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0038_simops.pdf",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0038"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0039_fire.txt",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0039"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0040_gas_release.txt",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0040"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0041_environmental_spill.txt",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0041"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0042_hot_work.pdf",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0042"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0043_confined_space.pdf",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0043"
+    ]
+  },
+  {
+    "path": "org_a/reports/ir-0044_lifting.txt",
+    "org": "A",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "IR-0044"
+    ]
+  },
+  {
+    "path": "org_a/reports/nm-0001_simops.txt",
+    "org": "A",
+    "doc_type": "near_miss",
+    "incident_refs": [
+      "NM-0001"
+    ]
+  },
+  {
+    "path": "org_a/reports/nm-0002_environmental_spill.pdf",
+    "org": "A",
+    "doc_type": "near_miss",
+    "incident_refs": [
+      "NM-0002"
+    ]
+  },
+  {
+    "path": "org_a/reports/nm-0003_electrical_isolation.pdf",
+    "org": "A",
+    "doc_type": "near_miss",
+    "incident_refs": [
+      "NM-0003"
+    ]
+  },
+  {
+    "path": "org_a/reports/nm-0004_work_at_height.txt",
+    "org": "A",
+    "doc_type": "near_miss",
+    "incident_refs": [
+      "NM-0004"
+    ]
+  },
+  {
+    "path": "org_a/reports/nm-0005_environmental_spill.pdf",
+    "org": "A",
+    "doc_type": "near_miss",
+    "incident_refs": [
+      "NM-0005"
+    ]
+  },
+  {
+    "path": "org_a/reports/nm-0006_confined_space.pdf",
+    "org": "A",
+    "doc_type": "near_miss",
+    "incident_refs": [
+      "NM-0006"
+    ]
+  },
+  {
+    "path": "org_a/reports/nm-0007_electrical_isolation.pdf",
+    "org": "A",
+    "doc_type": "near_miss",
+    "incident_refs": [
+      "NM-0007"
+    ]
+  },
+  {
+    "path": "org_a/reports/nm-0008_lifting.pdf",
+    "org": "A",
+    "doc_type": "near_miss",
+    "incident_refs": [
+      "NM-0008"
+    ]
+  },
+  {
+    "path": "org_a/reports/nm-0009_work_at_height.docx",
+    "org": "A",
+    "doc_type": "near_miss",
+    "incident_refs": [
+      "NM-0009"
+    ]
+  },
+  {
+    "path": "org_a/reports/nm-0010_environmental_spill.pdf",
+    "org": "A",
+    "doc_type": "near_miss",
+    "incident_refs": [
+      "NM-0010"
+    ]
+  },
+  {
+    "path": "org_a/reports/nm-0011_hot_work.pdf",
+    "org": "A",
+    "doc_type": "near_miss",
+    "incident_refs": [
+      "NM-0011"
+    ]
+  },
+  {
+    "path": "org_a/reports/nm-0012_lifting.pdf",
+    "org": "A",
+    "doc_type": "near_miss",
+    "incident_refs": [
+      "NM-0012"
+    ]
+  },
+  {
+    "path": "org_a/reports/nm-0013_hot_work.docx",
+    "org": "A",
+    "doc_type": "near_miss",
+    "incident_refs": [
+      "NM-0013"
+    ]
+  },
+  {
+    "path": "org_a/reports/nm-0014_electrical_isolation.pdf",
+    "org": "A",
+    "doc_type": "near_miss",
+    "incident_refs": [
+      "NM-0014"
+    ]
+  },
+  {
+    "path": "org_a/reports/nm-0015_chemical_handling.txt",
+    "org": "A",
+    "doc_type": "near_miss",
+    "incident_refs": [
+      "NM-0015"
+    ]
+  },
+  {
+    "path": "org_a/reports/nm-0016_electrical_isolation.pdf",
+    "org": "A",
+    "doc_type": "near_miss",
+    "incident_refs": [
+      "NM-0016"
+    ]
+  },
+  {
+    "path": "org_b/rw-0001.txt",
+    "org": "B",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "RW-0001"
+    ]
+  },
+  {
+    "path": "org_b/rw-0002.pdf",
+    "org": "B",
+    "doc_type": "incident_report",
+    "incident_refs": [
+      "RW-0002"
+    ]
+  },
+  {
+    "path": "org_b/rw-0003.docx",
+    "org": "B",
+    "doc_type": "near_miss",
+    "incident_refs": [
+      "RW-0003"
+    ]
+  },
+  {
+    "path": "org_b/rw-sp-01_pelletizer_isolation.txt",
+    "org": "B",
+    "doc_type": "procedure",
+    "incident_refs": []
+  }
+]

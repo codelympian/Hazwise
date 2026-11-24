@@ -1,0 +1,66 @@
+Incident Investigation Report IR-0030
+=====================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Report No: IR-0030
+Date of Incident: 2024-11-29
+Report Date: 2024-12-01
+Site: Kestrel Bay Refinery (fictional)
+Area: Crude Unit 1
+Department: Operations
+Activity: Process operations
+Equipment: Electrical cabinet EC-14
+Incident Type: property damage incident
+Hazard Category: Fire and explosion
+Actual Severity: 2
+Potential Severity: 5
+
+1. Summary
+
+On 2024-11-29, a property damage incident occurred during Process operations work in Crude Unit 1 at Kestrel Bay Refinery (fictional). Fire damage to pump and cabling; unit shut down for two days.
+
+
+2. Description of Event
+
+Operators noticed flames at Electrical cabinet EC-14. The deluge system activated automatically. Investigation found that oil-soaked lagging had auto-ignited. The area was made safe and the event was reported to the shift supervisor, who started an investigation. The event was initially classified as severity 3 by the area supervisor before the investigation review.
+
+
+3. Immediate Causes
+
+- Oil-soaked insulation was not replaced.
+- Hot oil contacted a surface above its auto-ignition temperature.
+
+4. Root Cause Analysis
+
+The investigation team used a structured root cause analysis.
+
+
+4.1 Root Cause
+
+Insulation contamination was not included in routine inspections.
+
+
+4.2 Contributing Factors
+
+- Deferred maintenance
+- Inadequate inspection
+
+5. Unsafe Conditions and Acts
+
+- Unsafe condition: Oil-soaked lagging
+- Unsafe act: Deferred seal replacement
+
+6. Consequences
+
+Actual consequence: Fire damage to pump and cabling; unit shut down for two days. Potential consequence: Serious burns to operators.
+
+
+7. Corrective Actions
+
+Action: Add oil-soaked insulation to the monthly inspection checklist; Owner: Mechanical Engineer; Due Date: 2025-01-13
+Action: Introduce vibration and seal condition monitoring on hot oil pumps; Owner: Mechanical Engineer; Due Date: 2025-01-13
+
+8. Lessons Learned
+
+Contaminated insulation is a fire hazard. Hot oil leaks can self-ignite without any spark.

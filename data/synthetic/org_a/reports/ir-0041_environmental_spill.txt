@@ -1,0 +1,67 @@
+Incident Investigation Report IR-0041
+=====================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Report No: IR-0041
+Date of Incident: 2023-04-05
+Report Date: 2023-04-14
+Site: Kestrel Bay Refinery (fictional)
+Area: Flare Header
+Department: Logistics
+Activity: Fuel/chemical transfer
+Equipment: Road tanker unloading hose
+Incident Type: environmental release
+Hazard Category: Environmental release
+Actual Severity: 3
+Potential Severity: 4
+
+1. Summary
+
+On 2023-04-05, an environmental release occurred during Fuel/chemical transfer work in Flare Header at Kestrel Bay Refinery (fictional). 300 litres of diesel spilled; small amount reached surface drain; regulator notified.
+
+
+2. Description of Event
+
+During unloading at Road tanker unloading hose in Flare Header, a hose coupling failed and about 300 litres of diesel spilled. Most was contained by the bund, but some reached a surface water drain. The area was made safe and the event was reported to the shift supervisor, who started an investigation.
+
+
+3. Immediate Causes
+
+- A hose coupling failed under pressure.
+- A bund drain valve was left open and unlocked.
+
+4. Root Cause Analysis
+
+The investigation team used a structured root cause analysis.
+
+
+4.1 Root Cause
+
+The bund valve locking procedure was not enforced.
+
+
+4.2 Contributing Factors
+
+- Equipment not inspected
+- Procedure not followed
+
+5. Unsafe Conditions and Acts
+
+- Unsafe condition: Open bund valve
+- Unsafe act: Left bund valve open
+
+6. Consequences
+
+Actual consequence: 300 litres of diesel spilled; small amount reached surface drain; regulator notified. Potential consequence: Significant river pollution and regulatory prosecution.
+
+
+7. Corrective Actions
+
+Action: Fit locks to all bund drain valves and include them in daily rounds; Owner: Mechanical Engineer; Due Date: 2023-05-20
+Action: Add transfer hoses to the six-monthly pressure test schedule; Owner: Site Training Coordinator; Due Date: 2023-05-20
+Action: Install drain covers at the unloading bay; Owner: Electrical Supervisor; Due Date: 2023-07-04
+
+8. Lessons Learned
+
+A bund only works if its valve is closed. Hoses wear out and need inspecting.

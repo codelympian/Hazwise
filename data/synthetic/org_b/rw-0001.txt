@@ -1,0 +1,67 @@
+Incident Investigation Report RW-0001
+=====================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Report No: RW-0001
+Date of Incident: 2023-05-07
+Report Date: 2023-05-11
+Site: Ridgeway Polymer Plant (fictional)
+Area: Extrusion Building
+Department: Maintenance
+Activity: Mechanical maintenance
+Equipment: Pelletizer cutter hub PZ-1
+Incident Type: injury incident
+Hazard Category: Stored energy
+Actual Severity: 4
+Potential Severity: 5
+
+1. Summary
+
+On 2023-05-07, an injury incident occurred during Mechanical maintenance work in Extrusion Building at Ridgeway Polymer Plant (fictional). Minor burn from hot product.
+
+
+2. Description of Event
+
+A pelletizer cutter hub was opened while the extruder melt pump was still pressurised. Molten polymer was ejected and struck a technician's sleeve. The area was made safe and the event was reported to the shift supervisor, who started an investigation.
+
+
+3. Immediate Causes
+
+- Trapped pressure was not vented before bolts were loosened.
+- The discharge valve was passing and was not double-blocked.
+
+4. Root Cause Analysis
+
+The investigation team used a structured root cause analysis.
+
+
+4.1 Root Cause
+
+There was no rundown time or zero-speed check in the job plan.
+
+
+4.2 Contributing Factors
+
+- Time pressure
+- Incomplete isolation
+
+5. Unsafe Conditions and Acts
+
+- Unsafe condition: Coasting shaft
+- Unsafe act: Opened equipment before verifying zero energy
+
+6. Consequences
+
+Actual consequence: Minor burn from hot product. Potential consequence: Amputation or serious crush injury.
+
+
+7. Corrective Actions
+
+Action: Add a zero-speed check before guard removal to the job plan template; Owner: Maintenance Superintendent; Due Date: 2023-06-21
+Action: Add a stored-energy identification step to all mechanical isolation plans; Owner: Area Operations Lead; Due Date: 2023-06-21
+Action: Require double block and bleed for pumps handling hot hydrocarbons; Owner: Permit Coordinator; Due Date: 2023-06-21
+
+8. Lessons Learned
+
+Isolation is not complete until zero energy is proven. A stopped motor does not mean a stopped shaft.

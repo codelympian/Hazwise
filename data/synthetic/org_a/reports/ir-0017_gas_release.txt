@@ -1,0 +1,67 @@
+Incident Investigation Report IR-0017
+=====================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Report No: IR-0017
+Date of Incident: 2025-03-06
+Report Date: 2025-03-15
+Site: Halden Chemical Works (fictional)
+Area: Acid Storage Bund
+Department: Operations
+Activity: Line breaking
+Equipment: Flare knock-out drum V-901
+Incident Type: injury incident
+Hazard Category: Toxic gas release
+Actual Severity: 4
+Potential Severity: 5
+
+1. Summary
+
+On 2025-03-06, an injury incident occurred during Line breaking work in Acid Storage Bund at Halden Chemical Works (fictional). No injury. Crew evacuated upwind.
+
+
+2. Description of Event
+
+During line breaking on Flare knock-out drum V-901, residual liquid sprayed from the joint because a low-point drain was blocked. The crew had donned breathing apparatus as required and withdrew safely. The area was made safe and the event was reported to the shift supervisor, who started an investigation.
+
+
+3. Immediate Causes
+
+- The line had not been verified gas-free at the break point.
+- A blocked low-point drain trapped liquid.
+
+4. Root Cause Analysis
+
+The investigation team used a structured root cause analysis.
+
+
+4.1 Root Cause
+
+The line-breaking procedure did not require a gas test at the break point itself.
+
+
+4.2 Contributing Factors
+
+- Incomplete draining
+- Procedure gap
+
+5. Unsafe Conditions and Acts
+
+- Unsafe condition: Residual H2S in line
+- Unsafe act: Opened flange before gas-free verification
+
+6. Consequences
+
+Actual consequence: No injury. Crew evacuated upwind. Potential consequence: Fatal H2S exposure.
+
+
+7. Corrective Actions
+
+Action: Mandate breathing apparatus for first break on sour service lines; Owner: Area Operations Lead; Due Date: 2025-04-05
+Action: Add drain blockage checks to the line-breaking procedure; Owner: Electrical Supervisor; Due Date: 2025-06-04
+Action: Require a gas test at the break point before first break of containment; Owner: Permit Coordinator; Due Date: 2025-06-04
+
+8. Lessons Learned
+
+First break of containment is a high-risk moment. Purged does not mean gas-free until tested.

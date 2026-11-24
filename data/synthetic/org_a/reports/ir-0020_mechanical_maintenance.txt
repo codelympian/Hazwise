@@ -1,0 +1,67 @@
+Incident Investigation Report IR-0020
+=====================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Report No: IR-0020
+Date of Incident: 2023-04-09
+Report Date: 2023-04-19
+Site: Kestrel Bay Refinery (fictional)
+Area: Crude Unit 1
+Department: Maintenance
+Activity: Mechanical maintenance
+Equipment: Compressor K-2 coupling
+Incident Type: property damage incident
+Hazard Category: Stored energy
+Actual Severity: 2
+Potential Severity: 3
+
+1. Summary
+
+On 2023-04-09, a property damage incident occurred during Mechanical maintenance work in Crude Unit 1 at Kestrel Bay Refinery (fictional). Minor abrasion through glove.
+
+
+2. Description of Event
+
+While removing the guard from Compressor K-2 coupling, a technician's glove was caught by the shaft, which was still coasting down after shutdown. The technician pulled free with a minor abrasion. The area was made safe and the event was reported to the shift supervisor, who started an investigation.
+
+
+3. Immediate Causes
+
+- Trapped pressure was not vented before bolts were loosened.
+- The guard was removed before the shaft had stopped.
+
+4. Root Cause Analysis
+
+The investigation team used a structured root cause analysis.
+
+
+4.1 Root Cause
+
+The isolation plan did not identify the trapped volume between two valves.
+
+
+4.2 Contributing Factors
+
+- Incomplete isolation
+- Stored energy not identified
+
+5. Unsafe Conditions and Acts
+
+- Unsafe condition: Trapped pressure
+- Unsafe act: Removed guard before shaft stopped
+
+6. Consequences
+
+Actual consequence: Minor abrasion through glove. Potential consequence: Severe burns from hot hydrocarbon release.
+
+
+7. Corrective Actions
+
+Action: Add a zero-speed check before guard removal to the job plan template; Owner: Mechanical Engineer; Due Date: 2023-06-08
+Action: Require double block and bleed for pumps handling hot hydrocarbons; Owner: Site Training Coordinator; Due Date: 2023-06-08
+Action: Add a stored-energy identification step to all mechanical isolation plans; Owner: Permit Coordinator; Due Date: 2023-06-08
+
+8. Lessons Learned
+
+A stopped motor does not mean a stopped shaft. Isolation is not complete until zero energy is proven.

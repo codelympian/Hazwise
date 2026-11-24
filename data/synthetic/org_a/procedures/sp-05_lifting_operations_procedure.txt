@@ -1,0 +1,38 @@
+Lifting Operations Procedure (SP-05)
+====================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Document Type: Safety procedure
+Document No: SP-05
+Site: Kestrel Bay Refinery (fictional)
+Revision: 3
+
+1. Purpose
+
+This procedure sets the minimum requirements for lifting operations using cranes, hoists and lifting accessories.
+
+
+2. Lift Categories
+
+Routine lifts under 1 tonne may use a generic lift plan. All lifts over 1 tonne, all tandem lifts and all lifts over live plant require a specific lift plan approved by the appointed person. Critical lifts over 80% of crane capacity require Engineering approval.
+
+
+3. Exclusion Zones
+
+An exclusion zone must be barriered under the load path. No person may stand or walk under a suspended load at any time.
+
+
+4. Rigging
+
+All lifting accessories must have a current inspection certificate, typically every 6 months. A pre-use check of slings, shackles and hooks is required before each lift. Shackle pins must be fully tightened and moused where required.
+
+
+5. Ground Conditions
+
+Ground bearing capacity must be assessed before mobile crane set-up. Outrigger mats must be used. Recently excavated or backfilled ground must not be used without an engineering assessment.
+
+
+6. Wind Limits
+
+Lifting must stop when wind speed exceeds the crane manufacturer's limit or 38 km/h for personnel baskets.

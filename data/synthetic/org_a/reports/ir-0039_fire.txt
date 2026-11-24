@@ -1,0 +1,66 @@
+Incident Investigation Report IR-0039
+=====================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Report No: IR-0039
+Date of Incident: 2024-10-31
+Report Date: 2024-11-09
+Site: Northmoor Gas Terminal (fictional)
+Area: Pig Receiver Bay
+Department: Operations
+Activity: Process operations
+Equipment: Furnace F-1 burner front
+Incident Type: fire
+Hazard Category: Fire and explosion
+Actual Severity: 3
+Potential Severity: 4
+
+1. Summary
+
+On 2024-10-31, a fire occurred during Process operations work in Pig Receiver Bay at Northmoor Gas Terminal (fictional). Fire damage to pump and cabling; unit shut down for two days.
+
+
+2. Description of Event
+
+A small fire started at Furnace F-1 burner front in Pig Receiver Bay after a seal failure released hot oil onto a hot surface. The fire was extinguished by operators using a fixed monitor within four minutes. The area was made safe and the event was reported to the shift supervisor, who started an investigation.
+
+
+3. Immediate Causes
+
+- Oil-soaked insulation was not replaced.
+- Hot oil contacted a surface above its auto-ignition temperature.
+
+4. Root Cause Analysis
+
+The investigation team used a structured root cause analysis.
+
+
+4.1 Root Cause
+
+Insulation contamination was not included in routine inspections.
+
+
+4.2 Contributing Factors
+
+- Deferred maintenance
+- Inadequate inspection
+
+5. Unsafe Conditions and Acts
+
+- Unsafe condition: Oil-soaked lagging
+- Unsafe act: Deferred seal replacement
+
+6. Consequences
+
+Actual consequence: Fire damage to pump and cabling; unit shut down for two days. Potential consequence: Escalation to a major unit fire.
+
+
+7. Corrective Actions
+
+Action: Add oil-soaked insulation to the monthly inspection checklist; Owner: Maintenance Superintendent; Due Date: 2025-01-29
+Action: Introduce vibration and seal condition monitoring on hot oil pumps; Owner: Site Training Coordinator; Due Date: 2024-12-15
+
+8. Lessons Learned
+
+Contaminated insulation is a fire hazard. Hot oil leaks can self-ignite without any spark.

@@ -1,0 +1,33 @@
+Excavation and Ground Disturbance Procedure (SP-08)
+===================================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Document Type: Safety procedure
+Document No: SP-08
+Site: Kestrel Bay Refinery (fictional)
+Revision: 3
+
+1. Scope
+
+This procedure applies to any excavation, trenching, piling or ground penetration deeper than 300 mm.
+
+
+2. Permit and Survey
+
+An excavation permit is required. Before the permit is issued, drawings of buried services must be checked and the area scanned with a cable avoidance tool.
+
+
+3. Hand Digging
+
+Hand digging is required within 0.5 metres of any known or suspected buried service. Mechanical excavators must not be used within this distance.
+
+
+4. Excavation Support
+
+Excavations deeper than 1.2 metres must be shored, stepped or battered. Spoil must be kept at least 1 metre from the edge.
+
+
+5. Inspection
+
+Excavations must be inspected at the start of every shift and after heavy rain by a competent person.

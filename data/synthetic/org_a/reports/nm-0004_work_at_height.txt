@@ -1,0 +1,68 @@
+Near Miss Report NM-0004
+========================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Report No: NM-0004
+Date of Incident: 2024-03-31
+Report Date: 2024-04-10
+Site: Northmoor Gas Terminal (fictional)
+Area: Compressor House
+Department: Construction
+Activity: Work at height (scaffold)
+Equipment: Pipe rack walkway
+Incident Type: near miss
+Hazard Category: Falls from height
+Actual Severity: 1
+Potential Severity: 4
+
+1. Summary
+
+On 2024-03-31, a near miss occurred during Work at height (scaffold) work in Compressor House at Northmoor Gas Terminal (fictional). No injury or damage. Near miss.
+
+
+2. Description of Event
+
+a two-person maintenance crew found that the Pipe rack walkway had a missing toe board and handrail on the top lift. The scaffold tag showed it had been inspected the previous week. A spanner dropped from the platform and landed near people below. The area was made safe and the event was reported to the shift supervisor, who started an investigation.
+
+
+3. Immediate Causes
+
+- A scaffold board had been removed without re-tagging the scaffold.
+- Edge protection was incomplete on the working platform.
+
+4. Root Cause Analysis
+
+The investigation team used a structured root cause analysis.
+
+
+4.1 Root Cause
+
+Weekly scaffold inspections did not include a check for alterations since the last inspection.
+
+
+4.2 Contributing Factors
+
+- Dropped object controls missing
+- Unauthorised scaffold modification
+- Inadequate inspection
+
+5. Unsafe Conditions and Acts
+
+- Unsafe condition: Missing toe board and handrail
+- Unsafe act: Altered scaffold without authorisation
+
+6. Consequences
+
+Actual consequence: No injury or damage. Near miss. Potential consequence: Fatal fall from height.
+
+
+7. Corrective Actions
+
+Action: Provide tool lanyards and tool bags for all work at height; Owner: Mechanical Engineer; Due Date: 2024-04-30
+Action: Require 100% tie-off above 1.8 metres; Owner: Mechanical Engineer; Due Date: 2024-05-30
+Action: Restrict scaffold alterations to qualified scaffolders only; Owner: Maintenance Superintendent; Due Date: 2024-04-30
+
+8. Lessons Learned
+
+Keep three points of contact on ladders. A scaffold tag is only valid if nobody has changed the scaffold since.

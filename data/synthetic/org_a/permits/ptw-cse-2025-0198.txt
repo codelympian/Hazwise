@@ -1,0 +1,23 @@
+Confined Space Entry Permit PTW-CSE-2025-0198 (example)
+=======================================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Document Type: Permit to work
+Permit Type: Confined space entry
+Site: Northmoor Gas Terminal (fictional)
+Space: Slug catcher vessel V-205
+Isolation: Blind list BL-205 signed off, 6 blinds fitted
+Gas Test: O2 20.9%, LEL 0%, H2S 0 ppm, CO 0 ppm
+Monitoring: Continuous four-gas
+Standby Attendant: Dedicated attendant with entry log
+Rescue: Tripod and winch in place, rescue team on standby
+
+1. Precautions and Notes
+
+Entry suspended if any reading leaves the permitted range.
+
+
+2. Sign-off
+
+Issued by the area authority. Accepted by the performing authority. This is a fictional example permit.

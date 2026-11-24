@@ -1,0 +1,68 @@
+Near Miss Report NM-0001
+========================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Report No: NM-0001
+Date of Incident: 2025-08-18
+Report Date: 2025-08-24
+Site: Kestrel Bay Refinery (fictional)
+Area: Jetty 3
+Department: Maintenance
+Activity: Simultaneous operations (hot work and fuel transfer)
+Equipment: Diesel transfer line DL-4
+Incident Type: near miss
+Hazard Category: Fire and explosion
+Actual Severity: 1
+Potential Severity: 5
+
+1. Summary
+
+On 2025-08-18, a near miss occurred during Simultaneous operations (hot work and fuel transfer) work in Jetty 3 at Kestrel Bay Refinery (fictional). No injury or damage. Near miss.
+
+
+2. Description of Event
+
+the day-shift operators started grinding at a pipe support while a fuel bowser was refuelling a generator about 8 metres away. The SIMOPS matrix prohibited this combination, but the two permits were issued by different authorities who did not compare schedules. The area was made safe and the event was reported to the shift supervisor, who started an investigation.
+
+
+3. Immediate Causes
+
+- Hot work and fuel transfer were carried out in the same zone at the same time.
+- Permits for interacting activities were not cross-referenced.
+
+4. Root Cause Analysis
+
+The investigation team used a structured root cause analysis.
+
+
+4.1 Root Cause
+
+There was no single point of control for permits in the same area.
+
+
+4.2 Contributing Factors
+
+- Simops matrix not applied
+- Poor communication between shifts
+- Permits not cross-referenced
+
+5. Unsafe Conditions and Acts
+
+- Unsafe condition: Hydrocarbon vapour near ignition source
+- Unsafe act: Started hot work without checking nearby activities
+
+6. Consequences
+
+Actual consequence: No injury or damage. Near miss. Potential consequence: Major fire at the loading bay.
+
+
+7. Corrective Actions
+
+Action: Train permit issuers on the SIMOPS matrix; Owner: HSE Advisor; Due Date: 2025-10-17
+Action: Establish a single permit control point per area with a daily SIMOPS review; Owner: Area Operations Lead; Due Date: 2025-10-02
+Action: Require permits to list all interacting activities and cross-reference permit numbers; Owner: HSE Advisor; Due Date: 2025-10-02
+
+8. Lessons Learned
+
+Permit issuers must see the whole picture of activities in an area. Two safe jobs can be dangerous together.

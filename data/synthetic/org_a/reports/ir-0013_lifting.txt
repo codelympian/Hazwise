@@ -1,0 +1,67 @@
+Incident Investigation Report IR-0013
+=====================================
+
+SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+
+Report No: IR-0013
+Date of Incident: 2023-06-30
+Report Date: 2023-07-04
+Site: Northmoor Gas Terminal (fictional)
+Area: Slug Catcher Area
+Department: Maintenance
+Activity: Lifting operations (crane)
+Equipment: Chain block on monorail
+Incident Type: injury incident
+Hazard Category: Dropped objects
+Actual Severity: 4
+Potential Severity: 5
+
+1. Summary
+
+On 2023-06-30, an injury incident occurred during Lifting operations (crane) work in Slug Catcher Area at Northmoor Gas Terminal (fictional). No injury. Load lowered safely.
+
+
+2. Description of Event
+
+the night-shift technician was lifting a valve with the Chain block on monorail. A shackle pin had not been fully tightened and backed out, and the valve dropped about one metre onto the deck. The drop zone had been barriered and nobody was in it. The area was made safe and the event was reported to the shift supervisor, who started an investigation.
+
+
+3. Immediate Causes
+
+- The shackle pin was not secured.
+- A person was standing under a suspended load.
+
+4. Root Cause Analysis
+
+The investigation team used a structured root cause analysis.
+
+
+4.1 Root Cause
+
+The lift plan did not define an exclusion zone under the load path.
+
+
+4.2 Contributing Factors
+
+- Rigging not inspected
+- No exclusion zone
+
+5. Unsafe Conditions and Acts
+
+- Unsafe condition: Unsecured shackle pin
+- Unsafe act: Walked under suspended load
+
+6. Consequences
+
+Actual consequence: No injury. Load lowered safely. Potential consequence: Crane overturning onto live plant.
+
+
+7. Corrective Actions
+
+Action: Mandate a lift plan with exclusion zone for every crane lift over 1 tonne; Owner: Permit Coordinator; Due Date: 2023-08-29
+Action: Introduce a pre-lift rigging checklist signed by the appointed person; Owner: Maintenance Superintendent; Due Date: 2023-09-28
+Action: Add a ground bearing assessment to the lift plan template; Owner: Maintenance Superintendent; Due Date: 2023-08-29
+
+8. Lessons Learned
+
+The ground under a crane is part of the lifting equipment. Never stand under a suspended load.
