@@ -1,0 +1,4 @@
+# Editor linters only (VS Code). Ruff in backend/pyproject.toml is the real linter.
+[flake8]
+max-line-length = 100
+extend-ignore = E203,W503

@@ -43,7 +43,22 @@ class Settings(BaseSettings):
     llm_model_strong: str = ""
     llm_model_fast: str = ""
 
+    # Embeddings (ADR-021). The model name is fastembed's ID. The weights come from
+    # embedding_repo at the pinned embedding_revision (a Hub commit hash).
     embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_repo: str = "Qdrant/bge-small-en-v1.5-onnx-Q"
+    embedding_revision: str = "aa8f8b060edb00e03bfdd08813a2949946c8ba55"
+    embedding_dim: int = 384
+    embedding_max_tokens: int = 512
+    model_cache_dir: str = "./.cache/models"
+
+    # Chunking (spec §5.2): target ~300-450 tokens, 10-15% overlap, header included.
+    chunk_target_tokens: int = 400
+    chunk_overlap_ratio: float = 0.12
+
+    # Storage and uploads
+    storage_local_path: str = "./storage"
+    max_upload_mb: int = 20
 
     demo_password: str = "SafeOpsDemo!2026"  # noqa: S105 - documented demo-only login
 
@@ -54,6 +69,15 @@ class Settings(BaseSettings):
         if isinstance(value, str) and not value.strip().startswith("["):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
+
+    @field_validator("embedding_revision")
+    @classmethod
+    def _revision_is_pinned(cls, value: str) -> str:
+        # A blank revision would mean "whatever is newest on the Hub", which makes
+        # evaluation results unreproducible. Refuse it.
+        if len(value.strip()) != 40:
+            raise ValueError("EMBEDDING_REVISION must be a full 40-character Hub commit hash")
+        return value.strip()
 
     @model_validator(mode="after")
     def _refuse_insecure_secret_in_production(self) -> "Settings":

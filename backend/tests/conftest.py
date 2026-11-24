@@ -7,6 +7,8 @@ Each test starts from empty tables.
 """
 
 import os
+import tempfile
+import uuid
 from collections.abc import AsyncIterator, Iterator
 
 import pytest
@@ -21,6 +23,8 @@ os.environ["DATABASE_URL"] = _base_url
 os.environ["APP_ENV"] = "test"
 os.environ["LOG_JSON"] = "false"
 os.environ["JWT_SECRET"] = "test-secret-not-for-production-use-0123456789"
+# Uploaded files go to a throwaway folder, never the dev storage.
+os.environ["STORAGE_LOCAL_PATH"] = tempfile.mkdtemp(prefix="safeops-test-storage-")
 get_settings.cache_clear()
 
 # Imported after the environment is set, so the app reads the test settings.
@@ -32,6 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
 from alembic import command  # noqa: E402
 from app.db.session import get_engine, get_sessionmaker  # noqa: E402
+from app.embeddings.fastembed_provider import FastEmbedProvider  # noqa: E402
 from app.main import app  # noqa: E402
 
 TEST_PASSWORD = "correct-horse-battery"
@@ -67,10 +72,33 @@ async def _redis() -> AsyncIterator[Redis]:
     await client.aclose()
 
 
+class FakeQueue:
+    """Records enqueued ingestion jobs instead of sending them to Redis/Arq."""
+
+    def __init__(self) -> None:
+        self.ingest_jobs: list[uuid.UUID] = []
+
+    async def enqueue_ingest(self, document_id: uuid.UUID) -> None:
+        self.ingest_jobs.append(document_id)
+
+
 @pytest.fixture
-async def client(_redis: Redis) -> AsyncIterator[AsyncClient]:
+def queue() -> FakeQueue:
+    return FakeQueue()
+
+
+@pytest.fixture(scope="session")
+def embedder() -> FastEmbedProvider:
+    """The real pinned model. Fails (never skips) if it hasn't been downloaded, so the
+    chunk-size limit test can't silently pass in CI."""
+    return FastEmbedProvider(get_settings())
+
+
+@pytest.fixture
+async def client(_redis: Redis, queue: FakeQueue) -> AsyncIterator[AsyncClient]:
     # ASGITransport doesn't run the lifespan, so attach what it would have created.
     app.state.redis = _redis
+    app.state.queue = queue
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as c:
         yield c
 

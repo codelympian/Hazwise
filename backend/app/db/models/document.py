@@ -1,0 +1,152 @@
+import uuid
+from datetime import date, datetime
+from enum import StrEnum
+from typing import Any
+
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Computed,
+    Date,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    SmallInteger,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base, OrgOwnedMixin, TimestampMixin, UUIDPrimaryKeyMixin
+
+# Fixed by the schema (ADR-021). Changing the model means a migration plus `make reembed`.
+EMBEDDING_DIM = 384
+
+
+class DocumentStatus(StrEnum):
+    UPLOADED = "uploaded"
+    PROCESSING = "processing"
+    READY = "ready"
+    FAILED = "failed"
+
+
+class FileType(StrEnum):
+    PDF = "pdf"
+    DOCX = "docx"
+    TXT = "txt"
+    CSV = "csv"
+
+
+class DocType(StrEnum):
+    INCIDENT_REPORT = "incident_report"
+    NEAR_MISS = "near_miss"
+    PROCEDURE = "procedure"
+    PERMIT = "permit"
+    JSA = "jsa"
+    CORRECTIVE_ACTION_LOG = "corrective_action_log"
+    INCIDENT_LOG = "incident_log"
+    OTHER = "other"
+
+
+def _in(values: type[StrEnum]) -> str:
+    return ", ".join(f"'{v.value}'" for v in values)
+
+
+class Document(UUIDPrimaryKeyMixin, OrgOwnedMixin, TimestampMixin, Base):
+    __tablename__ = "documents"
+    __table_args__ = (
+        CheckConstraint(f"status IN ({_in(DocumentStatus)})", name="status_valid"),
+        CheckConstraint(f"file_type IN ({_in(FileType)})", name="file_type_valid"),
+        CheckConstraint(f"doc_type IN ({_in(DocType)})", name="doc_type_valid"),
+        CheckConstraint("severity BETWEEN 1 AND 5", name="severity_range"),
+        UniqueConstraint("org_id", "sha256", name="uq_documents_org_id_sha256"),
+        # Target of the chunks' composite FK: lets the DB enforce same-tenant chunks.
+        UniqueConstraint("id", "org_id", name="uq_documents_id_org_id"),
+        Index("ix_documents_org_id_status", "org_id", "status"),
+        Index("ix_documents_org_id_doc_type", "org_id", "doc_type"),
+    )
+
+    uploaded_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    storage_key: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    file_type: Mapped[str] = mapped_column(String(10), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default=DocumentStatus.UPLOADED)
+    error: Mapped[str | None] = mapped_column(Text)
+
+    title: Mapped[str | None] = mapped_column(String(500))
+    doc_type: Mapped[str] = mapped_column(String(40), nullable=False, default=DocType.OTHER)
+    # Promoted from metadata for SQL filters (ERD §1). metadata stays the source of truth.
+    incident_date: Mapped[date | None] = mapped_column(Date)
+    site: Mapped[str | None] = mapped_column(String(200))
+    category: Mapped[str | None] = mapped_column(String(100))
+    severity: Mapped[int | None] = mapped_column(SmallInteger)
+    metadata_: Mapped[dict[str, Any]] = mapped_column(
+        "metadata", JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+
+    page_count: Mapped[int | None] = mapped_column(Integer)
+    chunk_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    is_synthetic: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    chunks: Mapped[list["DocumentChunk"]] = relationship(
+        back_populates="document", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class DocumentChunk(UUIDPrimaryKeyMixin, OrgOwnedMixin, TimestampMixin, Base):
+    __tablename__ = "document_chunks"
+    __table_args__ = (
+        UniqueConstraint("document_id", "chunk_index", name="uq_document_chunks_document_index"),
+        # A chunk must belong to the same org as its document, enforced by Postgres.
+        ForeignKeyConstraint(
+            ["document_id", "org_id"],
+            ["documents.id", "documents.org_id"],
+            name="fk_document_chunks_document_same_org",
+            ondelete="CASCADE",
+        ),
+        CheckConstraint("token_count > 0", name="token_count_positive"),
+        Index(
+            "ix_document_chunks_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+        Index("ix_document_chunks_tsv", "tsv", postgresql_using="gin"),
+    )
+
+    document_id: Mapped[uuid.UUID] = mapped_column(index=True, nullable=False)
+    chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    header: Mapped[str] = mapped_column(Text, nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    section_path: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    page_start: Mapped[int | None] = mapped_column(Integer)
+    page_end: Mapped[int | None] = mapped_column(Integer)
+    token_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIM), nullable=False)
+    embedding_model: Mapped[str] = mapped_column(String(200), nullable=False)
+    # Generated by Postgres, so keyword search can never drift from the text.
+    tsv: Mapped[str] = mapped_column(
+        TSVECTOR,
+        Computed("to_tsvector('english', header || ' ' || body)", persisted=True),
+    )
+    metadata_: Mapped[dict[str, Any]] = mapped_column(
+        "metadata", JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+
+    document: Mapped[Document] = relationship(back_populates="chunks")
