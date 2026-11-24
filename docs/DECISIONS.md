@@ -165,3 +165,64 @@ Each entry: **Context → Decision → Consequences.** Status is `Accepted`, `Pr
   - There is no `revision` argument. Pinning is done by `make download-models`, which fetches an exact Hub commit (`EMBEDDING_REVISION`) with `huggingface_hub`. The app then loads that snapshot via fastembed's `specific_model_path`. Every chunk records `embedding_model`, and each eval result records the revision.
   - **bge-m3 is not supported** by fastembed for dense embeddings. The Phase 3 model comparison needs an eval-only route for it, proposed then (not a runtime dependency).
 **Consequences:** Free, offline after one download, fast on a 4-CPU / 3.8 GB Docker VM. Small index. Retrieval quality on jargon is measured, not assumed, in Phase 3.
+
+## ADR-022 — Chunking: token-measured, section-aware packing with inline headings
+**Status:** Accepted · Phase 2
+**Context:** The spec asks for ~300–450-token chunks, split on sections first, never mid-sentence, under the model's 512-token limit (counted with its own tokenizer, header included). The first version made one chunk per section. On the synthetic corpus that gave a **median of 51 tokens**, because report sections like "Lessons Learned" are only two sentences. Chunks that small lose context, which hurts retrieval and grounding.
+**Decision:**
+- Section boundaries are the preferred split points. *Whole* consecutive small sections are packed together up to the target, with each section's heading kept inline in the body and the shared path in the header (`Title › Section`).
+- A section too large on its own is split by sentences, with ~12% overlap.
+- CSV rows are never merged (one row = one record).
+- Every chunk's exact token count is checked. If it's over 512, the group is split again rather than truncated.
+- The tokenizer's built-in 512 truncation is switched off for counting, otherwise an over-long chunk would be reported as exactly 512 and pass.
+**Consequences:** Median chunk size for reports went from 51 to ~326 tokens (procedures ~279), with a maximum of 375 and **0 over 512** across 359 chunks. A test fails if any chunk exceeds the limit. Target size and overlap are settings, so Phase 3 can compare two chunk sizes.
+
+## ADR-023 — Phase 2 metadata is deterministic, verbatim and provenance-tagged
+**Status:** Accepted · Phase 2
+**Decision:**
+- Metadata comes only from rules: labelled lines (`Site: …`, `Date of Incident: …`) are `extracted`, keeping the source line as evidence. Keyword guesses (document type from title wording, HSE keywords) are `inferred`. Anything not found is `unavailable`.
+- Unparseable dates are kept raw and never guessed. Conflicting severity statements are surfaced (`conflict: [3, 4]`), not resolved.
+- Site names are stored **verbatim**, so the messy variants ("KBR - Kestrel Bay") stay as written.
+**Consequences:** Nothing is fabricated, and the UI can show where every value came from. Limitations: verbatim site names make site filters miss spelling variants, and there's no LLM inference yet. Both are revisited with incident extraction in Phase 5.
+
+## ADR-024 — Ingestion is idempotent and failure-visible
+**Status:** Accepted · Phase 2
+**Decision:**
+- The worker claims a document with one atomic `UPDATE … SET status='processing' WHERE status='uploaded' RETURNING`. A duplicate or concurrent job finds nothing to claim and exits.
+- Reprocessing deletes and rewrites the chunks in the same transaction as the status change.
+- Document problems (`IngestionError`) are stored as a plain reason the user sees. Unexpected crashes store a generic message with the job ID, and the stack trace goes to the logs.
+- If the model is missing, the worker stays up and fails documents with instructions, instead of crash-looping.
+- The worker acts within the document's own org only.
+**Consequences:** Retries are safe, and no failure is silent.
+
+## ADR-025 — The database enforces that a chunk shares its document's org
+**Status:** Accepted · Phase 2
+**Decision:** `document_chunks` has a composite FK `(document_id, org_id) → documents(id, org_id)`, backed by a unique constraint on `documents(id, org_id)`.
+**Consequences:** Even a buggy code path can't create a chunk in org B that points at org A's document. Tenant isolation is enforced in the schema as well as in the repository layer (ADR-018).
+
+## ADR-026 — Synthetic corpus: templated, seeded, byte-reproducible, with planted messiness
+**Status:** Accepted · Phase 2
+**Decision:**
+- `scripts/generate_synthetic.py` builds 82 fictional files from content pools in `scripts/synthetic_content.py`: 11 incident families, plus procedures with specific checkable facts for retrieval questions.
+- It uses a fixed seed. PDF/DOCX timestamps and zip entries are fixed, so regeneration is byte-identical (verified).
+- Ground truth is written in the same run.
+- Messy cases sit on fixed indexes: 4 missing dates, 3 conflicting severities, 6 site-name variants, 2 wordy dates, 1 planted prompt injection.
+**Consequences:** Evaluation is reproducible. **Caveat for the README:** templated text is more regular than real reports, so retrieval and extraction scores will likely be optimistic. Phase 3 adds paraphrased and jargon-heavy questions to push back on that.
+
+## ADR-027 — PDF parsing heuristics, OCR out of scope, PyMuPDF licence
+**Status:** Accepted · Phase 2
+**Decision:**
+- Headings are detected by font size relative to the body text, plus numbering and bold.
+- Running headers and footers are removed by repetition across pages (digits ignored, so "Page 1" and "Page 2" match) and by position (small text in the top or bottom 7% of the page, which also covers single-page files).
+- Wrapped lines are recognised when the previous line reaches the right margin.
+- PDFs with no text layer fail with "may be scanned … OCR is not supported yet".
+**Consequences:** It works on our generated PDFs, but real-world layouts (multi-column pages, tables) will be weaker. OCR stays a stretch item. **Licence note:** PyMuPDF is AGPL-3.0. That's fine for this open portfolio repo, but a closed commercial product would need Artifex's commercial licence or a different PDF library.
+
+## ADR-028 — Models download once, then the running stack is offline
+**Status:** Accepted · Phase 2
+**Decision:**
+- `make download-models` is the only networked model step. It runs the downloader in a one-off container with `HF_HUB_OFFLINE=0` and writes to the shared `model-cache` volume.
+- The API and worker run with `HF_HUB_OFFLINE=1` and load with `local_files_only=True`.
+- A test loads the model in a subprocess with `HF_HUB_OFFLINE=1`.
+- CI caches the pinned snapshot.
+**Consequences:** The spec's offline requirement is enforced, not just claimed. A missing model is a clear error, never a silent fallback.

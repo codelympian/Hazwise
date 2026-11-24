@@ -59,6 +59,7 @@ class Settings(BaseSettings):
     # Storage and uploads
     storage_local_path: str = "./storage"
     max_upload_mb: int = 20
+    synthetic_data_dir: str = "../data/synthetic"  # `make seed` loads the corpus from here
 
     demo_password: str = "SafeOpsDemo!2026"  # noqa: S105 - documented demo-only login
 

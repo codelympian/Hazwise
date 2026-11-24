@@ -37,12 +37,25 @@ ps: ## Show container status
 migrate: ## Apply database migrations
 	$(COMPOSE) exec api alembic upgrade head
 
-seed: ## Create the two fictional demo orgs and their demo logins
+seed: ## Create the demo orgs and logins, and load the SYNTHETIC corpus for processing
 	$(COMPOSE) exec api python -m app.seed
+
+download-models: ## Fetch the pinned embedding + reranker models into the Docker model cache (once)
+	$(COMPOSE) run --rm -e HF_HUB_OFFLINE=0 worker python -m app.embeddings.download
+	$(COMPOSE) restart worker
+
+download-models-local: ## Fetch the pinned models into backend/.cache (for host-side tests)
+	cd backend && uv run python -m app.embeddings.download
+
+reembed: ## Re-chunk and re-embed every document (after changing the embedding model)
+	$(COMPOSE) exec api python -m app.reembed
+
+synthetic: ## Regenerate the committed synthetic corpus (rarely needed; output is committed)
+	cd backend && uv run python ../scripts/generate_synthetic.py
 
 test: test-backend test-frontend ## Run all tests
 
-test-backend: ## Backend tests (needs the Docker stack: Postgres on :5433, Redis on :6379)
+test-backend: ## Backend tests (needs `make up` and `make download-models-local`)
 	cd backend && uv run pytest
 
 test-frontend: ## Frontend unit/component tests

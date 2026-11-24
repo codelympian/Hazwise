@@ -11,12 +11,15 @@ AI-assisted HSE (Health, Safety and Environment) document intelligence and pre-j
 Requirements: Docker, [uv](https://docs.astral.sh/uv/), Node 24 + pnpm, GNU make. On Windows, run `make` from Git Bash.
 
 ```bash
-make env       # create .env from .env.example (edit JWT_SECRET for any shared use)
-make install   # backend + frontend dependencies
-make up        # Postgres (pgvector), Redis, API and worker in Docker
-make seed      # two fictional demo orgs and demo logins
-make dev       # also starts the frontend at http://localhost:3000
+make env              # create .env from .env.example (edit JWT_SECRET for any shared use)
+make install          # backend + frontend dependencies
+make up               # Postgres (pgvector), Redis, API and worker in Docker
+make download-models  # one-time: pinned embedding + reranker models (~150 MB) into a Docker volume
+make seed             # demo orgs + logins, and queues the 82-file SYNTHETIC corpus for processing
+make dev              # also starts the frontend at http://localhost:3000
 ```
+
+After `make seed`, open **Documents** and watch the files move from *Queued* to *Ready* (a minute or two on a laptop CPU). Embeddings run locally with `BAAI/bge-small-en-v1.5` (no API key). After the one-time download, the running stack works offline.
 
 - App: http://localhost:3000. API docs: http://localhost:8000/docs.
 - Postgres is published on host port **5433** (not 5432), to avoid clashing with a local install.
@@ -37,6 +40,7 @@ The password for all of these is the `DEMO_PASSWORD` value in `.env` (default `S
 ## Development
 
 ```bash
+make download-models-local  # once: models for host-side tests (backend/.cache)
 make test      # backend (pytest, needs `make up`) + frontend (Vitest)
 make lint      # ruff, mypy --strict, eslint, tsc --strict
 make api-types # regenerate the typed frontend client after changing the API

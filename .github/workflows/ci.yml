@@ -52,6 +52,17 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen
 
+      # The pinned embedding model (~70 MB) is downloaded once and cached between runs.
+      # Tests that need it fail rather than skip, so the 512-token guard always runs.
+      - name: Cache pinned models
+        uses: actions/cache@v4
+        with:
+          path: backend/.cache/models
+          key: models-${{ hashFiles('backend/app/config.py', 'backend/app/embeddings/download.py') }}
+
+      - name: Download pinned models
+        run: uv run python -m app.embeddings.download
+
       - name: Ruff (lint + format check)
         run: |
           uv run ruff check .

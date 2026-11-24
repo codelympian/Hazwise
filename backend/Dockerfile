@@ -20,7 +20,13 @@ COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
 
-RUN useradd --create-home --uid 1000 safeops
+# Writable dirs for uploads and the model cache, owned by the app user. Docker copies
+# this ownership into a *new* named volume the first time it's mounted.
+RUN useradd --create-home --uid 1000 safeops \
+    && mkdir -p /app/storage /models \
+    && chown safeops:safeops /app/storage /models
+ENV STORAGE_LOCAL_PATH=/app/storage \
+    MODEL_CACHE_DIR=/models
 USER safeops
 
 EXPOSE 8000

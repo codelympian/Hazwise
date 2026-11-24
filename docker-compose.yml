@@ -10,13 +10,19 @@ x-backend: &backend
     # Inside the compose network, services reach each other by name on default ports.
     DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     REDIS_URL: redis://redis:6379/0
-    HF_HOME: /models/huggingface
-    FASTEMBED_CACHE_PATH: /models/fastembed
+    MODEL_CACHE_DIR: /models
+    STORAGE_LOCAL_PATH: /app/storage
+    SYNTHETIC_DATA_DIR: /app/data/synthetic
+    # Running containers never touch the network for models (spec §5.1).
+    # `make download-models` overrides this for the one-off download.
+    HF_HUB_OFFLINE: "1"
     WATCHFILES_FORCE_POLLING: "true"  # file events don't cross Windows bind mounts
   volumes:
     - ./backend/app:/app/app
     - ./backend/alembic:/app/alembic
+    - ./data:/app/data:ro            # synthetic corpus, read by `make seed`
     - model-cache:/models
+    - uploads:/app/storage           # shared by api + worker
   depends_on:
     db:
       condition: service_healthy
@@ -74,4 +80,5 @@ services:
 
 volumes:
   pgdata:
-  model-cache:   # shared by api + worker so models download once (Phase 2)
+  model-cache:   # shared by api + worker so models download once
+  uploads:       # uploaded documents (local StorageBackend)

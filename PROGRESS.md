@@ -3,14 +3,14 @@
 _Last updated: 2026-11-24_
 
 ## Current phase
-**Phase 1 complete** (approved 2026-11-24). Next: **Phase 2, Synthetic data and ingestion**. It opens with the 🔶 embedding model decision.
+**Phase 2: Synthetic data and ingestion.** Report delivered, **awaiting approval**. Local commits are not pushed yet.
 
 ## Phase status
 | Phase | Status |
 |---|---|
-| 0 Inspect & plan | ✅ Approved 2026-11-22 (commit 492019c, pushed) |
-| 1 Foundation | ✅ Approved 2026-11-24 (phase commit aec244b + CI fix a5a80de, pushed; CI green) |
-| 2 Synthetic data & ingestion | Not started. Starts with 🔶 embedding model decision, then 🔶 ERD sign-off |
+| 0 Inspect & plan | ✅ Approved 2026-11-22 (492019c) |
+| 1 Foundation | ✅ Approved 2026-11-24 (aec244b + CI fix a5a80de; CI green) |
+| 2 Synthetic data & ingestion | Report delivered, awaiting approval |
 | 3 Retrieval & eval harness | Not started |
 | 4 HSE Assistant | Not started |
 | 5 Incident intelligence | Not started |
@@ -19,27 +19,35 @@ _Last updated: 2026-11-24_
 | 8 Overview & analytics | Not started |
 | 9 Final eval & packaging | Not started |
 
-## What works (Phase 1)
-- **Stack:** `make up` starts Postgres 16 + pgvector (host port 5433), Redis 7, the API (:8000, with healthcheck) and the Arq worker. `make dev` also starts Next.js on :3000.
-- **API:** `/health` (checks DB and Redis, 503 if either fails), `/system/info` (provider and mock flag), `/auth/register|login|logout|me`, `/users` (admin only, org-scoped).
-- **Auth:** argon2id passwords. JWT in an httpOnly SameSite=Lax cookie. CSRF token bound to the session, checked on every authenticated write. Three roles.
-- **Tenancy:** `OrgScopedRepository` scopes every query by `org_id` in SQL. Cross-org reads return 404.
-- **Logging:** structlog JSON with a request ID on every line, including uvicorn and arq. A generic 500 is returned with the request ID and no stack trace.
-- **Seed:** `make seed` creates two fictional orgs (Kestrel Energy = A, Harrow Petrochem = B) and 5 demo logins. It's idempotent.
-- **Frontend:** login/register, client auth guard, sidebar with the 8 sections, empty states (no dead buttons), mock banner, risk disclaimer on Jobs and Risk Rules, Settings with live profile and provider status. Typed API client generated from OpenAPI.
-- **Tests:** backend 38 passing (auth, CSRF, roles, tenant isolation, security units, health/logging, worker). Frontend 12 passing.
-- **Tooling:** ruff, mypy --strict, eslint, tsc strict, `alembic check`, and the Makefile all pass locally. GitHub Actions CI is written. **Its first run happens on push.**
+## Key decisions so far
+- Embedding model: **BAAI/bge-small-en-v1.5**, 384 dims, via fastembed. It's Qdrant's quantized ONNX export, pinned at revision `aa8f8b06…` (ADR-021). bge-m3 isn't in fastembed, so the Phase 3 comparison needs an eval-only route.
+- ERD approved as proposed (docs/ERD.md): per-org taxonomy and rules, `taxonomy` as a third finding source, code arrays on incidents, immutable extractions.
+- ADR-022–028: section-packing chunker, deterministic metadata with provenance, idempotent ingestion, same-org composite FK, synthetic corpus design, PDF heuristics + AGPL note, offline runtime.
+
+## What works (Phase 2)
+- **Synthetic corpus** (`data/synthetic/`, committed): 82 fictional files. Org A has 60 reports (PDF/DOCX/TXT), an incident log CSV, a corrective-action CSV, 8 procedures, 4 permits and 4 JSAs. Org B has 4 files. Ground truth covers 93 incidents. Messy cases are planted, including one prompt injection. Regeneration is byte-identical (`make synthetic`).
+- **Ingestion:** magic-byte validation → PDF/DOCX/TXT/CSV extraction (pages, headings, tables) → cleaning (headers/footers) → sections → metadata with provenance → token-measured chunks (header prefix, ≤512) → local embeddings → pgvector HNSW + generated tsvector GIN.
+- **Worker:** Arq `ingest_document` with an atomic claim (idempotent). Failure reasons are stored and shown. Reprocess replaces chunks. The model loads once at startup, offline.
+- **API:** `POST/GET /documents`, `GET /documents/{id}`, `/chunks`, `/file` (sandboxed), `POST /documents/{id}/reprocess`. All org-scoped, with cross-org access returning 404.
+- **UI:** Documents page (drag-and-drop upload, live status polling, search and filters, pagination); document detail (metadata with provenance badges and conflicts, failure reason, reprocess, open original, chunk viewer).
+- **Commands:** `make download-models`, `make download-models-local`, `make seed` (also loads the corpus), `make reembed`, `make synthetic`.
+- **Live stack verification:** all 82 files reached `ready` (359 chunks, max 375 tokens, one model ID). Re-seed skipped 82. A text-less PDF failed with "No extractable text … OCR is not supported yet". A disguised exe was rejected with 422.
+
+## Tests
+- Backend: **105 passing**. This covers validation, all four extractors, the chunker 512-token guard (real tokenizer), metadata provenance, the full synthetic corpus, the documents API, document/chunk tenant isolation, the worker end to end, and offline model load.
+- Frontend: **17 passing**.
+- ruff, mypy --strict, eslint, tsc, `alembic check`, and `next build` are all clean.
 
 ## Known issues / shortcuts
-- CI green on a5a80de (run 45293269876). The first run on aec244b failed: a bare `models/` in .gitignore had kept `backend/app/db/models/` out of Git. Cache patterns are now root-anchored, and a fresh clone passes lint, types and 38 tests.
-- CI annotations: pnpm/action-setup@v4 and astral-sh/setup-uv@v6 still target Node 20 (warning only). Bump them when Node 24 versions are confirmed.
-- No server-side session revocation (logout clears the cookie; the token stays valid until expiry, 8h). Future work: a denylist.
-- `POST /auth/register` reveals whether an email exists (409). Accepted for the demo.
-- Dark-mode tokens exist, but there's no theme toggle.
-- The frontend auth guard is client-side (the API enforces auth on every endpoint). It shows a skeleton before redirecting.
-- The backend test suite needs the Docker stack running (real Postgres on :5433).
-- A "Flow Test Org" was created in the local dev DB during manual verification (dev data only).
-- The VS Code Python linter flags E501 at 79 columns. The project's ruff config uses 100. This is editor-only.
+- CI hasn't run on the Phase 2 changes yet (it runs on push). The new CI step downloads and caches the model.
+- 3 wrapped "Due Date" lines in PDFs still split at page breaks (cosmetic).
+- Site names are stored verbatim, so filters miss spelling variants (Phase 5 normalizes).
+- Metadata uses rules only; there's no LLM inference until Phase 5.
+- No PDF table detection and no OCR (stretch). Multi-column PDFs are untested.
+- The HNSW index is unused at the current size (the planner prefers a sequential scan for 359 rows). That's correct behaviour, verified with `enable_seqscan=off`.
+- Templated synthetic text will likely make the eval scores optimistic. This caveat goes in the README.
+- PyMuPDF is AGPL-3.0. That's fine for an open repo, but a commercial product would need a licence.
+- The UI wasn't clicked through in a real browser (no browser tool in this session). It's covered by component tests, the production build and live API checks.
 
 ## Next
-Phase 2: Synthetic data and ingestion. It begins with two decisions: the embedding model (bge-small vs bge-base, etc.), then the ERD.
+Phase 3: Retrieval and evaluation harness. That covers vector + keyword search, RRF, filters, the reranker (MiniLM already downloaded), the glossary, the eval dataset (50 + 10 unanswerable questions), a results writer and baseline numbers. Decision to come: how to run bge-m3 for the model comparison.

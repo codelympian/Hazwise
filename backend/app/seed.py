@@ -3,11 +3,12 @@
 Idempotent: running it twice leaves one copy of each org and user. Demo logins
 are documented in the README and are for local demos only.
 
-Org A gets the full synthetic dataset and org B a small separate set (Phase 2).
-Phase 1 creates only the orgs and users, for the tenant-isolation tests.
+Then it loads the SYNTHETIC corpus: org A gets the full dataset and org B a small
+separate set (see app/seed_documents.py). Use --no-documents to skip that step.
 """
 
 import asyncio
+import sys
 from dataclasses import dataclass
 
 from sqlalchemy import select
@@ -93,8 +94,13 @@ async def main() -> None:
     log = get_logger("app.seed")
     async with get_sessionmaker()() as session:
         orgs = await seed_orgs(session, settings.demo_password)
+        log.info("seed_orgs_complete", orgs=[org.name for org in orgs.values()])
+        if "--no-documents" not in sys.argv:
+            from app.seed_documents import seed_documents
+
+            counts = await seed_documents(session)
+            log.info("documents_queued_for_processing", **counts)
     await get_engine().dispose()
-    log.info("seed_complete", orgs=[org.name for org in orgs.values()])
 
 
 if __name__ == "__main__":
