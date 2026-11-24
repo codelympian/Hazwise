@@ -1,24 +1,22 @@
-import { FileText } from "lucide-react";
 import type { Metadata } from "next";
 
-import { EmptyState } from "@/components/empty-state";
+import { DocumentsTable } from "@/components/documents/documents-table";
+import { UploadDropzone } from "@/components/documents/upload-dropzone";
 import { PageHeader } from "@/components/page-header";
 
 export const metadata: Metadata = { title: "Documents" };
 
-export default function Page() {
+export default function DocumentsPage() {
   return (
     <>
       <PageHeader
         title="Documents"
-        description="Upload incident reports, procedures, permits and JSAs (PDF, DOCX, TXT, CSV) for processing."
+        description="Incident reports, procedures, permits and JSAs. Each upload is validated, split into sections, and indexed for search. Status updates live."
       />
-      <EmptyState
-        icon={FileText}
-        title="No documents yet"
-        description="Uploaded files are validated, split into sections, indexed for search and tracked through uploaded, processing and ready or failed states."
-        phase={2}
-      />
+      <div className="flex flex-col gap-6">
+        <UploadDropzone />
+        <DocumentsTable />
+      </div>
     </>
   );
 }

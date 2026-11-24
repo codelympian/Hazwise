@@ -2,6 +2,8 @@ import createClient, { type Middleware } from "openapi-fetch";
 
 import type { components, paths } from "./schema";
 
+export type { components };
+
 export type Session = components["schemas"]["SessionOut"];
 export type SystemInfo = components["schemas"]["SystemInfoOut"];
 
