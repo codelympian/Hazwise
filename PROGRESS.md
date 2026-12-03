@@ -10,7 +10,7 @@ _Last updated: 2026-12-03_
 |---|---|
 | 0 Inspect & plan | ✅ Approved 2026-11-22 (492019c) |
 | 1 Foundation | ✅ Approved 2026-11-24 (aec244b + CI fix a5a80de; CI green) |
-| 2 Synthetic data & ingestion | ✅ Approved 2026-12-03 |
+| 2 Synthetic data & ingestion | ✅ Approved 2026-12-03 (phase commit 6e9e486 + fix 42ae7ea, pushed; CI green, 105 tests) |
 | 3 Retrieval & eval harness | Not started |
 | 4 HSE Assistant | Not started |
 | 5 Incident intelligence | Not started |
@@ -39,7 +39,7 @@ _Last updated: 2026-12-03_
 - ruff, mypy --strict, eslint, tsc, `alembic check`, and `next build` are all clean.
 
 ## Known issues / shortcuts
-- CI hasn't run on the Phase 2 changes yet (it runs on push). The new CI step downloads and caches the model.
+- CI green on 42ae7ea (run 47201836393, 105 backend tests). The first push (6e9e486) failed: a bare `storage/` in .gitignore had kept `backend/app/storage/` out of Git, the same class of bug as Phase 1's `models/`. Patterns are now root-anchored, and `make check-ignored` (part of `make lint`) fails if any source file is ignored.
 - 3 wrapped "Due Date" lines in PDFs still split at page breaks (cosmetic).
 - Site names are stored verbatim, so filters miss spelling variants (Phase 5 normalizes).
 - Metadata uses rules only; there's no LLM inference until Phase 5.
