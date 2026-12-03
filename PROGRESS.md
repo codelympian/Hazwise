@@ -1,16 +1,16 @@
 # PROGRESS
 
-_Last updated: 2026-11-24_
+_Last updated: 2026-12-03_
 
 ## Current phase
-**Phase 2: Synthetic data and ingestion.** Report delivered, **awaiting approval**. Local commits are not pushed yet.
+**Phase 2 complete** (approved 2026-12-03). Next: **Phase 3, Retrieval and evaluation harness**.
 
 ## Phase status
 | Phase | Status |
 |---|---|
 | 0 Inspect & plan | ✅ Approved 2026-11-22 (492019c) |
 | 1 Foundation | ✅ Approved 2026-11-24 (aec244b + CI fix a5a80de; CI green) |
-| 2 Synthetic data & ingestion | Report delivered, awaiting approval |
+| 2 Synthetic data & ingestion | ✅ Approved 2026-12-03 |
 | 3 Retrieval & eval harness | Not started |
 | 4 HSE Assistant | Not started |
 | 5 Incident intelligence | Not started |
