@@ -51,12 +51,14 @@ hf_cache/
 fastembed_cache/
 
 # ---------- Local storage: uploaded files, Docker volume data, DB dumps ----------
-storage/
-uploads/
-backend/storage/
-docker-data/
-pgdata/
-redisdata/
+# Root-anchored on purpose: a bare "storage/" also matched the source package
+# backend/app/storage/ (fixed in Phase 2; `make check-ignored` now guards this).
+/storage/
+/uploads/
+/backend/storage/
+/docker-data/
+/pgdata/
+/redisdata/
 *.dump
 *.sql.gz
 

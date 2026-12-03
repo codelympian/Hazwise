@@ -5,8 +5,9 @@ SHELL := bash
 .DEFAULT_GOAL := help
 COMPOSE := docker compose
 
-.PHONY: help env install dev up down logs ps migrate seed test test-backend test-frontend \
-        lint lint-backend lint-frontend format api-types
+.PHONY: help env install dev up down logs ps migrate seed reembed download-models \
+        download-models-local synthetic test test-backend test-frontend lint check-ignored \
+        lint-backend lint-frontend format api-types
 
 help: ## List available commands
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -61,7 +62,12 @@ test-backend: ## Backend tests (needs `make up` and `make download-models-local`
 test-frontend: ## Frontend unit/component tests
 	cd frontend && pnpm test
 
-lint: lint-backend lint-frontend ## Lint, format-check and type-check everything
+lint: check-ignored lint-backend lint-frontend ## Lint, format-check and type-check everything
+
+check-ignored: ## Fail if any source file is accidentally git-ignored (it would be missing from clones and CI)
+	@bad=$$(git ls-files --others --ignored --exclude-standard -- backend/app backend/alembic backend/tests frontend/src scripts data | grep -vE '__pycache__|\.pyc$$' || true); \
+	if [ -n "$$bad" ]; then echo "These source files are git-ignored:"; echo "$$bad"; exit 1; fi; \
+	echo "check-ignored: no source files are ignored"
 
 lint-backend:
 	cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy app tests
