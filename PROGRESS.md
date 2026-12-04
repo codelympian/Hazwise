@@ -1,9 +1,9 @@
 # PROGRESS
 
-_Last updated: 2026-12-03_
+_Last updated: 2026-12-04_
 
 ## Current phase
-**Phase 2 complete** (approved 2026-12-03). Next: **Phase 3, Retrieval and evaluation harness**.
+**Phase 3: Retrieval and evaluation harness, in progress** on branch `phase-3`. Retrieval and the eval harness are built and a first full retrieval eval has run. A code review is being worked through first (checklist below), then Phase 3 continues.
 
 ## Phase status
 | Phase | Status |
@@ -11,7 +11,7 @@ _Last updated: 2026-12-03_
 | 0 Inspect & plan | ✅ Approved 2026-11-22 (492019c) |
 | 1 Foundation | ✅ Approved 2026-11-24 (aec244b + CI fix a5a80de; CI green) |
 | 2 Synthetic data & ingestion | ✅ Approved 2026-12-03 (phase commit 6e9e486 + fix 42ae7ea, pushed; CI green, 105 tests) |
-| 3 Retrieval & eval harness | Not started |
+| 3 Retrieval & eval harness | In progress (branch `phase-3`) |
 | 4 HSE Assistant | Not started |
 | 5 Incident intelligence | Not started |
 | 6 Risk engine | Not started |
@@ -39,6 +39,18 @@ _Last updated: 2026-12-03_
 - ruff, mypy --strict, eslint, tsc, `alembic check`, and `next build` are all clean.
 
 ## Known issues / shortcuts
+
+### Code review before continuing Phase 3 (tick as done)
+- [ ] 1. Remove `--watch` from the worker (arq reloads in-process, cancelling jobs and not loading new code). Restart the worker after backend edits.
+- [ ] 2. Stale-job recovery: `processing_started_at` column + migration; the worker takes over `processing` documents older than job_timeout; reprocess and `make reembed` include stale ones.
+- [ ] 3. Reprocess is a conditional update (only from ready or failed), 409 otherwise, with a test.
+- [ ] 4. `EMBEDDING_THREADS` setting (default 2) passed to fastembed and the reranker; worker `max_jobs` matches.
+- [ ] 5. Eval caches corpus embeddings on disk per (model, revision, chunk config); bge-m3 on a sample if the full corpus would exceed ~10 min; never two CPU-heavy jobs at once.
+- [ ] 6. Split tests: pure unit tests don't need Postgres (DB fixtures behind a `db` marker / integration conftest); add `make test-unit`.
+- [ ] 7. Retrieval: `hnsw.iterative_scan` + higher `hnsw.ef_search`; filter by `embedding_model`; a test where org B has many more chunks than org A; the eval route for bge-base/bge-m3 uses the same chunks, fusion and filters as production retrieval.
+- [ ] 8. Workflow: push each phase to a `phase-N` branch and open a PR so CI runs before approval (CLAUDE.md + ADR).
+
+### Older items
 - CI green on 42ae7ea (run 47201836393, 105 backend tests). The first push (6e9e486) failed: a bare `storage/` in .gitignore had kept `backend/app/storage/` out of Git, the same class of bug as Phase 1's `models/`. Patterns are now root-anchored, and `make check-ignored` (part of `make lint`) fails if any source file is ignored.
 - 3 wrapped "Due Date" lines in PDFs still split at page breaks (cosmetic).
 - Site names are stored verbatim, so filters miss spelling variants (Phase 5 normalizes).
