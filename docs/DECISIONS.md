@@ -256,3 +256,14 @@ Each entry: **Context → Decision → Consequences.** Status is `Accepted`, `Pr
 - `EMBEDDING_THREADS` (default **2**, range 1–32) is passed as `threads=` to the fastembed embedder and to the reranker.
 - The worker's `max_jobs = cores // EMBEDDING_THREADS` (2 on this VM). Concurrent jobs share one model instance, and each inference uses that many threads, so total model threads stay within the core count.
 **Consequences:** Predictable CPU use and no thread oversubscription. A single query is somewhat slower than with all cores, but the machine stays responsive. On a bigger machine, raise the value in `.env`. Paired with the working rule "never run two CPU-heavy jobs at once" (CLAUDE.md).
+
+## ADR-033 — Stale-job recovery for ingestion
+**Status:** Accepted (code review) · Phase 3
+**Context:** The worker's atomic claim (ADR-024) moved `uploaded → processing`. If the worker died mid-job (container restart, OOM, the old `--watch` reload), the document stayed in `processing` forever. No job would claim it again, and reprocess blindly reset any status, racing with live jobs.
+**Decision:**
+- `documents.processing_started_at` (migration 0003) is stamped by each claim.
+- A document is **stale** when it's `processing` and that stamp is older than `INGEST_JOB_TIMEOUT_S` (600 s, the same value as Arq's `job_timeout`), or the stamp is NULL (rows from before the column).
+- The claim also takes over stale documents. A cron task on the worker (every 5 minutes, plus once at startup) re-queues stale documents, so nothing waits for a human.
+- **Reprocess** is one conditional `UPDATE`: only from `ready`, `failed` or stale. Otherwise it returns **409**. Checking inside the UPDATE avoids two requests both reading `ready` and both queuing a job.
+- `make reembed` uses the same condition: live jobs are skipped, stale ones included.
+**Consequences:** A crashed job delays a document by at most ~15 minutes instead of forever. A job that genuinely runs past the timeout is killed by Arq anyway, so treating it as dead is consistent.

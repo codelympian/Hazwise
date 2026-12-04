@@ -78,6 +78,9 @@ class Settings(BaseSettings):
     # Storage and uploads
     storage_local_path: str = "./storage"
     max_upload_mb: int = 20
+    # Ingestion job timeout. A document stuck in `processing` longer than this is stale:
+    # its job is assumed dead and the document may be taken over (ADR-033).
+    ingest_job_timeout_s: int = Field(default=600, ge=30)
     synthetic_data_dir: str = "../data/synthetic"  # `make seed` loads the corpus from here
 
     demo_password: str = "SafeOpsDemo!2026"  # noqa: S105 - documented demo-only login

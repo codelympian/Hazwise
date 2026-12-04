@@ -1,5 +1,5 @@
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
@@ -8,6 +8,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    ColumnElement,
     Computed,
     Date,
     DateTime,
@@ -19,6 +20,9 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    and_,
+    func,
+    or_,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
@@ -57,6 +61,26 @@ class DocType(StrEnum):
 
 def _in(values: type[StrEnum]) -> str:
     return ", ".join(f"'{v.value}'" for v in values)
+
+
+def stale_processing(timeout_s: int) -> ColumnElement[bool]:
+    """A `processing` document whose job is presumed dead. NULL counts as stale, so rows
+    from before the column existed can never stay stuck."""
+    return and_(
+        Document.status == DocumentStatus.PROCESSING.value,
+        or_(
+            Document.processing_started_at.is_(None),
+            Document.processing_started_at < func.now() - timedelta(seconds=timeout_s),
+        ),
+    )
+
+
+def reprocessable(timeout_s: int) -> ColumnElement[bool]:
+    """Reprocess and reembed may restart a document only if it's finished or stale."""
+    return or_(
+        Document.status.in_((DocumentStatus.READY.value, DocumentStatus.FAILED.value)),
+        stale_processing(timeout_s),
+    )
 
 
 class Document(UUIDPrimaryKeyMixin, OrgOwnedMixin, TimestampMixin, Base):
@@ -103,6 +127,8 @@ class Document(UUIDPrimaryKeyMixin, OrgOwnedMixin, TimestampMixin, Base):
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set when a worker claims the document. Lets stuck `processing` rows be detected (ADR-033).
+    processing_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     chunks: Mapped[list["DocumentChunk"]] = relationship(
         back_populates="document", cascade="all, delete-orphan", passive_deletes=True

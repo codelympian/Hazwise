@@ -7,13 +7,14 @@ request. The embedding model is loaded once per worker process, at startup.
 import asyncio
 from typing import Any, ClassVar
 
+from arq import cron
 from arq.connections import RedisSettings
 
 from app.config import get_settings, worker_max_jobs
 from app.embeddings.base import ModelNotAvailableError
 from app.embeddings.fastembed_provider import get_embedding_provider
 from app.logging_config import configure_logging, get_logger
-from app.worker.ingest import ingest_document
+from app.worker.ingest import ingest_document, recover_stale_documents
 
 _log = get_logger("app.worker")
 
@@ -34,6 +35,8 @@ async def startup(ctx: dict[str, Any]) -> None:
         ctx["embedder"] = None
         _log.error("embedding_model_unavailable", error=str(exc))
     _log.info("worker_startup", env=settings.app_env, embedder_ready=ctx["embedder"] is not None)
+    # Documents left in `processing` by a worker that died get picked up again.
+    await recover_stale_documents(ctx)
 
 
 async def shutdown(ctx: dict[str, Any]) -> None:
@@ -41,10 +44,13 @@ async def shutdown(ctx: dict[str, Any]) -> None:
 
 
 class WorkerSettings:
-    functions: ClassVar[list[Any]] = [ping, ingest_document]
+    functions: ClassVar[list[Any]] = [ping, ingest_document, recover_stale_documents]
+    cron_jobs: ClassVar[list[Any]] = [
+        cron(recover_stale_documents, minute=set(range(0, 60, 5)), run_at_startup=False)
+    ]
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
     # Embedding is CPU-bound: jobs x EMBEDDING_THREADS stays within the core count (ADR-032).
     max_jobs = worker_max_jobs(get_settings())
-    job_timeout = 600
+    job_timeout = get_settings().ingest_job_timeout_s

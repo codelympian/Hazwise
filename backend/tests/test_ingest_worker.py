@@ -3,9 +3,11 @@
 import os
 import subprocess
 import sys
+import uuid
+from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
@@ -16,7 +18,7 @@ from app.documents.service import create_document
 from app.embeddings.fastembed_provider import FastEmbedProvider
 from app.seed import seed_orgs
 from app.storage.local import get_storage
-from app.worker.ingest import MODEL_MISSING, ingest_document
+from app.worker.ingest import MODEL_MISSING, ingest_document, recover_stale_documents
 from tests.factories import SAMPLE_TXT, make_pdf
 
 
@@ -140,3 +142,81 @@ def test_embedding_model_loads_fully_offline() -> None:
     )
     assert result.returncode == 0, result.stderr[-2000:]
     assert result.stdout.strip().endswith("384")
+
+
+# ---------------------------------------------------------------- stale-job recovery (ADR-033)
+
+
+async def _set_processing(
+    session: AsyncSession, doc_id: uuid.UUID, started_ago_s: int | None
+) -> None:
+    started = None if started_ago_s is None else func.now() - timedelta(seconds=started_ago_s)
+    await session.execute(
+        update(Document)
+        .where(Document.id == doc_id)
+        .values(status="processing", processing_started_at=started)
+    )
+    await session.commit()
+
+
+async def test_claim_takes_over_a_stale_processing_document(
+    session: AsyncSession, embedder: FastEmbedProvider
+) -> None:
+    document = await _new_document(session, SAMPLE_TXT, "stale.txt")
+    doc_id = document.id
+    await _set_processing(session, doc_id, get_settings().ingest_job_timeout_s + 60)
+    assert await ingest_document({"embedder": embedder}, str(doc_id)) == "ready"
+
+
+async def test_claim_leaves_a_fresh_processing_document_alone(
+    session: AsyncSession, embedder: FastEmbedProvider
+) -> None:
+    document = await _new_document(session, SAMPLE_TXT, "fresh.txt")
+    doc_id = document.id
+    await _set_processing(session, doc_id, 5)  # a live job claimed it 5 s ago
+    assert await ingest_document({"embedder": embedder}, str(doc_id)) == "skipped"
+
+
+class _RecordingRedis:
+    def __init__(self) -> None:
+        self.jobs: list[tuple[str, str]] = []
+
+    async def enqueue_job(self, name: str, *args: str) -> None:
+        self.jobs.append((name, *args))
+
+
+async def test_recovery_sweep_requeues_only_stale_documents(session: AsyncSession) -> None:
+    stale = await _new_document(session, SAMPLE_TXT, "s.txt")
+    stale_id = stale.id
+    fresh = await create_document(
+        session,
+        OrgContext(stale.org_id, stale.uploaded_by or uuid.uuid4(), Role.ADMIN),
+        get_storage(),
+        "f.txt",
+        b"Fresh content that is a different file.\n",
+        max_bytes=20 * 1024 * 1024,
+    )
+    fresh_id = fresh.id
+    await _set_processing(session, stale_id, None)  # NULL start time counts as stale
+    await _set_processing(session, fresh_id, 5)
+    redis = _RecordingRedis()
+    assert await recover_stale_documents({"redis": redis}) == 1
+    assert redis.jobs == [("ingest_document", str(stale_id))]
+
+
+async def test_reembed_condition_skips_live_jobs_but_includes_stale(session: AsyncSession) -> None:
+    from app.db.models.document import reprocessable
+
+    live = await _new_document(session, SAMPLE_TXT, "live.txt")
+    live_id = live.id
+    await _set_processing(session, live_id, 5)
+    timeout = get_settings().ingest_job_timeout_s
+    matched = (
+        (await session.execute(select(Document.id).where(reprocessable(timeout)))).scalars().all()
+    )
+    assert live_id not in matched
+    await _set_processing(session, live_id, timeout + 60)
+    matched = (
+        (await session.execute(select(Document.id).where(reprocessable(timeout)))).scalars().all()
+    )
+    assert live_id in matched
