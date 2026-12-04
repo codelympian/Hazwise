@@ -19,6 +19,10 @@ from app.db.repositories.base import OrgContext
 from app.embeddings.base import EmbeddingProvider
 from app.retrieval.types import RetrievalFilters, RetrievedChunk
 
+# Ties (equal scores) break on filename then position, never on the random UUID, so the
+# same index content ranks identically on every machine and every rebuild.
+STABLE_ORDER = (Document.filename, DocumentChunk.chunk_index)
+
 _COLUMNS = (
     DocumentChunk.id,
     DocumentChunk.document_id,
@@ -30,6 +34,7 @@ _COLUMNS = (
     DocumentChunk.section_path,
     DocumentChunk.page_start,
     DocumentChunk.page_end,
+    DocumentChunk.chunk_index,
 )
 
 
@@ -74,6 +79,7 @@ def to_chunk(row: object) -> RetrievedChunk:
         section_path=r["section_path"],
         page_start=r["page_start"],
         page_end=r["page_end"],
+        chunk_index=r["chunk_index"],
     )
 
 
@@ -129,7 +135,7 @@ class PgVectorSearcher:
             # Only compare vectors from the same model: mid-reembed, a document's chunks may
             # still carry the previous model's vectors, which aren't comparable.
             .where(DocumentChunk.embedding_model == self.embedder.model_id)
-            .order_by(distance, DocumentChunk.id)
+            .order_by(distance, *STABLE_ORDER)
             .limit(limit)
         )
         return [to_chunk(row) for row in rows]
@@ -160,7 +166,7 @@ async def keyword_search(
     stmt = (
         scoped_chunks(ctx, filters)
         .where(DocumentChunk.tsv.op("@@")(tsquery))
-        .order_by(rank.desc(), DocumentChunk.id)
+        .order_by(rank.desc(), *STABLE_ORDER)
         .limit(limit)
     )
     rows = await session.execute(stmt)

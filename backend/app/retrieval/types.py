@@ -42,6 +42,7 @@ class RetrievedChunk:
     section_path: str
     page_start: int | None
     page_end: int | None
+    chunk_index: int = 0
     vector_rank: int | None = None
     keyword_rank: int | None = None
     rrf_score: float | None = None

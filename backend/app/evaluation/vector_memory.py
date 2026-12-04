@@ -60,6 +60,9 @@ class InMemoryVectorSearcher:
         )
         query_vector /= np.linalg.norm(query_vector) or 1.0
         scores = self._matrix[[self._row[r.id] for r in rows]] @ query_vector
-        # Highest similarity first; chunk id breaks ties, as in the SQL path.
-        order = sorted(range(len(rows)), key=lambda i: (-float(scores[i]), str(rows[i].id)))
+        # Highest similarity first; ties break on filename then position, as in the SQL path.
+        order = sorted(
+            range(len(rows)),
+            key=lambda i: (-float(scores[i]), rows[i].filename, rows[i].chunk_index),
+        )
         return [to_chunk(rows[i]) for i in order[:limit]]

@@ -30,7 +30,8 @@ from app.ingestion.chunker import Chunker, ChunkingConfig
 from app.ingestion.pipeline import ingest
 from app.ingestion.validate import validate_upload
 
-INDEX_VERSION = "1"  # bump when ingestion logic changes in a way that affects chunks
+# Bump when ingestion or ranking logic changes: forces a rebuild. v2: stable tie-break.
+INDEX_VERSION = "2"
 
 
 @dataclass(frozen=True)

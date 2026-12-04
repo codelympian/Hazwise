@@ -194,3 +194,25 @@ async def test_search_api_is_authenticated_and_org_scoped(
     ).json()
     assert body["hits"][0]["filename"] == "sp-99.txt"
     assert body["hits"][0]["keyword_rank"] == 1
+
+
+@pytest.mark.parametrize("mode", ["vector", "keyword", "hybrid"])
+async def test_score_ties_break_on_filename_not_random_ids(
+    session: AsyncSession, embedder: FastEmbedProvider, mode: RetrievalMode
+) -> None:
+    """Identical documents tie on every score. Their order must follow the filename, not
+    the random chunk UUIDs, or eval results would change with every index rebuild."""
+    await seed_orgs(session, get_settings().demo_password)
+    org_a = await _ctx(session, "admin@kestrel.example")
+    body = (
+        b"Tie Test\n========\n\n1. Rule\n\n"
+        b"Gas tests are repeated every two hours during hot work.\n"
+    )
+    # Ingest in reverse alphabetical order, so creation order can't explain the result.
+    for name in ("zeta.txt", "mid.txt", "alpha.txt"):
+        await _ingest(session, org_a, name, body.replace(b"Tie Test", name.encode()), embedder)
+    result = await _retriever(session, org_a, embedder, None, mode).retrieve(
+        "gas tests repeated during hot work"
+    )
+    names = [c.filename for c in result.chunks]
+    assert names == sorted(names), names
