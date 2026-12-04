@@ -4,10 +4,12 @@
 SHELL := bash
 .DEFAULT_GOAL := help
 COMPOSE := docker compose
+# eval-fast fails CI if hit@10 for hybrid retrieval drops below this (baseline minus a margin).
+EVAL_FAST_FLOOR ?= 0.8
 
 .PHONY: help env install dev up down logs ps migrate seed reembed download-models \
         download-models-local synthetic test test-backend test-frontend lint check-ignored \
-        lint-backend lint-frontend format api-types
+        lint-backend lint-frontend format api-types eval eval-fast eval-models eval-table
 
 help: ## List available commands
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -81,3 +83,17 @@ format: ## Auto-format backend code
 api-types: ## Regenerate the typed frontend API client from the backend's OpenAPI spec
 	cd backend && uv run python -m app.export_openapi > ../frontend/openapi.json
 	cd frontend && pnpm api-types
+
+eval: ## Full retrieval evaluation (9 configs, 2 chunk sizes); publishes results + eval/RESULTS.md
+	cd backend && uv run python -m app.evaluation.cli retrieval --suite full --publish
+	$(MAKE) eval-table
+
+eval-fast: ## Quick retrieval eval for CI: hybrid only, fails below EVAL_FAST_FLOOR hit@10
+	cd backend && uv run python -m app.evaluation.cli retrieval --suite fast --min-hit10 $(EVAL_FAST_FLOOR)
+
+eval-models: ## Embedding model comparison (installs the eval-models extra; ~2.5 GB download once)
+	cd backend && uv run --group eval-models python -m app.evaluation.cli models --download --publish
+	$(MAKE) eval-table
+
+eval-table: ## Render eval/RESULTS.md from the published results
+	cd backend && uv run --no-sync python ../scripts/render_eval_table.py --write

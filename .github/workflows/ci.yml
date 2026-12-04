@@ -81,6 +81,14 @@ jobs:
       - name: Tests
         run: uv run pytest
 
+      # Builds the eval index from the committed corpus and fails if hybrid retrieval
+      # quality drops below the floor (same value as EVAL_FAST_FLOOR in the Makefile).
+      - name: Fast retrieval eval (regression floor)
+        env:
+          EVAL_DATABASE_URL: postgresql+asyncpg://safeops:ci-only-password@localhost:5432/safeops_eval
+          HF_HUB_OFFLINE: "1"
+        run: uv run python -m app.evaluation.cli retrieval --suite fast --min-hit10 0.8
+
       - name: OpenAPI spec is up to date with the frontend copy
         run: |
           uv run python -m app.export_openapi > ../frontend/openapi.json
