@@ -42,6 +42,9 @@ SUITES: dict[str, list[Experiment]] = {
         Experiment("hybrid_no_expansion", "hybrid", query_expansion=False),
         Experiment("hybrid", "hybrid"),
         Experiment("hybrid_rerank10", "hybrid_rerank", rerank_candidates=10),
+        Experiment(
+            "hybrid_rerank10_len512", "hybrid_rerank", rerank_candidates=10, rerank_max_tokens=512
+        ),
         Experiment("hybrid_rerank20", "hybrid_rerank", rerank_candidates=20),
         # Chunk-size experiment: the same two strongest setups on smaller chunks.
         Experiment("hybrid_t250", "hybrid", chunking=ChunkSettings(target_tokens=250)),
