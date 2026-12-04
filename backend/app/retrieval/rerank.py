@@ -13,7 +13,7 @@ from typing import Any, Protocol
 
 from fastembed.rerank.cross_encoder import TextCrossEncoder
 
-from app.config import Settings, get_settings, onnx_threads
+from app.config import Settings, get_settings
 from app.embeddings.download import RERANKER_ALLOW_PATTERNS
 from app.embeddings.fastembed_provider import resolve_snapshot
 from app.logging_config import get_logger
@@ -24,6 +24,11 @@ _log = get_logger(__name__)
 class Reranker(Protocol):
     @property
     def model_id(self) -> str: ...
+
+    @property
+    def max_tokens(self) -> int: ...
+
+    def set_max_tokens(self, max_tokens: int) -> None: ...
 
     def score(self, query: str, passages: Sequence[str]) -> list[float]: ...
 
@@ -39,7 +44,7 @@ class CrossEncoderReranker:
         self._model = TextCrossEncoder(
             model_name=settings.reranker_model,
             specific_model_path=str(snapshot),
-            threads=onnx_threads(settings),
+            threads=settings.embedding_threads,
         )
         # Cap what the cross-encoder reads per pair. Attention cost grows with the square
         # of length, so 256 tokens roughly halves CPU time vs 512 (measured).

@@ -248,3 +248,11 @@ Each entry: **Context → Decision → Consequences.** Status is `Accepted`, `Pr
 **Context:** Under the original rule ("push to main only after approval"), CI first ran *after* approval. Both Phase 1 and Phase 2 then failed CI on a clean checkout (`.gitignore` swallowing `app/db/models/` and `app/storage/`), so approved phases were broken until a follow-up fix.
 **Decision:** Each phase is pushed to a `phase-N` branch with a pull request. A phase is reported done only once CI is green on the PR. After approval the PR is merged into main as "Phase N: <summary>". Nothing is pushed directly to main.
 **Consequences:** You review code that has already passed CI on a fresh checkout. Main only ever receives CI-green phases.
+
+## ADR-032 — Cap model threads with EMBEDDING_THREADS, and derive worker concurrency from it
+**Status:** Accepted (code review) · Phase 3
+**Context:** This is a resource-limited laptop: a 4-core Docker VM with ~3.8 GB, shared with other containers. onnxruntime's default thread choice measured ~2× slower in the VM than an explicit value. My interim fix (`ONNX_THREADS`, default "all cores") could still oversubscribe the CPU when two ingestion jobs, the API's reranker and an eval all run at once.
+**Decision:**
+- `EMBEDDING_THREADS` (default **2**, range 1–32) is passed as `threads=` to the fastembed embedder and to the reranker.
+- The worker's `max_jobs = cores // EMBEDDING_THREADS` (2 on this VM). Concurrent jobs share one model instance, and each inference uses that many threads, so total model threads stay within the core count.
+**Consequences:** Predictable CPU use and no thread oversubscription. A single query is somewhat slower than with all cores, but the machine stays responsive. On a bigger machine, raise the value in `.env`. Paired with the working rule "never run two CPU-heavy jobs at once" (CLAUDE.md).

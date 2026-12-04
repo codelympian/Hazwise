@@ -78,12 +78,8 @@ async def run_experiment(
         query_expansion=experiment.query_expansion,
     )
     gold = await index.gold_counts(cases)
-    previous_max = getattr(reranker, "max_tokens", None)
-    if (
-        experiment.rerank_max_tokens
-        and reranker is not None
-        and hasattr(reranker, "set_max_tokens")
-    ):
+    previous_max = reranker.max_tokens if reranker is not None else None
+    if experiment.rerank_max_tokens and reranker is not None:
         reranker.set_max_tokens(experiment.rerank_max_tokens)
     outcomes = []
     async with index.sessionmaker() as session:
@@ -115,7 +111,7 @@ async def run_experiment(
                     ],
                 )
             )
-    if previous_max is not None and hasattr(reranker, "set_max_tokens"):
+    if reranker is not None and previous_max is not None:
         reranker.set_max_tokens(previous_max)  # restore for the next experiment
     return outcomes
 

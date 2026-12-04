@@ -9,7 +9,7 @@ from typing import Any, ClassVar
 
 from arq.connections import RedisSettings
 
-from app.config import get_settings
+from app.config import get_settings, worker_max_jobs
 from app.embeddings.base import ModelNotAvailableError
 from app.embeddings.fastembed_provider import get_embedding_provider
 from app.logging_config import configure_logging, get_logger
@@ -45,5 +45,6 @@ class WorkerSettings:
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
-    max_jobs = 2  # embedding is CPU-bound; more parallel jobs would just contend
+    # Embedding is CPU-bound: jobs x EMBEDDING_THREADS stays within the core count (ADR-032).
+    max_jobs = worker_max_jobs(get_settings())
     job_timeout = 600

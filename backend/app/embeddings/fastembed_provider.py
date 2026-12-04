@@ -14,7 +14,7 @@ from huggingface_hub import snapshot_download
 from huggingface_hub.errors import LocalEntryNotFoundError
 from tokenizers import Tokenizer
 
-from app.config import Settings, get_settings, onnx_threads
+from app.config import Settings, get_settings
 from app.embeddings.base import ModelNotAvailableError
 from app.logging_config import get_logger
 
@@ -60,7 +60,7 @@ class FastEmbedProvider:
         self._model = TextEmbedding(
             model_name=settings.embedding_model,
             specific_model_path=str(snapshot),
-            threads=onnx_threads(settings),
+            threads=settings.embedding_threads,
         )
         self._tokenizer = load_tokenizer(snapshot)
         self._model_id = f"{settings.embedding_model}@{settings.embedding_revision[:12]}"

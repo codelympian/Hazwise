@@ -52,9 +52,9 @@ class Settings(BaseSettings):
     embedding_dim: int = 384
     embedding_max_tokens: int = 512
     model_cache_dir: str = "./.cache/models"
-    # ONNX threads for local models. 0 = all available cores. Set explicitly: onnxruntime's
-    # default was ~2x slower inside the Docker VM (measured: 12.9 s vs 7.1 s for 20 reranks).
-    onnx_threads: int = 0
+    # Threads per model inference (embedder and reranker), ADR-032. Capped: this laptop is
+    # resource-limited, and an explicit value beat onnxruntime's default in the Docker VM.
+    embedding_threads: int = Field(default=2, ge=1, le=32)
 
     # Reranker (ADR-030): local cross-encoder, pinned like the embedder.
     reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
@@ -108,8 +108,10 @@ class Settings(BaseSettings):
         return self
 
 
-def onnx_threads(settings: Settings) -> int:
-    return settings.onnx_threads or (os.cpu_count() or 1)
+def worker_max_jobs(settings: Settings) -> int:
+    """Concurrent ingestion jobs. Jobs share one model instance and each inference uses
+    EMBEDDING_THREADS threads, so cores // threads keeps the total within the core count."""
+    return max(1, (os.cpu_count() or 1) // settings.embedding_threads)
 
 
 @lru_cache

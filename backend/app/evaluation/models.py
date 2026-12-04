@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 from huggingface_hub import snapshot_download
 
-from app.config import get_settings, onnx_threads
+from app.config import get_settings
 from app.embeddings.fastembed_provider import FastEmbedProvider
 from app.evaluation.dataset import CORPUS_ROOT, DEFAULT_CASES, RetrievalCase, load_cases
 from app.evaluation.metrics import QueryOutcome, latency_summary, summarize
@@ -67,7 +67,7 @@ def _bge_base(download: bool) -> EmbedFns:
         local_files_only=not download,
     )
     model = TextEmbedding(
-        model_name=name, specific_model_path=path, threads=onnx_threads(get_settings())
+        model_name=name, specific_model_path=path, threads=get_settings().embedding_threads
     )
     return EmbedFns(
         f"{name}@{revision[:12]}",
