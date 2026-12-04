@@ -41,7 +41,7 @@ _Last updated: 2026-12-04_
 ## Known issues / shortcuts
 
 ### Code review before continuing Phase 3 (tick as done)
-- [ ] 1. Remove `--watch` from the worker (arq reloads in-process, cancelling jobs and not loading new code). Restart the worker after backend edits.
+- [x] 1. Remove `--watch` from the worker (arq reloads in-process, cancelling jobs and not loading new code). Restart the worker after backend edits.
 - [ ] 2. Stale-job recovery: `processing_started_at` column + migration; the worker takes over `processing` documents older than job_timeout; reprocess and `make reembed` include stale ones.
 - [ ] 3. Reprocess is a conditional update (only from ready or failed), 409 otherwise, with a test.
 - [ ] 4. `EMBEDDING_THREADS` setting (default 2) passed to fastembed and the reranker; worker `max_jobs` matches.
