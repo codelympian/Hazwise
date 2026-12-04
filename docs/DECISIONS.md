@@ -226,3 +226,25 @@ Each entry: **Context → Decision → Consequences.** Status is `Accepted`, `Pr
 - A test loads the model in a subprocess with `HF_HUB_OFFLINE=1`.
 - CI caches the pinned snapshot.
 **Consequences:** The spec's offline requirement is enforced, not just claimed. A missing model is a clear error, never a silent fallback.
+
+---
+
+# Phase 3: Retrieval and evaluation harness
+
+## ADR-029 — bge-m3 runs only in an eval-only dependency group
+**Status:** Accepted (user choice) · Phase 3
+**Context:** The spec's embedding comparison includes bge-m3, but fastembed (our runtime library, ADR-002) doesn't support it. The alternatives were an ONNX conversion (fiddly, and an extra step for reviewers to trust) or dropping bge-m3.
+**Decision:** An optional `uv` dependency group `eval-models` (sentence-transformers + CPU PyTorch) is installed only for `make eval-models`. bge-m3 is pinned to Hub commit `5617a9f6…`, and only the files sentence-transformers needs are downloaded (2.3 of 4.6 GB). PyTorch never enters the runtime image or CI.
+**Consequences:** The runtime stays small. The comparison is reproducible but slow on CPU. Plain `uv run` syncs exactly and removes the extra group, so model-comparison runs reinstall it or use `--no-sync`.
+
+## ADR-030 — Default reranker: MiniLM-L-6, with a length cap and a small pool
+**Status:** Accepted (user choice of model) · Phase 3. The pool size and length are being validated by the eval.
+**Context:** On this laptop a cross-encoder costs ~0.36 s per 350-token passage at 512 tokens on the host, and ~2× that in the Docker VM.
+**Decision:** `Xenova/ms-marco-MiniLM-L-6-v2`, pinned. It reads at most `RERANK_MAX_TOKENS` (256) per pair, which halves CPU time in measurement, and reranks only the top `RERANK_CANDIDATES` (20) fused results.
+**Consequences:** See the Phase 3 eval. The first full run showed reranking *hurting* on 400-token chunks (MRR 0.809 → 0.644) and *helping* on 250-token chunks (0.809 → 0.851), consistent with the 256-token cap hiding the second half of longer chunks. A dedicated experiment (`--suite rerank_length`) tests that cause before any default changes.
+
+## ADR-031 — Each phase goes through a pull request, so CI runs before approval
+**Status:** Accepted (user decision) · Phase 3. **Changes the push rule in MASTER_PROMPT.md §12**, which isn't edited (it stays the original spec). This ADR and CLAUDE.md take precedence.
+**Context:** Under the original rule ("push to main only after approval"), CI first ran *after* approval. Both Phase 1 and Phase 2 then failed CI on a clean checkout (`.gitignore` swallowing `app/db/models/` and `app/storage/`), so approved phases were broken until a follow-up fix.
+**Decision:** Each phase is pushed to a `phase-N` branch with a pull request. A phase is reported done only once CI is green on the PR. After approval the PR is merged into main as "Phase N: <summary>". Nothing is pushed directly to main.
+**Consequences:** You review code that has already passed CI on a fresh checkout. Main only ever receives CI-green phases.
