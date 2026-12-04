@@ -14,6 +14,7 @@ from app.db.session import get_session
 from app.embeddings.base import ModelNotAvailableError
 from app.embeddings.fastembed_provider import get_embedding_provider
 from app.retrieval.rerank import get_reranker
+from app.retrieval.search import PgVectorSearcher
 from app.retrieval.service import Retriever, config_from_settings
 from app.retrieval.types import RetrievalFilters, RetrievalMode
 from app.schemas.errors import error_responses
@@ -67,7 +68,8 @@ async def search(
     config = type(config)(**{**config.__dict__, "mode": mode or config.mode, "top_n": limit})
     try:
         reranker = get_reranker() if config.mode == "hybrid_rerank" else None
-        retriever = Retriever(session, ctx, get_embedding_provider(), reranker, config)
+        searcher = PgVectorSearcher(get_embedding_provider(), settings.hnsw_ef_search)
+        retriever = Retriever(session, ctx, searcher, reranker, config)
     except ModelNotAvailableError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from None
     filters = RetrievalFilters(

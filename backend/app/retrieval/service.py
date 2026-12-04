@@ -11,11 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
 from app.db.repositories.base import OrgContext
-from app.embeddings.base import EmbeddingProvider
 from app.retrieval.fusion import reciprocal_rank_fusion
 from app.retrieval.glossary import Glossary, get_glossary
 from app.retrieval.rerank import Reranker
-from app.retrieval.search import keyword_search, vector_search
+from app.retrieval.search import VectorSearcher, keyword_search
 from app.retrieval.types import RetrievalConfig, RetrievalFilters, RetrievalResult, RetrievedChunk
 
 
@@ -35,7 +34,7 @@ class Retriever:
         self,
         session: AsyncSession,
         ctx: OrgContext,
-        embedder: EmbeddingProvider,
+        vector_searcher: VectorSearcher,
         reranker: Reranker | None,
         config: RetrievalConfig,
         glossary: Glossary | None = None,
@@ -44,7 +43,7 @@ class Retriever:
             raise ValueError("hybrid_rerank mode needs a reranker")
         self.session = session
         self.ctx = ctx
-        self.embedder = embedder
+        self.vector_searcher = vector_searcher
         self.reranker = reranker
         self.config = config
         self.glossary = glossary or get_glossary()
@@ -61,10 +60,8 @@ class Retriever:
         keyword_hits: list[RetrievedChunk] = []
         if cfg.mode != "keyword":
             started = time.perf_counter()
-            # Queries use the BGE query instruction; passages were embedded without it.
-            query_vector = await asyncio.to_thread(self.embedder.embed_query, query)
-            vector_hits = await vector_search(
-                self.session, self.ctx, query_vector, filters, cfg.candidates
+            vector_hits = await self.vector_searcher.search(
+                self.session, self.ctx, query, filters, cfg.candidates
             )
             timings["vector_ms"] = round((time.perf_counter() - started) * 1000, 1)
         if cfg.mode != "vector":

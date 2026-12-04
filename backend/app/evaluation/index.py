@@ -15,7 +15,7 @@ import uuid
 from dataclasses import dataclass
 
 from alembic.config import Config
-from sqlalchemy import select, text
+from sqlalchemy import select, text, true
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -89,20 +89,56 @@ class EvalIndex:
     fingerprint: str
     chunk_count: int
 
-    async def gold_counts(self, cases: list[RetrievalCase]) -> dict[str, int]:
-        """How many chunks in this index are gold for each case (the Recall@k denominator)."""
+    async def gold_counts(
+        self, cases: list[RetrievalCase], restrict: tuple[uuid.UUID, ...] = ()
+    ) -> dict[str, int]:
+        """How many chunks in this index (or in the sample `restrict`) are gold for each case:
+        the Recall@k denominator."""
         async with self.sessionmaker() as session:
             rows = (
                 await session.execute(
                     select(Document.filename, DocumentChunk.header, DocumentChunk.body)
                     .join(Document, Document.id == DocumentChunk.document_id)
-                    .where(DocumentChunk.org_id == self.ctx.org_id)
+                    .where(
+                        DocumentChunk.org_id == self.ctx.org_id,
+                        DocumentChunk.id.in_(restrict) if restrict else true(),
+                    )
                 )
             ).all()
         return {
             case.id: sum(case.is_gold(r.filename, f"{r.header}\n{r.body}") for r in rows)
             for case in cases
         }
+
+    async def chunk_texts(self) -> list[tuple[uuid.UUID, str, str]]:
+        """(chunk id, filename, header + body) for every chunk, in a stable order."""
+        async with self.sessionmaker() as session:
+            rows = (
+                await session.execute(
+                    select(
+                        DocumentChunk.id,
+                        Document.filename,
+                        DocumentChunk.header,
+                        DocumentChunk.body,
+                    )
+                    .join(Document, Document.id == DocumentChunk.document_id)
+                    .where(DocumentChunk.org_id == self.ctx.org_id)
+                    .order_by(DocumentChunk.id)
+                )
+            ).all()
+        return [(r.id, r.filename, f"{r.header}\n{r.body}") for r in rows]
+
+    async def stored_vectors(self) -> dict[uuid.UUID, list[float]]:
+        """The production model's vectors, as stored in pgvector (no re-embedding)."""
+        async with self.sessionmaker() as session:
+            rows = (
+                await session.execute(
+                    select(DocumentChunk.id, DocumentChunk.embedding).where(
+                        DocumentChunk.org_id == self.ctx.org_id
+                    )
+                )
+            ).all()
+        return {r.id: list(r.embedding) for r in rows}
 
 
 async def build_index(

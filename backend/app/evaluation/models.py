@@ -1,16 +1,27 @@
-"""Embedding-model comparison (spec §5.3): bge-small vs bge-base vs bge-m3, vector search only.
+"""Embedding-model comparison (spec §5.3): bge-small vs bge-base vs bge-m3.
 
-All three models see the same chunks (default chunking) and the same questions.
-Search runs in memory with exact cosine similarity, so the only difference is the
-model. bge-m3 needs PyTorch, which never enters the runtime image (ADR-029): it
-comes from the optional `eval-models` dependency group.
+Every model runs through the *production* Retriever (ADR-034): same indexed chunks,
+same SQL scope and filters, same keyword search, RRF fusion and settings. Only the
+vector scoring is swapped (InMemoryVectorSearcher), because bge-base (768 dims) and
+bge-m3 (1024) don't fit the vector(384) column. Each model is measured in two modes:
+vector-only (the model on its own) and hybrid (what the product would actually use).
+
+Resource rules (code review item 5, CLAUDE.md):
+- bge-small reuses the vectors already stored in the eval index (no re-embedding).
+- Other models' corpus embeddings are cached on disk per (model, revision, index).
+- If embedding the full corpus with any model would take more than BUDGET_S, *all*
+  models run on the same deterministic sample (every gold chunk plus random
+  distractors), so the comparison stays fair.
+- Models are processed one at a time: never two CPU-heavy jobs at once.
+
+bge-m3 needs PyTorch, which only the optional `eval-models` group provides (ADR-029).
 """
 
+import random
 import time
-from collections.abc import Callable, Sequence
+import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -18,12 +29,11 @@ from huggingface_hub import snapshot_download
 
 from app.config import get_settings
 from app.embeddings.fastembed_provider import FastEmbedProvider
-from app.evaluation.dataset import CORPUS_ROOT, DEFAULT_CASES, RetrievalCase, load_cases
-from app.evaluation.metrics import QueryOutcome, latency_summary, summarize
-from app.evaluation.retrieval import TOP_K, write_report
-from app.ingestion.pipeline import analyze
-from app.ingestion.validate import validate_upload
-from app.worker.ingest import chunker_from_settings
+from app.evaluation import embedding_cache
+from app.evaluation.dataset import DEFAULT_CASES, load_cases
+from app.evaluation.index import ChunkSettings, EvalIndex, build_index
+from app.evaluation.retrieval import Experiment, build_report, run_experiment, write_report
+from app.evaluation.vector_memory import InMemoryVectorSearcher
 
 BGE_BASE = (
     "BAAI/bge-base-en-v1.5",
@@ -33,162 +43,183 @@ BGE_BASE = (
 BGE_M3 = ("BAAI/bge-m3", "5617a9f61b028005a4858fdac845db406aefb181")
 # bge-m3's repo holds the same weights in several formats (4.6 GB). Fetch only these.
 BGE_M3_PATTERNS = ["*.json", "pytorch_model.bin", "sentencepiece.bpe.model", "1_Pooling/*"]
+BUDGET_S = 600  # ~10 minutes of embedding per model before falling back to a sample
+SAMPLE_SIZE = 150
+SAMPLE_SEED = 20261204
+EMBED_BATCH = 16
 
 
 @dataclass
-class EmbedFns:
+class ModelFns:
     model_id: str
     passages: Callable[[list[str]], np.ndarray]
     query: Callable[[str], np.ndarray]
 
 
-def _normalize(matrix: np.ndarray) -> np.ndarray:
-    norms = np.linalg.norm(matrix, axis=1, keepdims=True)
-    return matrix / np.where(norms == 0, 1, norms)
-
-
-def _bge_small() -> EmbedFns:
-    provider = FastEmbedProvider(get_settings())
-    return EmbedFns(
-        provider.model_id,
-        lambda texts: np.array(provider.embed_passages(texts)),
-        lambda text: np.array(provider.embed_query(text)),
+def _bge_small(embedder: FastEmbedProvider) -> ModelFns:
+    return ModelFns(
+        embedder.model_id,
+        lambda texts: np.array(embedder.embed_passages(texts)),
+        lambda text: np.array(embedder.embed_query(text)),
     )
 
 
-def _bge_base(download: bool) -> EmbedFns:
+def _bge_base(download: bool) -> ModelFns:
     from fastembed import TextEmbedding
 
     name, repo, revision = BGE_BASE
+    settings = get_settings()
     path = snapshot_download(
-        repo,
-        revision=revision,
-        cache_dir=get_settings().model_cache_dir,
-        local_files_only=not download,
+        repo, revision=revision, cache_dir=settings.model_cache_dir, local_files_only=not download
     )
     model = TextEmbedding(
-        model_name=name, specific_model_path=path, threads=get_settings().embedding_threads
+        model_name=name, specific_model_path=path, threads=settings.embedding_threads
     )
-    return EmbedFns(
+    return ModelFns(
         f"{name}@{revision[:12]}",
         lambda texts: np.array(list(model.passage_embed(texts))),
         lambda text: np.array(next(iter(model.query_embed(text)))),
     )
 
 
-def _bge_m3(download: bool) -> EmbedFns:
+def _bge_m3(download: bool) -> ModelFns:
     try:
+        import torch
         from sentence_transformers import SentenceTransformer
     except ImportError as exc:  # pragma: no cover - depends on the optional group
         raise SystemExit(
-            "bge-m3 needs the optional eval dependencies: "
-            "`uv sync --group eval-models` (see ADR-029)."
+            "bge-m3 needs the optional eval dependencies: `uv sync --group eval-models` (ADR-029)."
         ) from exc
     name, revision = BGE_M3
+    settings = get_settings()
+    torch.set_num_threads(settings.embedding_threads)  # same thread cap as the runtime (ADR-032)
     path = snapshot_download(
         name,
         revision=revision,
-        cache_dir=get_settings().model_cache_dir,
+        cache_dir=settings.model_cache_dir,
         allow_patterns=BGE_M3_PATTERNS,
         local_files_only=not download,
     )
     model = SentenceTransformer(path, device="cpu")
-    # bge-m3 uses no query instruction; dense embeddings, normalized for cosine.
-    return EmbedFns(
+    # bge-m3 uses no query instruction. Dense embeddings, normalized for cosine.
+    return ModelFns(
         f"{name}@{revision[:12]}",
         lambda texts: model.encode(
-            texts, batch_size=16, normalize_embeddings=True, show_progress_bar=False
+            texts, batch_size=EMBED_BATCH, normalize_embeddings=True, show_progress_bar=False
         ),
         lambda text: model.encode([text], normalize_embeddings=True, show_progress_bar=False)[0],
     )
 
 
-def corpus_chunks() -> list[tuple[str, str]]:
-    """(filename, header+body) for every org-A chunk at the default chunk settings."""
-    import json
-
-    chunker = chunker_from_settings(FastEmbedProvider(get_settings()))
-    manifest = json.loads((CORPUS_ROOT / "manifest.json").read_text(encoding="utf-8"))
-    chunks: list[tuple[str, str]] = []
-    for entry in manifest:
-        if entry["org"] != "A":
-            continue
-        data = (CORPUS_ROOT / entry["path"]).read_bytes()
-        validated = validate_upload(Path(entry["path"]).name, data, 20 * 1024 * 1024)
-        for draft in analyze(data, validated.file_type, validated.filename, chunker).chunks:
-            chunks.append((validated.filename, draft.embed_text))
-    return chunks
-
-
-def evaluate_model(
-    fns: EmbedFns, chunks: Sequence[tuple[str, str]], cases: list[RetrievalCase]
-) -> dict[str, Any]:
+def _estimate_seconds(fns: ModelFns, texts: list[str], n_total: int) -> float:
+    probe = texts[:8]
+    fns.passages(probe[:1])  # warm-up
     started = time.perf_counter()
-    matrix = _normalize(np.asarray(fns.passages([text for _, text in chunks]), dtype=np.float32))
-    index_seconds = time.perf_counter() - started
-    outcomes = []
-    for case in cases:
-        t0 = time.perf_counter()
-        query = np.asarray(fns.query(case.question), dtype=np.float32)
-        query = query / (np.linalg.norm(query) or 1.0)
-        scores = matrix @ query
-        top = np.argsort(-scores)[:TOP_K]
-        latency = (time.perf_counter() - t0) * 1000
-        outcomes.append(
-            QueryOutcome(
-                case_id=case.id,
-                tags=case.tags,
-                flags=[case.is_gold(chunks[i][0], chunks[i][1]) for i in top],
-                n_gold=sum(case.is_gold(f, t) for f, t in chunks),
-                latency_ms=latency,
-                top_score=float(scores[top[0]]),
-            )
-        )
-    return {
-        "kind": "models",
-        "name": fns.model_id.split("@")[0].split("/")[-1],
-        "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "config": {
-            "model": fns.model_id,
-            "mode": "vector (exact cosine, in memory)",
-            "top_k": TOP_K,
-            "chunks": len(chunks),
-        },
-        "metrics": summarize(outcomes),
-        "by_tag": {
-            tag: summarize([o for o in outcomes if tag in o.tags])
-            for tag in ("jargon", "paraphrase", "procedure", "incident")
-        },
-        "latency": {**latency_summary(outcomes), "index_build_s": round(index_seconds, 1)},
-        "per_query": [
-            {"id": o.case_id, "first_rank": o.first_rank, "gold_total": o.n_gold} for o in outcomes
-        ],
-    }
+    fns.passages(probe)
+    return (time.perf_counter() - started) / len(probe) * n_total
 
 
-def run_models(
+def _embed_missing(
+    fns: ModelFns, fingerprint: str, texts: dict[uuid.UUID, str], wanted: list[uuid.UUID]
+) -> dict[uuid.UUID, np.ndarray]:
+    vectors = embedding_cache.load(fns.model_id, fingerprint)
+    missing = [i for i in wanted if i not in vectors]
+    if missing:
+        print(f"  embedding {len(missing)} chunks ({len(vectors)} cached) ...", flush=True)
+        for start in range(0, len(missing), EMBED_BATCH):
+            batch = missing[start : start + EMBED_BATCH]
+            for chunk_id, vector in zip(
+                batch, fns.passages([texts[i] for i in batch]), strict=True
+            ):
+                vectors[chunk_id] = np.asarray(vector, dtype=np.float32)
+        embedding_cache.save(fns.model_id, fingerprint, vectors)
+    else:
+        print(f"  all {len(wanted)} chunk embeddings loaded from cache", flush=True)
+    return {i: vectors[i] for i in wanted}
+
+
+async def _sample_ids(
+    index: EvalIndex, chunk_rows: list[tuple[uuid.UUID, str, str]]
+) -> tuple[uuid.UUID, ...]:
+    """Every gold chunk, plus seeded random distractors, up to SAMPLE_SIZE chunks."""
+    cases = load_cases(DEFAULT_CASES)
+    gold = {cid for cid, f, t in chunk_rows if any(c.is_gold(f, t) for c in cases)}
+    others = sorted((cid for cid, _, _ in chunk_rows if cid not in gold), key=str)
+    # Seeded for reproducibility, not security: S311 doesn't apply to choosing a sample.
+    random.Random(SAMPLE_SEED).shuffle(others)  # noqa: S311
+    return tuple(sorted(gold | set(others[: max(0, SAMPLE_SIZE - len(gold))]), key=str))
+
+
+async def run_models(
     publish: bool, download: bool, only: list[str] | None = None
 ) -> list[dict[str, Any]]:
-    loaders: dict[str, Callable[[], EmbedFns]] = {
-        "bge-small": _bge_small,
+    settings = get_settings()
+    embedder = FastEmbedProvider(settings)
+    index = await build_index(embedder, ChunkSettings())
+    chunk_rows = await index.chunk_texts()
+    texts = {cid: text for cid, _, text in chunk_rows}
+    all_ids = [cid for cid, _, _ in chunk_rows]
+    cases = load_cases(DEFAULT_CASES)
+
+    loaders: dict[str, Callable[[], ModelFns]] = {
+        "bge-small": lambda: _bge_small(embedder),
         "bge-base": lambda: _bge_base(download),
         "bge-m3": lambda: _bge_m3(download),
     }
-    cases = load_cases(DEFAULT_CASES)
-    print("Chunking the corpus ...", flush=True)
-    chunks = corpus_chunks()
-    reports = []
-    for name, loader in loaders.items():
-        if only and name not in only:
+    names = [n for n in loaders if not only or n in only]
+
+    # Decide on a sample *before* embedding anything, so every model sees the same chunks.
+    sample: tuple[uuid.UUID, ...] = ()
+    for name in names:
+        if name == "bge-small":
             continue
-        print(f"Embedding {len(chunks)} chunks with {name} ...", flush=True)
-        report = evaluate_model(loader(), chunks, cases)
-        path = write_report(report, publish)
-        m = report["metrics"]
-        print(
-            f"  recall@5={m['recall@5']} recall@10={m['recall@10']} mrr@10={m['mrr@10']}  "
-            f"jargon recall@10={report['by_tag']['jargon'].get('recall@10')} -> {path.name}",
-            flush=True,
-        )
-        reports.append(report)
+        fns = loaders[name]()
+        cached = embedding_cache.load(fns.model_id, index.fingerprint)
+        todo = [i for i in all_ids if i not in cached]
+        if todo:
+            estimate = _estimate_seconds(fns, [texts[i] for i in todo], len(todo))
+            print(f"{name}: ~{estimate / 60:.1f} min to embed {len(todo)} chunks", flush=True)
+            if estimate > BUDGET_S:
+                sample = await _sample_ids(index, chunk_rows)
+                print(
+                    f"Over the {BUDGET_S // 60}-minute budget: all models run on the same "
+                    f"{len(sample)}-chunk sample (all gold chunks + seeded distractors).",
+                    flush=True,
+                )
+                break
+    wanted = list(sample) if sample else all_ids
+
+    reports = []
+    stored = await index.stored_vectors()
+    for name in names:
+        print(f"Model {name} ...", flush=True)
+        fns = loaders[name]()
+        if name == "bge-small":
+            vectors = {i: np.asarray(stored[i], dtype=np.float32) for i in wanted}
+        else:
+            vectors = _embed_missing(fns, index.fingerprint, texts, wanted)
+        searcher = InMemoryVectorSearcher(fns.model_id, fns.query, vectors)
+        for experiment in (
+            Experiment(f"{name}_vector", "vector", query_expansion=False),
+            Experiment(f"{name}_hybrid", "hybrid"),
+        ):
+            outcomes = await run_experiment(
+                experiment, index, cases, searcher, None, chunk_ids=sample
+            )
+            report = build_report(experiment, outcomes, index, searcher, None, DEFAULT_CASES)
+            report["kind"] = "models"
+            report["config"]["vector_search"] = "in-memory exact cosine via production Retriever"
+            report["config"]["sample"] = (
+                {"chunks": len(sample), "of": len(all_ids), "seed": SAMPLE_SEED} if sample else None
+            )
+            path = write_report(report, publish)
+            m, jargon = report["metrics"], report["by_tag"]["jargon"]
+            print(
+                f"  {experiment.mode:6s} recall@5={m['recall@5']} recall@10={m['recall@10']} "
+                f"mrr@10={m['mrr@10']} jargon recall@10={jargon.get('recall@10')}"
+                f" -> {path.name}",
+                flush=True,
+            )
+            reports.append(report)
+    await index.sessionmaker.kw["bind"].dispose()
     return reports

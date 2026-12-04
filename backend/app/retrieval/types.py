@@ -16,6 +16,8 @@ class RetrievalFilters:
     date_to: date | None = None
     category: str | None = None  # case-insensitive substring
     min_severity: int | None = None
+    # Restrict to specific chunks (used by the eval when it runs on a sample).
+    chunk_ids: tuple[uuid.UUID, ...] = ()
 
 
 @dataclass(frozen=True)

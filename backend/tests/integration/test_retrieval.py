@@ -13,6 +13,7 @@ from app.documents.service import create_document
 from app.embeddings.fastembed_provider import FastEmbedProvider
 from app.ingestion.pipeline import ingest
 from app.retrieval.rerank import CrossEncoderReranker
+from app.retrieval.search import PgVectorSearcher
 from app.retrieval.service import Retriever
 from app.retrieval.types import RetrievalConfig, RetrievalFilters, RetrievalMode
 from app.seed import seed_orgs
@@ -96,7 +97,8 @@ def _retriever(
     **kw: object,
 ) -> Retriever:
     config = RetrievalConfig(mode=mode, candidates=10, top_n=5, **kw)  # type: ignore[arg-type]
-    return Retriever(session, ctx, embedder, reranker if mode == "hybrid_rerank" else None, config)
+    searcher = PgVectorSearcher(embedder)
+    return Retriever(session, ctx, searcher, reranker if mode == "hybrid_rerank" else None, config)
 
 
 @pytest.mark.parametrize("mode", ["vector", "keyword", "hybrid", "hybrid_rerank"])

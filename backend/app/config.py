@@ -69,6 +69,8 @@ class Settings(BaseSettings):
     rerank_candidates: int = 20
     rerank_max_tokens: int = 256
     rrf_k: int = 60
+    # HNSW candidate list size; iterative scans extend it when filters drop rows (ADR-034).
+    hnsw_ef_search: int = Field(default=100, ge=10, le=1000)
     query_expansion: bool = True
 
     # Chunking (spec §5.2): target ~300-450 tokens, 10-15% overlap, header included.

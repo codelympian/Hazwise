@@ -54,7 +54,7 @@ def main() -> None:
     else:
         from app.evaluation.models import run_models
 
-        run_models(args.publish, args.download, args.only)
+        asyncio.run(run_models(args.publish, args.download, args.only))
 
 
 if __name__ == "__main__":

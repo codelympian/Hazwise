@@ -3,6 +3,7 @@
 import hashlib
 import json
 import time
+import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -14,8 +15,9 @@ from app.evaluation.dataset import DEFAULT_CASES, REPO_ROOT, RetrievalCase
 from app.evaluation.index import ChunkSettings, EvalIndex, build_index
 from app.evaluation.metrics import QueryOutcome, latency_summary, score_separation, summarize
 from app.retrieval.rerank import Reranker
+from app.retrieval.search import PgVectorSearcher, VectorSearcher
 from app.retrieval.service import Retriever
-from app.retrieval.types import RetrievalConfig, RetrievalMode
+from app.retrieval.types import RetrievalConfig, RetrievalFilters, RetrievalMode
 
 RESULTS_DIR = REPO_ROOT / "eval" / "results"
 TOP_K = 10  # metrics look at the top 10; the assistant itself uses top 8
@@ -66,9 +68,12 @@ async def run_experiment(
     experiment: Experiment,
     index: EvalIndex,
     cases: list[RetrievalCase],
-    embedder: EmbeddingProvider,
+    vector_searcher: VectorSearcher,
     reranker: Reranker | None,
+    chunk_ids: tuple[uuid.UUID, ...] = (),
 ) -> list[QueryOutcome]:
+    """Run one configuration through the production Retriever. `chunk_ids` restricts every
+    search (vector and keyword alike) to a sample of the index, for slow models."""
     config = RetrievalConfig(
         mode=experiment.mode,
         candidates=get_settings().retrieval_candidates,
@@ -77,7 +82,8 @@ async def run_experiment(
         rrf_k=get_settings().rrf_k,
         query_expansion=experiment.query_expansion,
     )
-    gold = await index.gold_counts(cases)
+    gold = await index.gold_counts(cases, restrict=chunk_ids)
+    filters = RetrievalFilters(chunk_ids=chunk_ids)
     previous_max = reranker.max_tokens if reranker is not None else None
     if experiment.rerank_max_tokens and reranker is not None:
         reranker.set_max_tokens(experiment.rerank_max_tokens)
@@ -86,13 +92,13 @@ async def run_experiment(
         retriever = Retriever(
             session,
             index.ctx,
-            embedder,
+            vector_searcher,
             reranker if experiment.mode == "hybrid_rerank" else None,
             config,
         )
         for case in cases:
             started = time.perf_counter()
-            result = await retriever.retrieve(case.question)
+            result = await retriever.retrieve(case.question, filters)
             latency = (time.perf_counter() - started) * 1000
             top = result.chunks[0] if result.chunks else None
             top_score = None
@@ -120,7 +126,7 @@ def build_report(
     experiment: Experiment,
     outcomes: list[QueryOutcome],
     index: EvalIndex,
-    embedder: EmbeddingProvider,
+    vector_searcher: VectorSearcher,
     reranker: Reranker | None,
     cases_path: Path,
 ) -> dict[str, Any]:
@@ -137,7 +143,7 @@ def build_report(
             "candidates_per_search": get_settings().retrieval_candidates,
             "rrf_k": get_settings().rrf_k,
             "rerank_max_tokens": experiment.rerank_max_tokens or get_settings().rerank_max_tokens,
-            "embedding_model": embedder.model_id,
+            "embedding_model": vector_searcher.model_id,
             "reranker_model": reranker.model_id
             if reranker and experiment.mode == "hybrid_rerank"
             else None,
@@ -194,6 +200,7 @@ async def run_suite(
     from app.evaluation.dataset import load_cases
 
     cases = load_cases(cases_path)
+    searcher = PgVectorSearcher(embedder, get_settings().hnsw_ef_search)
     indexes: dict[ChunkSettings, EvalIndex] = {}
     reports = []
     for experiment in SUITES[suite]:
@@ -201,8 +208,8 @@ async def run_suite(
             indexes[experiment.chunking] = await build_index(embedder, experiment.chunking)
         index = indexes[experiment.chunking]
         print(f"Running {experiment.name} ({len(cases)} questions) ...", flush=True)
-        outcomes = await run_experiment(experiment, index, cases, embedder, reranker)
-        report = build_report(experiment, outcomes, index, embedder, reranker, cases_path)
+        outcomes = await run_experiment(experiment, index, cases, searcher, reranker)
+        report = build_report(experiment, outcomes, index, searcher, reranker, cases_path)
         path = write_report(report, publish)
         m = report["metrics"]
         print(

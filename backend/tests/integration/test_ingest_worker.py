@@ -179,7 +179,7 @@ async def test_claim_leaves_a_fresh_processing_document_alone(
 
 class _RecordingRedis:
     def __init__(self) -> None:
-        self.jobs: list[tuple[str, str]] = []
+        self.jobs: list[tuple[str, ...]] = []
 
     async def enqueue_job(self, name: str, *args: str) -> None:
         self.jobs.append((name, *args))
