@@ -63,15 +63,19 @@ def retrieval_table(reports: dict[str, dict]) -> str:
 
 
 def models_table(reports: dict[str, dict]) -> str:
+    """One row per (model, mode). All rows ran through the production Retriever (ADR-034)."""
     rows = [
-        "| Embedding model (vector only) | Recall@5 | Recall@10 | MRR@10 | Jargon Recall@10 | Index build |",
-        "|---|---|---|---|---|---|",
+        "| Embedding model | Mode | Recall@5 | Recall@10 | MRR@10 | Jargon Recall@10 | Chunks |",
+        "|---|---|---|---|---|---|---|",
     ]
-    for r in sorted(reports.values(), key=lambda r: r["config"]["model"]):
-        m, jargon = r["metrics"], r["by_tag"].get("jargon", {})
+    order = {"bge-small": 0, "bge-base": 1, "bge-m3": 2}
+    for r in sorted(reports.values(), key=lambda r: (order.get(r["name"].rsplit("_", 1)[0], 9), r["name"])):
+        m, jargon, c = r["metrics"], r["by_tag"].get("jargon", {}), r["config"]
+        sample = c.get("sample")
+        chunks = f"{sample['chunks']} of {sample['of']} (sample)" if sample else str(c.get("index_chunks", "—"))
         rows.append(
-            f"| `{r['config']['model']}` | {_fmt(m.get('recall@5'))} | {_fmt(m.get('recall@10'))} | "
-            f"{_fmt(m.get('mrr@10'))} | {_fmt(jargon.get('recall@10'))} | {r['latency'].get('index_build_s', 0):.0f} s |"
+            f"| `{c['embedding_model']}` | {c['mode']} | {_fmt(m.get('recall@5'))} | {_fmt(m.get('recall@10'))} | "
+            f"{_fmt(m.get('mrr@10'))} | {_fmt(jargon.get('recall@10'))} | {chunks} |"
         )
     return "\n".join(rows)
 
