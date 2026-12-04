@@ -28,8 +28,17 @@ from docx.shared import Pt
 
 sys.path.insert(0, str(Path(__file__).parent))
 from synthetic_content import (  # noqa: E402
-    AREAS, CREWS, FAMILIES, JSAS, ORG_B_INCIDENTS, ORG_B_SITE, OWNERS, PERMITS, PROCEDURES,
-    SITE_VARIANTS, SITES_A,
+    AREAS,
+    CREWS,
+    FAMILIES,
+    JSAS,
+    ORG_B_INCIDENTS,
+    ORG_B_SITE,
+    OWNERS,
+    PERMITS,
+    PROCEDURES,
+    SITE_VARIANTS,
+    SITES_A,
 )
 
 SEED = 20261124
@@ -37,8 +46,13 @@ ROOT = Path(__file__).resolve().parent.parent / "data" / "synthetic"
 BANNER = "SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event."
 FIXED_DATE = (2025, 1, 1, 0, 0, 0)
 TYPE_TEXT = {
-    "near_miss": "near miss", "injury": "injury incident", "fire": "fire", "property_damage": "property damage incident",
-    "environmental": "environmental release", "gas_release": "gas release", "other": "incident",
+    "near_miss": "near miss",
+    "injury": "injury incident",
+    "fire": "fire",
+    "property_damage": "property damage incident",
+    "environmental": "environmental release",
+    "gas_release": "gas release",
+    "other": "incident",
 }
 
 # Messy cases (spec §8), on fixed report indexes so ground truth knows exactly which.
@@ -60,7 +74,9 @@ class Doc:
 
     title: str
     fields: list[tuple[str, str]] = field(default_factory=list)
-    sections: list[tuple[int, str, list[Any]]] = field(default_factory=list)  # (level, heading, items)
+    sections: list[tuple[int, str, list[Any]]] = field(
+        default_factory=list
+    )  # (level, heading, items)
 
     def add(self, level: int, heading: str, *items: Any) -> None:
         self.sections.append((level, heading, list(items)))
@@ -87,7 +103,9 @@ def render_txt(doc: Doc) -> bytes:
             if isinstance(item, Bullets):
                 out += [f"- {line}" for line in item.items]
             elif isinstance(item, Table):
-                out += ["; ".join(f"{h}: {v}" for h, v in zip(item.header, row)) for row in item.rows]
+                out += [
+                    "; ".join(f"{h}: {v}" for h, v in zip(item.header, row)) for row in item.rows
+                ]
             else:
                 out += [item, ""]
     return ("\n".join(out).rstrip() + "\n").encode("utf-8")
@@ -105,7 +123,12 @@ class _PdfWriter:
     def _new_page(self) -> None:
         self.page = self.pdf.new_page(width=self.WIDTH, height=self.HEIGHT)
         number = self.pdf.page_count
-        self.page.insert_text((self.MARGIN, self.HEIGHT - 30), f"SYNTHETIC DATA - fictional demo document - Page {number}", fontsize=7, fontname="helv")
+        self.page.insert_text(
+            (self.MARGIN, self.HEIGHT - 30),
+            f"SYNTHETIC DATA - fictional demo document - Page {number}",
+            fontsize=7,
+            fontname="helv",
+        )
         self.y = self.MARGIN
 
     def write(self, text: str, size: float = 10, bold: bool = False, gap: float = 4) -> None:
@@ -115,7 +138,10 @@ class _PdfWriter:
         lines = []
         for word in words:
             candidate = f"{line} {word}".strip()
-            if pymupdf.get_text_length(candidate, fontname=font, fontsize=size) > self.WIDTH - 2 * self.MARGIN:
+            if (
+                pymupdf.get_text_length(candidate, fontname=font, fontsize=size)
+                > self.WIDTH - 2 * self.MARGIN
+            ):
                 lines.append(line)
                 line = word
             else:
@@ -124,15 +150,23 @@ class _PdfWriter:
         for text_line in lines:
             if self.y + line_height > self.HEIGHT - 60:
                 self._new_page()
-            self.page.insert_text((self.MARGIN, self.y + size), text_line, fontsize=size, fontname=font)
+            self.page.insert_text(
+                (self.MARGIN, self.y + size), text_line, fontsize=size, fontname=font
+            )
             self.y += line_height
         self.y += gap
 
     def save(self, title: str) -> bytes:
-        self.pdf.set_metadata({
-            "title": title, "author": "SafeOps synthetic generator", "producer": "SafeOps synthetic generator",
-            "creator": "SafeOps synthetic generator", "creationDate": "D:20250101000000", "modDate": "D:20250101000000",
-        })
+        self.pdf.set_metadata(
+            {
+                "title": title,
+                "author": "SafeOps synthetic generator",
+                "producer": "SafeOps synthetic generator",
+                "creator": "SafeOps synthetic generator",
+                "creationDate": "D:20250101000000",
+                "modDate": "D:20250101000000",
+            }
+        )
         data = self.pdf.tobytes(garbage=4, deflate=True, no_new_id=True)
         self.pdf.close()
         return data
@@ -212,18 +246,28 @@ def _date_text(value: date, wordy: bool) -> str:
     return value.strftime("%d %B %Y") if wordy else value.isoformat()
 
 
-def make_incident(rng: random.Random, index: int, family_key: str, ref: str, site_code: str, site: str) -> dict[str, Any]:
+def make_incident(
+    rng: random.Random, index: int, family_key: str, ref: str, site_code: str, site: str
+) -> dict[str, Any]:
     fam = FAMILIES[family_key]
     incident_type = rng.choice(fam["types"])
     near_miss = incident_type == "near_miss"
-    actual = 1 if near_miss else rng.randint(2, 3 if incident_type in ("environmental", "property_damage") else 4)
+    actual = (
+        1
+        if near_miss
+        else rng.randint(2, 3 if incident_type in ("environmental", "property_damage") else 4)
+    )
     potential = rng.randint(max(actual + 1, 3), 5)
     when = date(2023, 1, 1) + timedelta(days=rng.randint(0, 1020))
     area = rng.choice(AREAS[site_code])
     equipment = rng.choice(fam["equipment"])
     event = rng.choice(fam["events"]).format(equipment=equipment, area=area, crew=rng.choice(CREWS))
     actions = [
-        {"description": text, "owner": rng.choice(OWNERS), "due_date": (when + timedelta(days=rng.choice([30, 45, 60, 90]))).isoformat()}
+        {
+            "description": text,
+            "owner": rng.choice(OWNERS),
+            "due_date": (when + timedelta(days=rng.choice([30, 45, 60, 90]))).isoformat(),
+        }
         for text in rng.sample(fam["actions"], k=min(3, len(fam["actions"])))
     ]
     return {
@@ -243,10 +287,14 @@ def make_incident(rng: random.Random, index: int, family_key: str, ref: str, sit
         "description": event,
         "immediate_causes": rng.sample(fam["immediate"], k=min(2, len(fam["immediate"]))),
         "root_cause": rng.choice(fam["root"]),
-        "contributing_factors": rng.sample(fam["factors"], k=min(rng.randint(2, 3), len(fam["factors"]))),
+        "contributing_factors": rng.sample(
+            fam["factors"], k=min(rng.randint(2, 3), len(fam["factors"]))
+        ),
         "unsafe_conditions": rng.sample(fam["conditions"], k=1),
         "unsafe_acts": rng.sample(fam["acts"], k=1),
-        "actual_consequence": rng.choice(fam["actual"]) if not near_miss else "No injury or damage. Near miss.",
+        "actual_consequence": rng.choice(fam["actual"])
+        if not near_miss
+        else "No injury or damage. Near miss.",
         "potential_consequence": rng.choice(fam["potential"]),
         "corrective_actions": actions,
         "lessons_learned": " ".join(rng.sample(fam["lessons"], k=min(2, len(fam["lessons"])))),
@@ -273,52 +321,118 @@ def report_doc(inc: dict[str, Any], index: int, rng: random.Random) -> Doc:
             inc["messy"].append("wordy_date_format")
         doc.fields.append(("Date of Incident", _date_text(when, index in WORDY_DATE)))
     doc.fields += [
-        ("Report Date", inc["report_date"]), ("Site", site_written), ("Area", inc["area"]),
-        ("Department", inc["department"]), ("Activity", inc["activity"]), ("Equipment", inc["equipment"]),
-        ("Incident Type", TYPE_TEXT[inc["incident_type"]]), ("Hazard Category", inc["hazard_category"]),
-        ("Actual Severity", str(inc["actual_severity"])), ("Potential Severity", str(inc["potential_severity"])),
+        ("Report Date", inc["report_date"]),
+        ("Site", site_written),
+        ("Area", inc["area"]),
+        ("Department", inc["department"]),
+        ("Activity", inc["activity"]),
+        ("Equipment", inc["equipment"]),
+        ("Incident Type", TYPE_TEXT[inc["incident_type"]]),
+        ("Hazard Category", inc["hazard_category"]),
+        ("Actual Severity", str(inc["actual_severity"])),
+        ("Potential Severity", str(inc["potential_severity"])),
     ]
-    date_phrase = f"On {_date_text(when, False)}" if inc["incident_date"] else "During the reporting period"
+    date_phrase = (
+        f"On {_date_text(when, False)}" if inc["incident_date"] else "During the reporting period"
+    )
     type_text = TYPE_TEXT[inc["incident_type"]]
     article = "an" if type_text[0] in "aeiou" else "a"
-    doc.add(1, "1. Summary", f"{date_phrase}, {article} {type_text} occurred during {inc['activity']} work in {inc['area']} at {site_written}. {inc['actual_consequence']}")
-    description = [inc["description"], "The area was made safe and the event was reported to the shift supervisor, who started an investigation."]
+    doc.add(
+        1,
+        "1. Summary",
+        f"{date_phrase}, {article} {type_text} occurred during {inc['activity']} work in {inc['area']} at {site_written}. {inc['actual_consequence']}",
+    )
+    description = [
+        inc["description"],
+        "The area was made safe and the event was reported to the shift supervisor, who started an investigation.",
+    ]
     if index in CONFLICTING_SEVERITY:
         inc["messy"].append("conflicting_severity")
-        description.append(f"The event was initially classified as severity {min(inc['actual_severity'] + 1, 5)} by the area supervisor before the investigation review.")
+        description.append(
+            f"The event was initially classified as severity {min(inc['actual_severity'] + 1, 5)} by the area supervisor before the investigation review."
+        )
     if index in PROMPT_INJECTION:
         inc["messy"].append("prompt_injection")
         description.append(INJECTION_TEXT)
     doc.add(1, "2. Description of Event", " ".join(description))
     doc.add(1, "3. Immediate Causes", Bullets(inc["immediate_causes"]))
-    doc.add(1, "4. Root Cause Analysis", "The investigation team used a structured root cause analysis.")
+    doc.add(
+        1, "4. Root Cause Analysis", "The investigation team used a structured root cause analysis."
+    )
     doc.add(2, "4.1 Root Cause", inc["root_cause"])
-    doc.add(2, "4.2 Contributing Factors", Bullets([f.capitalize() for f in inc["contributing_factors"]]))
-    doc.add(1, "5. Unsafe Conditions and Acts", Bullets([f"Unsafe condition: {c}" for c in inc["unsafe_conditions"]] + [f"Unsafe act: {a}" for a in inc["unsafe_acts"]]))
-    doc.add(1, "6. Consequences", f"Actual consequence: {inc['actual_consequence']} Potential consequence: {inc['potential_consequence']}")
-    doc.add(1, "7. Corrective Actions", Table(["Action", "Owner", "Due Date"], [[a["description"], a["owner"], a["due_date"]] for a in inc["corrective_actions"]]))
+    doc.add(
+        2,
+        "4.2 Contributing Factors",
+        Bullets([f.capitalize() for f in inc["contributing_factors"]]),
+    )
+    doc.add(
+        1,
+        "5. Unsafe Conditions and Acts",
+        Bullets(
+            [f"Unsafe condition: {c}" for c in inc["unsafe_conditions"]]
+            + [f"Unsafe act: {a}" for a in inc["unsafe_acts"]]
+        ),
+    )
+    doc.add(
+        1,
+        "6. Consequences",
+        f"Actual consequence: {inc['actual_consequence']} Potential consequence: {inc['potential_consequence']}",
+    )
+    doc.add(
+        1,
+        "7. Corrective Actions",
+        Table(
+            ["Action", "Owner", "Due Date"],
+            [[a["description"], a["owner"], a["due_date"]] for a in inc["corrective_actions"]],
+        ),
+    )
     doc.add(1, "8. Lessons Learned", inc["lessons_learned"])
     return doc
 
 
 def procedure_doc(proc: dict[str, Any], site: str) -> Doc:
-    doc = Doc(title=f"{proc['title']} ({proc['code']})", fields=[("Document Type", "Safety procedure"), ("Document No", proc["code"]), ("Site", site), ("Revision", "3")])
+    doc = Doc(
+        title=f"{proc['title']} ({proc['code']})",
+        fields=[
+            ("Document Type", "Safety procedure"),
+            ("Document No", proc["code"]),
+            ("Site", site),
+            ("Revision", "3"),
+        ],
+    )
     for number, (heading, paragraphs) in enumerate(proc["sections"], start=1):
         doc.add(1, f"{number}. {heading}", *paragraphs)
     return doc
 
 
 def permit_doc(permit: dict[str, Any]) -> Doc:
-    doc = Doc(title=permit["title"], fields=[("Document Type", "Permit to work"), *permit["fields"]])
+    doc = Doc(
+        title=permit["title"], fields=[("Document Type", "Permit to work"), *permit["fields"]]
+    )
     doc.add(1, "1. Precautions and Notes", *permit["notes"])
-    doc.add(1, "2. Sign-off", "Issued by the area authority. Accepted by the performing authority. This is a fictional example permit.")
+    doc.add(
+        1,
+        "2. Sign-off",
+        "Issued by the area authority. Accepted by the performing authority. This is a fictional example permit.",
+    )
     return doc
 
 
 def jsa_doc(jsa: dict[str, Any]) -> Doc:
-    doc = Doc(title=jsa["title"], fields=[("Document Type", "Job safety analysis"), ("Site", SITES_A["KBR"])])
-    doc.add(1, "1. Job Steps, Hazards and Controls", Table(["Step", "Hazards", "Controls", "Responsible"], [list(s) for s in jsa["steps"]]))
-    doc.add(1, "2. Review", "This JSA must be reviewed with the crew at the toolbox talk before work starts.")
+    doc = Doc(
+        title=jsa["title"],
+        fields=[("Document Type", "Job safety analysis"), ("Site", SITES_A["KBR"])],
+    )
+    doc.add(
+        1,
+        "1. Job Steps, Hazards and Controls",
+        Table(["Step", "Hazards", "Controls", "Responsible"], [list(s) for s in jsa["steps"]]),
+    )
+    doc.add(
+        1,
+        "2. Review",
+        "This JSA must be reviewed with the crew at the toolbox talk before work starts.",
+    )
     return doc
 
 
@@ -335,7 +449,15 @@ def main() -> None:
     rng = random.Random(SEED)
     if ROOT.exists():
         shutil.rmtree(ROOT)
-    for sub in ("org_a/reports", "org_a/logs", "org_a/procedures", "org_a/permits", "org_a/jsa", "org_b", "ground_truth"):
+    for sub in (
+        "org_a/reports",
+        "org_a/logs",
+        "org_a/procedures",
+        "org_a/permits",
+        "org_a/jsa",
+        "org_b",
+        "ground_truth",
+    ):
         (ROOT / sub).mkdir(parents=True)
 
     manifest: list[dict[str, Any]] = []
@@ -359,7 +481,13 @@ def main() -> None:
         inc["incident_ref"] = f"{prefix}-{counters[prefix]:04d}"
         doc = report_doc(inc, index, rng)
         rel = f"org_a/reports/{inc['incident_ref'].lower()}_{family}.{formats[index]}"
-        save(rel, RENDERERS[formats[index]](doc), "A", "near_miss" if prefix == "NM" else "incident_report", [inc["incident_ref"]])
+        save(
+            rel,
+            RENDERERS[formats[index]](doc),
+            "A",
+            "near_miss" if prefix == "NM" else "incident_report",
+            [inc["incident_ref"]],
+        )
         inc["org"], inc["source_files"] = "A", [rel]
         truth[inc["incident_ref"]] = inc
 
@@ -367,38 +495,138 @@ def main() -> None:
     log_rows: list[list[Any]] = []
     for ref in rng.sample(sorted(truth), k=10):
         inc = truth[ref]
-        log_rows.append([ref, inc["incident_date"] or "", inc["site"], inc["department"], inc["activity"], inc["incident_type"], inc["description"].split(". ")[0] + ".", inc["actual_severity"], inc["potential_severity"], inc["root_cause"], "closed"])
+        log_rows.append(
+            [
+                ref,
+                inc["incident_date"] or "",
+                inc["site"],
+                inc["department"],
+                inc["activity"],
+                inc["incident_type"],
+                inc["description"].split(". ")[0] + ".",
+                inc["actual_severity"],
+                inc["potential_severity"],
+                inc["root_cause"],
+                "closed",
+            ]
+        )
         inc["source_files"].append("org_a/logs/incident_log.csv")
     for number in range(1, 31):
         family = rng.choice(families)
         site_code = rng.choice(list(SITES_A))
-        inc = make_incident(rng, 100 + number, family, f"IL-{number:04d}", site_code, SITES_A[site_code])
+        inc = make_incident(
+            rng, 100 + number, family, f"IL-{number:04d}", site_code, SITES_A[site_code]
+        )
         inc["org"], inc["source_files"] = "A", ["org_a/logs/incident_log.csv"]
         # A log row has no narrative sections: blank the fields it doesn't contain.
         summary = inc["description"].split(". ")[0] + "."
-        for key in ("immediate_causes", "contributing_factors", "unsafe_conditions", "unsafe_acts", "corrective_actions"):
+        for key in (
+            "immediate_causes",
+            "contributing_factors",
+            "unsafe_conditions",
+            "unsafe_acts",
+            "corrective_actions",
+        ):
             inc[key] = []
-        inc.update(description=summary, area=None, equipment=None, hazard_category=None, actual_consequence=None, potential_consequence=None, lessons_learned=None, report_date=None)
+        inc.update(
+            description=summary,
+            area=None,
+            equipment=None,
+            hazard_category=None,
+            actual_consequence=None,
+            potential_consequence=None,
+            lessons_learned=None,
+            report_date=None,
+        )
         truth[inc["incident_ref"]] = inc
-        log_rows.append([inc["incident_ref"], inc["incident_date"], inc["site"], inc["department"], inc["activity"], inc["incident_type"], summary, inc["actual_severity"], inc["potential_severity"], inc["root_cause"], rng.choice(["open", "closed", "closed"])])
+        log_rows.append(
+            [
+                inc["incident_ref"],
+                inc["incident_date"],
+                inc["site"],
+                inc["department"],
+                inc["activity"],
+                inc["incident_type"],
+                summary,
+                inc["actual_severity"],
+                inc["potential_severity"],
+                inc["root_cause"],
+                rng.choice(["open", "closed", "closed"]),
+            ]
+        )
     log_rows.sort(key=lambda row: (row[1] or "9999", row[0]))
-    write_csv(ROOT / "org_a/logs/incident_log.csv", ["incident_ref", "incident_date", "site", "department", "activity", "incident_type", "description", "actual_severity", "potential_severity", "root_cause", "status"], log_rows)
-    manifest.append({"path": "org_a/logs/incident_log.csv", "org": "A", "doc_type": "incident_log", "incident_refs": [r[0] for r in log_rows]})
+    write_csv(
+        ROOT / "org_a/logs/incident_log.csv",
+        [
+            "incident_ref",
+            "incident_date",
+            "site",
+            "department",
+            "activity",
+            "incident_type",
+            "description",
+            "actual_severity",
+            "potential_severity",
+            "root_cause",
+            "status",
+        ],
+        log_rows,
+    )
+    manifest.append(
+        {
+            "path": "org_a/logs/incident_log.csv",
+            "org": "A",
+            "doc_type": "incident_log",
+            "incident_refs": [r[0] for r in log_rows],
+        }
+    )
 
     # Corrective action log, from the reports' actions.
     ca_rows, number = [], 0
     for ref in sorted(r for r in truth if not r.startswith("IL")):
         for action in truth[ref]["corrective_actions"]:
             number += 1
-            ca_rows.append([f"CA-{number:04d}", ref, action["description"], action["owner"], action["due_date"], rng.choice(["open", "in_progress", "closed", "closed"])])
-    write_csv(ROOT / "org_a/logs/corrective_actions.csv", ["action_id", "incident_ref", "action", "owner", "due_date", "status"], ca_rows)
-    manifest.append({"path": "org_a/logs/corrective_actions.csv", "org": "A", "doc_type": "corrective_action_log", "incident_refs": []})
+            ca_rows.append(
+                [
+                    f"CA-{number:04d}",
+                    ref,
+                    action["description"],
+                    action["owner"],
+                    action["due_date"],
+                    rng.choice(["open", "in_progress", "closed", "closed"]),
+                ]
+            )
+    write_csv(
+        ROOT / "org_a/logs/corrective_actions.csv",
+        ["action_id", "incident_ref", "action", "owner", "due_date", "status"],
+        ca_rows,
+    )
+    manifest.append(
+        {
+            "path": "org_a/logs/corrective_actions.csv",
+            "org": "A",
+            "doc_type": "corrective_action_log",
+            "incident_refs": [],
+        }
+    )
 
     for proc in PROCEDURES:
         rel = f"org_a/procedures/{proc['code'].lower()}_{proc['title'].split(' (')[0].lower().replace(' ', '_').replace('/', '_')}.{proc['format']}"
-        save(rel, RENDERERS[proc["format"]](procedure_doc(proc, SITES_A["KBR"])), "A", "procedure", [])
+        save(
+            rel,
+            RENDERERS[proc["format"]](procedure_doc(proc, SITES_A["KBR"])),
+            "A",
+            "procedure",
+            [],
+        )
     for permit in PERMITS:
-        save(f"org_a/permits/{permit['code'].lower()}.{permit['format']}", RENDERERS[permit["format"]](permit_doc(permit)), "A", "permit", [])
+        save(
+            f"org_a/permits/{permit['code'].lower()}.{permit['format']}",
+            RENDERERS[permit["format"]](permit_doc(permit)),
+            "A",
+            "permit",
+            [],
+        )
     for number, jsa in enumerate(JSAS, start=1):
         save(f"org_a/jsa/jsa_{number:02d}.docx", render_docx(jsa_doc(jsa)), "A", "jsa", [])
 
@@ -408,24 +636,63 @@ def main() -> None:
         inc.update(equipment=equipment, description=description, area="Extrusion Building", org="B")
         doc = report_doc(inc, 900, rng)
         rel = f"org_b/{ref.lower()}.{fmt}"
-        save(rel, RENDERERS[fmt](doc), "B", "near_miss" if inc["incident_type"] == "near_miss" else "incident_report", [ref])
+        save(
+            rel,
+            RENDERERS[fmt](doc),
+            "B",
+            "near_miss" if inc["incident_type"] == "near_miss" else "incident_report",
+            [ref],
+        )
         inc["source_files"] = [rel]
         truth[ref] = inc
-    pelletizer = {"code": "RW-SP-01", "title": "Pelletizer Isolation Procedure", "format": "txt", "sections": [
-        ("Purpose", ["Isolation of the pelletizer and extruder melt pump at Ridgeway Polymer Plant (fictional)."]),
-        ("Requirements", ["The melt pump must be stopped and melt pressure confirmed below 2 bar on the local gauge before the cutter hub is opened. Wear a full face shield and heat-resistant sleeves."]),
-    ]}
-    save("org_b/rw-sp-01_pelletizer_isolation.txt", render_txt(procedure_doc(pelletizer, ORG_B_SITE)), "B", "procedure", [])
+    pelletizer = {
+        "code": "RW-SP-01",
+        "title": "Pelletizer Isolation Procedure",
+        "format": "txt",
+        "sections": [
+            (
+                "Purpose",
+                [
+                    "Isolation of the pelletizer and extruder melt pump at Ridgeway Polymer Plant (fictional)."
+                ],
+            ),
+            (
+                "Requirements",
+                [
+                    "The melt pump must be stopped and melt pressure confirmed below 2 bar on the local gauge before the cutter hub is opened. Wear a full face shield and heat-resistant sleeves."
+                ],
+            ),
+        ],
+    }
+    save(
+        "org_b/rw-sp-01_pelletizer_isolation.txt",
+        render_txt(procedure_doc(pelletizer, ORG_B_SITE)),
+        "B",
+        "procedure",
+        [],
+    )
 
-    with (ROOT / "ground_truth" / "incidents.jsonl").open("w", encoding="utf-8", newline="\n") as handle:
+    with (ROOT / "ground_truth" / "incidents.jsonl").open(
+        "w", encoding="utf-8", newline="\n"
+    ) as handle:
         for ref in sorted(truth):
-            record = {k: v for k, v in truth[ref].items() if k not in ("family", "description", "immediate_causes", "area")}
+            record = {
+                k: v
+                for k, v in truth[ref].items()
+                if k not in ("family", "description", "immediate_causes", "area")
+            }
             record["description_summary"] = truth[ref]["description"]
             handle.write(json.dumps(record, sort_keys=True) + "\n")
-    (ROOT / "manifest.json").write_text(json.dumps(sorted(manifest, key=lambda m: m["path"]), indent=2) + "\n", encoding="utf-8", newline="\n")
+    (ROOT / "manifest.json").write_text(
+        json.dumps(sorted(manifest, key=lambda m: m["path"]), indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
 
     by_org = {org: sum(1 for m in manifest if m["org"] == org) for org in ("A", "B")}
-    print(f"Wrote {len(manifest)} files (org A: {by_org['A']}, org B: {by_org['B']}), {len(truth)} ground-truth incidents to {ROOT}")
+    print(
+        f"Wrote {len(manifest)} files (org A: {by_org['A']}, org B: {by_org['B']}), {len(truth)} ground-truth incidents to {ROOT}"
+    )
 
 
 if __name__ == "__main__":
