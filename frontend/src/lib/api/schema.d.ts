@@ -178,6 +178,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Hybrid retrieval over the caller's own documents, with per-stage ranks for inspection.
+         */
+        get: operations["search_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/system/info": {
         parameters: {
             query?: never;
@@ -472,6 +492,59 @@ export interface components {
          * @enum {string}
          */
         Role: "admin" | "reviewer" | "engineer";
+        /** SearchHitOut */
+        SearchHitOut: {
+            /** Body */
+            body: string;
+            /**
+             * Chunk Id
+             * Format: uuid
+             */
+            chunk_id: string;
+            /** Doc Type */
+            doc_type: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Document Title */
+            document_title: string;
+            /** Filename */
+            filename: string;
+            /** Header */
+            header: string;
+            /** Keyword Rank */
+            keyword_rank: number | null;
+            /** Page End */
+            page_end: number | null;
+            /** Page Start */
+            page_start: number | null;
+            /** Rerank Score */
+            rerank_score: number | null;
+            /** Rrf Score */
+            rrf_score: number | null;
+            /** Vector Rank */
+            vector_rank: number | null;
+        };
+        /** SearchOut */
+        SearchOut: {
+            /** Expanded Terms */
+            expanded_terms: string[];
+            /** Hits */
+            hits: components["schemas"]["SearchHitOut"][];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "vector" | "keyword" | "hybrid" | "hybrid_rerank";
+            /** Query */
+            query: string;
+            /** Timings Ms */
+            timings_ms: {
+                [key: string]: number;
+            };
+        };
         /**
          * SessionOut
          * @description Returned by login, register and /auth/me. Holds no secret except the CSRF token.
@@ -1024,6 +1097,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -1061,6 +1143,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
                 };
+            };
+        };
+    };
+    search_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                mode?: ("vector" | "keyword" | "hybrid" | "hybrid_rerank") | null;
+                doc_type?: components["schemas"]["DocType"][] | null;
+                site?: string | null;
+                category?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                min_severity?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description A local model isn't downloaded */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
