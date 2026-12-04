@@ -1,6 +1,6 @@
 # SafeOps Intelligence — Phase 0 Plan
 
-This document holds the Phase 0 outputs: repo layout, architecture, dependencies, phase plan, and risks and assumptions. The spec is in [MASTER_PROMPT.md](MASTER_PROMPT.md). Decisions are recorded in [DECISIONS.md](DECISIONS.md).
+This document holds the Phase 0 outputs: repo layout, architecture, dependencies, phase plan, and risks and assumptions. The spec is in [SPEC.md](SPEC.md). Decisions are recorded in [DECISIONS.md](DECISIONS.md).
 
 ---
 
@@ -38,7 +38,7 @@ SafeOps/
 ├── .github/workflows/ci.yml   lint, type-check, tests, eval-fast
 │
 ├── docs/
-│   ├── MASTER_PROMPT.md       spec (not rewritten unless asked)
+│   ├── SPEC.md                spec (not rewritten unless asked)
 │   ├── PLAN.md                this file
 │   ├── DECISIONS.md           ADR log
 │   ├── ERD.md                 (Phase 2, needs sign-off before the first migration)

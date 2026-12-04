@@ -1,6 +1,6 @@
 # SafeOps Intelligence
 
-- The full project spec is in docs/MASTER_PROMPT.md. Read it before doing any work.
+- The full project spec is in docs/SPEC.md. Read it before doing any work.
 - Read PROGRESS.md first to see which phase we're in and what's done.
 - Work on one phase only. Stop at the end of the phase, give the phase report, and wait for my approval.
 - I'm a student learning AI engineering: explain decisions and follow the teaching rules in the spec.

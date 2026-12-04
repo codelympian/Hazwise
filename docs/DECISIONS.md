@@ -244,7 +244,7 @@ Each entry: **Context → Decision → Consequences.** Status is `Accepted`, `Pr
 **Consequences:** See the Phase 3 eval. The first full run showed reranking *hurting* on 400-token chunks (MRR 0.809 → 0.644) and *helping* on 250-token chunks (0.809 → 0.851), consistent with the 256-token cap hiding the second half of longer chunks. A dedicated experiment (`--suite rerank_length`) tests that cause before any default changes.
 
 ## ADR-031 — Each phase goes through a pull request, so CI runs before approval
-**Status:** Accepted (user decision) · Phase 3. **Changes the push rule in MASTER_PROMPT.md §12**, which isn't edited (it stays the original spec). This ADR and CLAUDE.md take precedence.
+**Status:** Accepted (user decision) · Phase 3. **Changes the push rule in SPEC.md §12**, whose content isn't edited (it stays the original spec; see ADR-035). This ADR and CLAUDE.md take precedence.
 **Context:** Under the original rule ("push to main only after approval"), CI first ran *after* approval. Both Phase 1 and Phase 2 then failed CI on a clean checkout (`.gitignore` swallowing `app/db/models/` and `app/storage/`), so approved phases were broken until a follow-up fix.
 **Decision:** Each phase is pushed to a `phase-N` branch with a pull request. A phase is reported done only once CI is green on the PR. After approval the PR is merged into main as "Phase N: <summary>". Nothing is pushed directly to main.
 **Consequences:** You review code that has already passed CI on a fresh checkout. Main only ever receives CI-green phases.
@@ -279,3 +279,9 @@ Each entry: **Context → Decision → Consequences.** Status is `Accepted`, `Pr
 - Vector search sits behind a `VectorSearcher` interface. The eval's `InMemoryVectorSearcher` selects candidates with the **same** `scoped_chunks` SQL (org scope plus filters) and swaps only the scoring. So bge-small, bge-base and bge-m3 all run through the production `Retriever`: same chunks, keyword search, RRF and settings.
 - A test gives org B 1,500 near-duplicate vectors and forces the planner onto the HNSW index. It shows org A gets nothing with iterative scan off, and everything with the production searcher. Another test shows the in-memory and pgvector paths rank identically on the same vectors.
 **Consequences:** Small tenants keep full recall on a shared index, and stale vectors are never compared. Model comparison results reflect what the product would actually do.
+
+## ADR-035 — The build spec is renamed to docs/SPEC.md and given a context note
+**Status:** Accepted (user decision) · Phase 3
+**Context:** The repo will be public. A file called `MASTER_PROMPT.md` doesn't tell a reader what it is or who wrote it.
+**Decision:** It's renamed to `docs/SPEC.md` with `git mv` (history kept, recorded as a rename), and given a one-paragraph note at the top: it's the original build specification I wrote to guide development with Claude Code, and later changes live in this file. **The specification's content is otherwise unchanged**, apart from its own references to its filename (§12 and the Appendix A template), which now say `docs/SPEC.md`. Every reference in the repo points to the new path.
+**Consequences:** Readers can see what the document is and that later decisions supersede parts of it (e.g. ADR-031's PR workflow).

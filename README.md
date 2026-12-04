@@ -47,8 +47,14 @@ make api-types # regenerate the typed frontend client after changing the API
 make help      # all commands
 ```
 
+## How this was built
+
+I wrote the specification for this project ([docs/SPEC.md](docs/SPEC.md)): the scope, the phase plan, the decision points and the evaluation targets. I built it phase by phase, using Claude Code for the implementation.
+
+At each decision point I made the choice. That included the embedding model, the database design, how the frontend talks to the API, and how retrieval is evaluated. Those choices and their trade-offs are recorded in [docs/DECISIONS.md](docs/DECISIONS.md). I reviewed and approved every phase before it was merged. From Phase 3 on, each phase goes through a pull request so CI runs before I review it.
+
 ## Docs
 
-- [docs/MASTER_PROMPT.md](docs/MASTER_PROMPT.md): full specification
+- [docs/SPEC.md](docs/SPEC.md): the original build specification
 - [docs/PLAN.md](docs/PLAN.md): architecture, dependencies, phase plan, risks
 - [docs/DECISIONS.md](docs/DECISIONS.md): architecture decision records
