@@ -1,9 +1,9 @@
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, func, or_, select, update
 
-from app.db.models.document import Document, DocumentChunk
+from app.db.models.document import Document, DocumentChunk, DocumentStatus, reprocessable
 from app.db.repositories.base import OrgScopedRepository
 
 
@@ -44,6 +44,27 @@ class DocumentRepository(OrgScopedRepository[Document]):
             stmt.order_by(Document.created_at.desc(), Document.id).limit(limit).offset(offset)
         )
         return rows.scalars().all(), total
+
+    async def reset_for_reprocessing(
+        self, document_id: uuid.UUID, timeout_s: int
+    ) -> Document | None:
+        """One conditional UPDATE: back to `uploaded` only if the document is ready, failed or
+        stale. Returns None when nothing matched (missing, other org, or busy).
+
+        Doing the check inside the UPDATE avoids a read-then-write race where two requests
+        both see `ready` and both queue a job.
+        """
+        result = await self.session.execute(
+            update(Document)
+            .where(
+                Document.id == document_id,
+                Document.org_id == self.ctx.org_id,  # org scope inside the statement
+                reprocessable(timeout_s),
+            )
+            .values(status=DocumentStatus.UPLOADED.value, error=None, processing_started_at=None)
+            .returning(Document)
+        )
+        return result.scalar_one_or_none()
 
 
 class ChunkRepository(OrgScopedRepository[DocumentChunk]):

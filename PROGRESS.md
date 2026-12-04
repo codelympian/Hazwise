@@ -43,7 +43,7 @@ _Last updated: 2026-12-04_
 ### Code review before continuing Phase 3 (tick as done)
 - [x] 1. Remove `--watch` from the worker (arq reloads in-process, cancelling jobs and not loading new code). Restart the worker after backend edits.
 - [x] 2. Stale-job recovery: `processing_started_at` column + migration; the worker takes over `processing` documents older than job_timeout; reprocess and `make reembed` include stale ones.
-- [ ] 3. Reprocess is a conditional update (only from ready or failed), 409 otherwise, with a test.
+- [x] 3. Reprocess is a conditional update (only from ready or failed), 409 otherwise, with a test.
 - [x] 4. `EMBEDDING_THREADS` setting (default 2) passed to fastembed and the reranker; worker `max_jobs` matches.
 - [ ] 5. Eval caches corpus embeddings on disk per (model, revision, chunk config); bge-m3 on a sample if the full corpus would exceed ~10 min; never two CPU-heavy jobs at once.
 - [ ] 6. Split tests: pure unit tests don't need Postgres (DB fixtures behind a `db` marker / integration conftest); add `make test-unit`.
