@@ -267,3 +267,15 @@ Each entry: **Context → Decision → Consequences.** Status is `Accepted`, `Pr
 - **Reprocess** is one conditional `UPDATE`: only from `ready`, `failed` or stale. Otherwise it returns **409**. Checking inside the UPDATE avoids two requests both reading `ready` and both queuing a job.
 - `make reembed` uses the same condition: live jobs are skipped, stale ones included.
 **Consequences:** A crashed job delays a document by at most ~15 minutes instead of forever. A job that genuinely runs past the timeout is killed by Arq anyway, so treating it as dead is consistent.
+
+## ADR-034 — Vector search stays correct under tenant filters and model changes; the model comparison uses the production pipeline
+**Status:** Accepted (code review item 7) · Phase 3
+**Context:**
+- **Filtered HNSW.** An HNSW index returns the `ef_search` nearest vectors first and applies `WHERE org_id = …` afterwards. When another org owns most of the chunks, the caller's org can get back too few results, or none. That's a silent recall failure, not a leak.
+- **Mixed models.** During `make reembed`, some chunks may still carry the previous model's vectors.
+- **Comparison fairness.** The first model comparison scored bge-base and bge-m3 with plain in-memory cosine, which isn't the pipeline the product runs.
+**Decision:**
+- `PgVectorSearcher` sets `hnsw.iterative_scan = strict_order` (pgvector ≥ 0.8) and `hnsw.ef_search = max(limit, HNSW_EF_SEARCH=100)` per transaction. It filters on `embedding_model = <current model>`.
+- Vector search sits behind a `VectorSearcher` interface. The eval's `InMemoryVectorSearcher` selects candidates with the **same** `scoped_chunks` SQL (org scope plus filters) and swaps only the scoring. So bge-small, bge-base and bge-m3 all run through the production `Retriever`: same chunks, keyword search, RRF and settings.
+- A test gives org B 1,500 near-duplicate vectors and forces the planner onto the HNSW index. It shows org A gets nothing with iterative scan off, and everything with the production searcher. Another test shows the in-memory and pgvector paths rank identically on the same vectors.
+**Consequences:** Small tenants keep full recall on a shared index, and stale vectors are never compared. Model comparison results reflect what the product would actually do.
