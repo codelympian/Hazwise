@@ -18,6 +18,7 @@ dependencies = [
     "pymupdf>=2.1",
     "python-docx>=1.2.0",
     "python-multipart>=0.0.34",
+    "pyyaml>=6.0.4",
     "redis>=5.3.1",
     "sqlalchemy[asyncio]>=2.1.9",
     "structlog>=26.1.0",
@@ -31,6 +32,10 @@ dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.6",
+    "types-pyyaml>=6.0.12.20261122",
+]
+eval-models = [
+    "sentence-transformers>=5",
 ]
 
 # The backend is an application, not an installable package.
@@ -63,6 +68,12 @@ exclude = ["alembic/versions/"]
 # Test helpers build PDFs with PyMuPDF, which ships without type hints.
 module = ["tests.*"]
 disallow_untyped_calls = false
+
+[[tool.mypy.overrides]]
+# Optional eval-only stack (ADR-029): never type-check into PyTorch.
+module = ["sentence_transformers.*", "torch.*", "transformers.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
 
 [[tool.mypy.overrides]]
 module = ["arq.*"]

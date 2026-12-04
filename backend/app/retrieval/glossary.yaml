@@ -1,0 +1,29 @@
+# HSE glossary for query expansion (spec §5.3).
+# Each group lists terms that mean the same thing. If a query contains any term in a
+# group, keyword search also looks for the others. Example: "LOTO" also searches
+# "lockout tagout" and "energy isolation". Matching ignores case. Edit freely:
+# this is data, not code.
+groups:
+  - [LOTO, lockout tagout, lockout/tagout, lock out tag out, energy isolation, isolation]
+  - [LEL, lower explosive limit, lower flammable limit, LFL]
+  - [H2S, hydrogen sulphide, hydrogen sulfide, sour gas]
+  - [PTW, permit to work, permit-to-work, work permit]
+  - [SIMOPS, simultaneous operations]
+  - [JSA, JHA, job safety analysis, job hazard analysis]
+  - [PPE, personal protective equipment]
+  - [hot work, welding, cutting, grinding]
+  - [confined space, confined space entry, CSE, vessel entry, tank entry]
+  - [work at height, working at height, WAH, fall protection, fall arrest]
+  - [gas test, gas testing, atmospheric testing, gas monitoring, gas detector]
+  - [O2, oxygen]
+  - [MEWP, mobile elevating work platform, cherry picker]
+  - [fire watch, fire sentry]
+  - [BA, breathing apparatus, SCBA]
+  - [CAT, cable avoidance tool]
+  - [MCC, motor control centre, motor control center]
+  - [near miss, near-miss, close call]
+  - [dropped object, falling object, dropped objects]
+  - [bund, secondary containment]
+  - [standby attendant, hole watch, attendant]
+  - [lift plan, lifting plan]
+  - [test before touch, test-before-touch, prove dead]

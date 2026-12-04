@@ -4,6 +4,7 @@ Every tunable lives here so nothing is hardcoded elsewhere. Model IDs in
 particular are only ever read from these settings.
 """
 
+import os
 from functools import lru_cache
 from typing import Annotated, Literal
 
@@ -51,6 +52,24 @@ class Settings(BaseSettings):
     embedding_dim: int = 384
     embedding_max_tokens: int = 512
     model_cache_dir: str = "./.cache/models"
+    # ONNX threads for local models. 0 = all available cores. Set explicitly: onnxruntime's
+    # default was ~2x slower inside the Docker VM (measured: 12.9 s vs 7.1 s for 20 reranks).
+    onnx_threads: int = 0
+
+    # Reranker (ADR-030): local cross-encoder, pinned like the embedder.
+    reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    reranker_revision: str = "a09144355adeed5f58c8ed011d209bf8ee5a1fec"
+
+    # Retrieval (spec §5.3). Every stage is switchable so the eval can compare them.
+    retrieval_mode: Literal["vector", "keyword", "hybrid", "hybrid_rerank"] = "hybrid_rerank"
+    retrieval_candidates: int = 30  # from each of vector and keyword search
+    retrieval_top_n: int = 8  # chunks handed to the LLM
+    # Cross-encoders are slow on CPU (~0.3 s per 350-token passage at 512 tokens), so
+    # only the best fused candidates are reranked, each read up to this many tokens.
+    rerank_candidates: int = 20
+    rerank_max_tokens: int = 256
+    rrf_k: int = 60
+    query_expansion: bool = True
 
     # Chunking (spec §5.2): target ~300-450 tokens, 10-15% overlap, header included.
     chunk_target_tokens: int = 400
@@ -87,6 +106,10 @@ class Settings(BaseSettings):
         if self.app_env == "production" and "*" in self.cors_origins:
             raise ValueError("CORS_ORIGINS must be an explicit allowlist in production")
         return self
+
+
+def onnx_threads(settings: Settings) -> int:
+    return settings.onnx_threads or (os.cpu_count() or 1)
 
 
 @lru_cache

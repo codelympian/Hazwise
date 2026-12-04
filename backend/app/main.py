@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 
-from app.api import auth, documents, health, system, users
+from app.api import auth, documents, health, search, system, users
 from app.config import get_settings
 from app.core.deps import CSRF_HEADER
 from app.db.session import get_engine
@@ -44,7 +44,14 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    for router in (health.router, system.router, auth.router, users.router, documents.router):
+    for router in (
+        health.router,
+        system.router,
+        auth.router,
+        users.router,
+        documents.router,
+        search.router,
+    ):
         app.include_router(router)
 
     # Order matters: the middleware added last runs first. CORS wraps everything,

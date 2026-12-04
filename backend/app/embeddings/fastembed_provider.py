@@ -14,19 +14,26 @@ from huggingface_hub import snapshot_download
 from huggingface_hub.errors import LocalEntryNotFoundError
 from tokenizers import Tokenizer
 
-from app.config import Settings, get_settings
+from app.config import Settings, get_settings, onnx_threads
 from app.embeddings.base import ModelNotAvailableError
 from app.logging_config import get_logger
 
 _log = get_logger(__name__)
 
 
-def resolve_snapshot(repo_id: str, revision: str, cache_dir: str) -> Path:
+def resolve_snapshot(
+    repo_id: str, revision: str, cache_dir: str, allow_patterns: list[str] | None = None
+) -> Path:
     """Path to the pinned snapshot in the local cache, or a clear error."""
     try:
         return Path(
             snapshot_download(
-                repo_id, revision=revision, cache_dir=cache_dir, local_files_only=True
+                repo_id,
+                revision=revision,
+                cache_dir=cache_dir,
+                local_files_only=True,
+                # Must match the download: a partial snapshot fails an unfiltered lookup.
+                allow_patterns=allow_patterns,
             )
         )
     except LocalEntryNotFoundError as exc:
@@ -51,7 +58,9 @@ class FastEmbedProvider:
             settings.embedding_repo, settings.embedding_revision, settings.model_cache_dir
         )
         self._model = TextEmbedding(
-            model_name=settings.embedding_model, specific_model_path=str(snapshot)
+            model_name=settings.embedding_model,
+            specific_model_path=str(snapshot),
+            threads=onnx_threads(settings),
         )
         self._tokenizer = load_tokenizer(snapshot)
         self._model_id = f"{settings.embedding_model}@{settings.embedding_revision[:12]}"
