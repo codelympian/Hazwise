@@ -87,7 +87,7 @@ jobs:
         env:
           EVAL_DATABASE_URL: postgresql+asyncpg://safeops:ci-only-password@localhost:5432/safeops_eval
           HF_HUB_OFFLINE: "1"
-        run: uv run python -m app.evaluation.cli retrieval --suite fast --min-hit10 0.8
+        run: uv run python -m app.evaluation.cli retrieval --suite fast --min-hit10 0.9
 
       - name: OpenAPI spec is up to date with the frontend copy
         run: |

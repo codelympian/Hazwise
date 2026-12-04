@@ -5,7 +5,7 @@ SHELL := bash
 .DEFAULT_GOAL := help
 COMPOSE := docker compose
 # eval-fast fails CI if hit@10 for hybrid retrieval drops below this (baseline minus a margin).
-EVAL_FAST_FLOOR ?= 0.8
+EVAL_FAST_FLOOR ?= 0.9
 
 .PHONY: help env install dev up down logs ps migrate seed reembed download-models \
         download-models-local synthetic test test-backend test-frontend lint check-ignored \
