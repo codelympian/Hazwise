@@ -18,7 +18,7 @@ from app.retrieval.types import RetrievalConfig, RetrievalFilters, RetrievalMode
 from app.seed import seed_orgs
 from app.storage.local import get_storage
 from app.worker.ingest import chunker_from_settings
-from tests.conftest import login
+from tests.helpers import login
 
 LOTO_PROCEDURE = b"""Lockout Procedure SP-99
 =======================

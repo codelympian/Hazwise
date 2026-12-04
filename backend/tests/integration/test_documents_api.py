@@ -15,8 +15,8 @@ from app.ingestion.pipeline import ingest
 from app.seed import seed_orgs
 from app.storage.local import get_storage
 from app.worker.ingest import chunker_from_settings
-from tests.conftest import FakeQueue, login, register
 from tests.factories import SAMPLE_TXT, make_pdf
+from tests.helpers import FakeQueue, login, register
 
 
 async def _upload(

@@ -46,7 +46,7 @@ _Last updated: 2026-12-04_
 - [x] 3. Reprocess is a conditional update (only from ready or failed), 409 otherwise, with a test.
 - [x] 4. `EMBEDDING_THREADS` setting (default 2) passed to fastembed and the reranker; worker `max_jobs` matches.
 - [ ] 5. Eval caches corpus embeddings on disk per (model, revision, chunk config); bge-m3 on a sample if the full corpus would exceed ~10 min; never two CPU-heavy jobs at once.
-- [ ] 6. Split tests: pure unit tests don't need Postgres (DB fixtures behind a `db` marker / integration conftest); add `make test-unit`.
+- [x] 6. Split tests: pure unit tests don't need Postgres (DB fixtures behind a `db` marker / integration conftest); add `make test-unit`.
 - [ ] 7. Retrieval: `hnsw.iterative_scan` + higher `hnsw.ef_search`; filter by `embedding_model`; a test where org B has many more chunks than org A; the eval route for bge-base/bge-m3 uses the same chunks, fusion and filters as production retrieval.
 - [ ] 8. Workflow: push each phase to a `phase-N` branch and open a PR so CI runs before approval (CLAUDE.md + ADR).
 

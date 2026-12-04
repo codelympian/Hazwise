@@ -11,11 +11,12 @@ from typing import Any
 import pytest
 
 from app.embeddings.fastembed_provider import FastEmbedProvider
+from app.evaluation.dataset import CORPUS_ROOT
 from app.ingestion.pipeline import AnalyzedDocument, analyze
 from app.ingestion.validate import validate_upload
 from app.worker.ingest import chunker_from_settings
 
-ROOT = Path(__file__).resolve().parents[2] / "data" / "synthetic"
+ROOT = CORPUS_ROOT
 MANIFEST: list[dict[str, Any]] = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
 TRUTH = {
     record["incident_ref"]: record

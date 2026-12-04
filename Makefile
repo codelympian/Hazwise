@@ -61,6 +61,9 @@ test: test-backend test-frontend ## Run all tests
 test-backend: ## Backend tests (needs `make up` and `make download-models-local`)
 	cd backend && uv run pytest
 
+test-unit: ## Fast backend unit tests: no Postgres/Redis needed (models from download-models-local)
+	cd backend && uv run pytest tests/unit -m "not db"
+
 test-frontend: ## Frontend unit/component tests
 	cd frontend && pnpm test
 

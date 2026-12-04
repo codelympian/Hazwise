@@ -1,0 +1,40 @@
+"""Helpers shared by integration tests (importing from conftest is a pytest anti-pattern)."""
+
+import uuid
+
+from httpx import AsyncClient
+
+TEST_PASSWORD = "correct-horse-battery"
+
+
+class FakeQueue:
+    """Records enqueued ingestion jobs instead of sending them to Redis/Arq."""
+
+    def __init__(self) -> None:
+        self.ingest_jobs: list[uuid.UUID] = []
+
+    async def enqueue_ingest(self, document_id: uuid.UUID) -> None:
+        self.ingest_jobs.append(document_id)
+
+
+async def register(
+    client: AsyncClient, email: str, org_name: str = "Test Org", password: str = TEST_PASSWORD
+) -> str:
+    """Register a new org + admin. The client keeps the session cookie. Returns the CSRF token."""
+    response = await client.post(
+        "/auth/register",
+        json={
+            "org_name": org_name,
+            "full_name": "Test Admin",
+            "email": email,
+            "password": password,
+        },
+    )
+    assert response.status_code == 201, response.text
+    return str(response.json()["csrf_token"])
+
+
+async def login(client: AsyncClient, email: str, password: str = TEST_PASSWORD) -> str:
+    response = await client.post("/auth/login", json={"email": email, "password": password})
+    assert response.status_code == 200, response.text
+    return str(response.json()["csrf_token"])
