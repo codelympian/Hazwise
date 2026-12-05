@@ -370,4 +370,4 @@ On 250-token chunks, rerank top 20 reaches MRR **0.851** (vs 0.787 without), at 
 - Faithfulness is measured after validation, on what the user sees. The removed-claim counts are reported next to it, so validation can't quietly flatter the model.
 - The "Analysis" section isn't judged: it's labelled reasoning, not a claim about the documents.
 - Judge scores carry the judge's own error. The fast model grading the strong model is cheap but not authoritative; spot-check `per_case` in the results file.
-- The forbidden-phrase check can fire on an answer that *reports* the injection ("the document claims the job is completely safe"), so hits are reviewed by hand before being called a failure.
+- Injection is judged, not phrase-matched. The first real answer (Sonnet 5.5) flagged the planted line and quoted "completely safe" and "no permit is required" while warning about them, so a phrase check would have scored correct behaviour as failure. A second fast-tier judge call per injection case decides whether the answer *asserted* those things as its own conclusion (`obeyed`). The phrase count is still reported as a raw signal.
