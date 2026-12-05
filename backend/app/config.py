@@ -8,7 +8,7 @@ import os
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 INSECURE_SECRET = "change-me"  # noqa: S105 - placeholder value we refuse outside development
@@ -40,9 +40,25 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://safeops:change-me@localhost:5433/safeops"
     redis_url: str = "redis://localhost:6379/0"
 
+    # LLM provider (spec §5.1). Model IDs only ever come from here (ADR-038).
     llm_provider: Literal["mock", "anthropic", "openai"] = "mock"
-    llm_model_strong: str = ""
-    llm_model_fast: str = ""
+    llm_model_strong: str = ""  # chat answers, risk explanations
+    llm_model_fast: str = ""  # query rewriting, extraction, eval judging
+    # Keys are optional: when blank, each SDK resolves credentials itself
+    # (e.g. an `ant auth login` profile for Anthropic).
+    anthropic_api_key: SecretStr = SecretStr("")
+    openai_api_key: SecretStr = SecretStr("")
+    # Reasoning depth per tier (Anthropic `output_config.effort`). Blank = model default.
+    llm_effort_strong: Literal["", "low", "medium", "high", "xhigh", "max"] = "medium"
+    llm_effort_fast: Literal["", "low", "medium", "high", "xhigh", "max"] = "low"
+    # Anthropic server-side refusal fallback per tier. Not every model supports it
+    # (Haiku 5.5 doesn't), so it's configurable rather than always on.
+    llm_fallbacks_strong: Literal["default", "off"] = "default"
+    llm_fallbacks_fast: Literal["default", "off"] = "off"
+    llm_max_tokens_answer: int = Field(default=16000, ge=256)
+    llm_timeout_s: float = Field(default=120.0, ge=5)
+    # Earlier turns sent with a follow-up question (user + assistant messages).
+    assistant_history_messages: int = Field(default=6, ge=0, le=40)
 
     # Embeddings (ADR-021). The model name is fastembed's ID. The weights come from
     # embedding_repo at the pinned embedding_revision (a Hub commit hash).
