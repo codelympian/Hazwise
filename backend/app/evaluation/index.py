@@ -147,7 +147,8 @@ async def build_index(
 ) -> EvalIndex:
     url = eval_database_url()
     await _ensure_database(url)
-    engine = create_async_engine(url)
+    # pre_ping: long eval runs outlive idle connections (laptop sleep, DB restart).
+    engine = create_async_engine(url, pool_pre_ping=True)
     sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
     files = _corpus_files()
     fingerprint = _fingerprint(files, embedder, chunking)

@@ -241,7 +241,20 @@ Each entry: **Context → Decision → Consequences.** Status is `Accepted`, `Pr
 **Status:** Accepted (user choice of model) · Phase 3. The pool size and length are being validated by the eval.
 **Context:** On this laptop a cross-encoder costs ~0.36 s per 350-token passage at 512 tokens on the host, and ~2× that in the Docker VM.
 **Decision:** `Xenova/ms-marco-MiniLM-L-6-v2`, pinned. It reads at most `RERANK_MAX_TOKENS` (256) per pair, which halves CPU time in measurement, and reranks only the top `RERANK_CANDIDATES` (20) fused results.
-**Consequences:** See the Phase 3 eval. The first full run showed reranking *hurting* on 400-token chunks (MRR 0.809 → 0.644) and *helping* on 250-token chunks (0.809 → 0.851), consistent with the 256-token cap hiding the second half of longer chunks. A dedicated experiment (`--suite rerank_length`) tests that cause before any default changes.
+**Consequences (measured, fresh deterministic index, ADR-036):**
+
+| 400-token chunks | Recall@5 | MRR@10 | Mean latency |
+|---|---|---|---|
+| Hybrid + glossary, no rerank | 0.92 | **0.807** | 112 ms |
+| + rerank top 10, reads 256 tokens | 0.74 | 0.639 | 2.4 s |
+| + rerank top 10, reads 512 tokens | 0.90 | 0.736 | 3.5 s |
+| + rerank top 20, reads 256 tokens | 0.76 | 0.632 | 4.5 s |
+
+On 250-token chunks, rerank top 20 reaches MRR **0.851** (vs 0.787 without), at ~4 s per query.
+
+- **The length cap was part of the cause.** Reading 512 instead of 256 tokens lifts MRR by 0.10 and Recall@5 by 0.16 on 400-token chunks. The 250-token chunks fit inside the cap, which is why reranking helps there.
+- **The length cap wasn't the whole cause.** Even reading whole chunks, MiniLM ranks below plain hybrid on 400-token chunks. The likely reason is domain mismatch: it was trained on MS MARCO web queries, and keyword overlap is already a strong signal on this templated corpus.
+- **The default retrieval mode is an open decision for the Phase 3 report.**
 
 ## ADR-031 — Each phase goes through a pull request, so CI runs before approval
 **Status:** Accepted (user decision) · Phase 3. **Changes the push rule in SPEC.md §12**, whose content isn't edited (it stays the original spec; see ADR-035). This ADR and CLAUDE.md take precedence.
