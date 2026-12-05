@@ -278,3 +278,55 @@ async def test_openai_adapter_streams_and_splits_cached_tokens() -> None:
     assert result.usage == Usage(input_tokens=600, output_tokens=50, cache_read_tokens=400)
     assert calls[0]["messages"][0] == {"role": "system", "content": "sys"}
     assert calls[0]["stream_options"] == {"include_usage": True}
+
+
+# ---------------------------------------------------------------- structured JSON output
+
+SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"ref": {"type": "string"}},
+    "required": ["ref"],
+    "additionalProperties": False,
+}
+
+
+def json_request(tier: str = "fast") -> LLMRequest:
+    return LLMRequest(
+        system="sys",
+        messages=(ChatMessage("user", "extract"),),
+        tier=tier,  # type: ignore[arg-type]
+        purpose="extract",
+        json_schema=SCHEMA,
+    )
+
+
+async def test_anthropic_sends_the_json_schema_alongside_effort() -> None:
+    client = fake_client(final_message(model="claude-haiku-5-5"))
+    await complete(AnthropicProvider(settings(), client=client), json_request())
+    call = client.messages.calls[0]
+    assert call["output_config"] == {
+        "effort": "low",
+        "format": {"type": "json_schema", "schema": SCHEMA},
+    }
+
+
+async def test_anthropic_omits_format_without_a_schema() -> None:
+    client = fake_client(final_message(model="claude-haiku-5-5"))
+    await complete(AnthropicProvider(settings(), client=client), request("fast"))
+    assert "format" not in client.messages.calls[0]["output_config"]
+
+
+async def test_openai_sends_a_strict_json_schema_response_format() -> None:
+    calls: list[dict[str, Any]] = []
+
+    async def create(**kwargs: Any) -> FakeOpenAIStream:
+        calls.append(kwargs)
+        return FakeOpenAIStream([oa_chunk('{"ref": "IR-1"}', finish="stop")])
+
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    provider = OpenAIProvider(settings(llm_model_fast="gpt-test"), client=client)
+    await complete(provider, json_request())
+    assert calls[0]["response_format"] == {
+        "type": "json_schema",
+        "json_schema": {"name": "extract", "schema": SCHEMA, "strict": True},
+    }

@@ -68,12 +68,23 @@ class OpenAIProvider:
         served_model = model
         raw_usage: Any = None
         try:
+            extra: dict[str, Any] = {}
+            if request.json_schema is not None:
+                extra["response_format"] = {
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": request.purpose,
+                        "schema": dict(request.json_schema),
+                        "strict": True,
+                    },
+                }
             stream = await self._client.chat.completions.create(
                 model=model,
                 messages=messages,
                 max_completion_tokens=request.max_tokens,
                 stream=True,
                 stream_options={"include_usage": True},
+                **extra,
             )
             async for chunk in stream:
                 served_model = chunk.model or served_model

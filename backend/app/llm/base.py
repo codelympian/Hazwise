@@ -7,10 +7,10 @@ A call names a *tier* (`strong` or `fast`), not a model. The provider maps the t
 to a model ID from settings, so model IDs are never hardcoded in calling code.
 """
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 Tier = Literal["strong", "fast"]
 Role = Literal["user", "assistant"]
@@ -33,6 +33,9 @@ class LLMRequest:
     # What the call is for ("answer", "rewrite", "judge", ...). Logged with usage,
     # so cost can be broken down by purpose. The mock also uses it.
     purpose: str = "general"
+    # Structured output: the reply must be JSON matching this schema (shape only: the
+    # providers reject min/max-style constraints, so callers validate those themselves).
+    json_schema: Mapping[str, Any] | None = None
 
 
 @dataclass(frozen=True)
