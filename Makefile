@@ -54,6 +54,9 @@ download-models-local: ## Fetch the pinned models into backend/.cache (for host-
 reembed: ## Re-chunk and re-embed every document (after changing the embedding model)
 	$(COMPOSE) exec api python -m app.reembed
 
+extract: ## Queue incident extraction for sources not yet extracted (ARGS="--dry-run" / "--force" / "--org slug")
+	$(COMPOSE) exec api python -m app.incidents.cli $(ARGS)
+
 synthetic: ## Regenerate the committed synthetic corpus (rarely needed; output is committed)
 	cd backend && uv run python ../scripts/generate_synthetic.py
 

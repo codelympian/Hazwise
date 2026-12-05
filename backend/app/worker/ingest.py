@@ -14,6 +14,7 @@ from app.ingestion.pipeline import ingest
 from app.ingestion.types import IngestionError
 from app.logging_config import get_logger
 from app.storage.local import get_storage
+from app.worker.extract import enqueue_extraction
 
 _log = get_logger("app.worker.ingest")
 MODEL_MISSING = (
@@ -107,7 +108,6 @@ async def ingest_document(ctx: dict[str, Any], document_id: str) -> str:
             data = get_storage().get(document.storage_key)
             await ingest(session, document, data, embedder, chunker_from_settings(embedder))
             log.info("ingest_ready", chunks=document.chunk_count, doc_type=document.doc_type)
-            return "ready"
         except IngestionError as exc:
             log.info("ingest_failed", reason=str(exc))
             await mark_failed(session, doc_id, str(exc))
@@ -121,3 +121,13 @@ async def ingest_document(ctx: dict[str, Any], document_id: str) -> str:
                 "Try Reprocess. If it fails again, check the worker logs.",
             )
             return "failed"
+
+        # The document is ready (committed). Queuing extraction is a separate step: if
+        # it fails, the document stays ready and `make extract` picks it up.
+        try:
+            await enqueue_extraction(
+                ctx.get("redis"), document.id, document.doc_type, document.processed_at
+            )
+        except Exception:
+            log.exception("extract_enqueue_failed")
+        return "ready"

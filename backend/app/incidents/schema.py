@@ -117,6 +117,14 @@ class Extraction(_Strict):
     corrective_actions: list[ActionItem]
 
 
+def values_of(extraction: Extraction) -> dict[str, Any]:
+    """The extracted values without their quotes, as the merge step consumes them."""
+    values: dict[str, Any] = {name: getattr(extraction, name).value for name in SCALAR_FIELDS}
+    for name in LIST_FIELDS:
+        values[name] = [item.value for item in getattr(extraction, name) if item.value]
+    return values
+
+
 class InvalidExtractionError(ValueError):
     """The model's output failed validation. The message is fed back on the repair retry."""
 

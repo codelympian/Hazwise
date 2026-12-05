@@ -20,6 +20,7 @@ from typing import Any, Literal
 
 from app.db.models.incident import IncidentType
 from app.incidents.normalize import incident_type_from_text
+from app.incidents.schema import LIST_FIELDS, SCALAR_FIELDS, Extraction
 
 Confidence = Literal["high", "medium", "low"]
 
@@ -96,6 +97,29 @@ def confidence_for(value: Any, quote: str | None, located: Located | None) -> Co
     if quote is None or located is None:
         return "low"
     return "high" if value_in_quote(value, quote) else "medium"
+
+
+_RANK: dict[str, int] = {"low": 0, "medium": 1, "high": 2}
+
+
+def extraction_evidence(extraction: Extraction, chunks: list[SourceChunk]) -> dict[str, Any]:
+    """`field_evidence` for every value an LLM extraction found. A list field's
+    confidence is its weakest item's."""
+    out: dict[str, Any] = {}
+    for name in SCALAR_FIELDS:
+        found = getattr(extraction, name)
+        if found.value is not None:
+            out[name] = evidence_for(found.value, found.quote, chunks)
+    for name in LIST_FIELDS:
+        items = [
+            {"value": item.value, **evidence_for(item.value, item.quote, chunks)}
+            for item in getattr(extraction, name)
+            if item.value
+        ]
+        if items:
+            weakest = min((i["confidence"] for i in items), key=_RANK.__getitem__)
+            out[name] = {"items": items, "confidence": weakest}
+    return out
 
 
 def evidence_for(value: Any, quote: str | None, chunks: list[SourceChunk]) -> dict[str, Any]:

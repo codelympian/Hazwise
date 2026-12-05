@@ -1,0 +1,606 @@
+"""Incident extraction against the database: one document in, incidents out.
+
+Idempotency (backend-design:idempotency-and-side-effects). "What if this runs twice?"
+
+- A document already extracted (same prompt version, since it was last processed)
+  is skipped before any model call, so a duplicate job costs nothing. `force=True`
+  re-extracts on purpose; the earlier extraction stays as history.
+- The model call happens between two short transactions, never inside one.
+- Incidents are found or created with INSERT ... ON CONFLICT on (org, incident ref);
+  source links with ON CONFLICT DO NOTHING; corrective actions are upserted by their
+  log reference or matched on description. Repeating any write changes nothing.
+- The incident is rebuilt from the latest successful extraction of each source
+  (`merge.build_incident`), so the result doesn't depend on job order, and a failed
+  re-extraction never wipes values an earlier one found.
+
+Known gap: two jobs for the same document passing the "already extracted?" check at
+the same instant both pay for a model call. The rebuild still gives one identical
+incident; the cost is one duplicate fast-model call. Arq's job IDs make it rare.
+"""
+
+import asyncio
+import json
+import uuid
+from dataclasses import dataclass
+from typing import Any, Literal
+
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import distinct_on
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models.document import DocType, Document, DocumentChunk, DocumentStatus, FileType
+from app.db.models.incident import (
+    ActionSource,
+    CorrectiveAction,
+    ExtractionStatus,
+    Incident,
+    IncidentExtraction,
+    IncidentSource,
+    ReviewStatus,
+    Site,
+)
+from app.db.models.organization import Organization
+from app.db.session import get_sessionmaker
+from app.embeddings.base import EmbeddingProvider
+from app.incidents.csv_import import (
+    ActionLogRow,
+    CsvFormatError,
+    parse_corrective_action_log,
+    parse_incident_log,
+)
+from app.incidents.evidence import SourceChunk, extraction_evidence
+from app.incidents.extract import PROMPT_VERSION, ExtractionOutcome, run_extraction
+from app.incidents.merge import (
+    MERGE_FIELDS,
+    SourceExtraction,
+    build_incident,
+    embedding_text,
+    flags_after_review,
+    text_key,
+)
+from app.incidents.normalize import SiteNormaliser, SiteRef
+from app.incidents.schema import Extraction, values_of
+from app.incidents.source import document_text
+from app.llm.base import LLMProvider
+from app.logging_config import get_logger
+from app.storage.local import get_storage
+
+_log = get_logger("app.incidents")
+
+REPORT_TYPES = frozenset({DocType.INCIDENT_REPORT.value, DocType.NEAR_MISS.value})
+EXTRACTABLE_TYPES = REPORT_TYPES | {
+    DocType.INCIDENT_LOG.value,
+    DocType.CORRECTIVE_ACTION_LOG.value,
+}
+CSV_PROVIDER = "csv"
+CSV_PROMPT_VERSION = "csv-v1"  # the importer's version, recorded like a prompt version
+
+
+@dataclass(frozen=True)
+class ExtractResult:
+    status: Literal["succeeded", "failed", "skipped", "imported"]
+    incidents: int = 0
+    failed_rows: int = 0
+    unmatched_rows: int = 0
+    reason: str | None = None
+
+
+# ---------------------------------------------------------------- entry points
+
+
+async def extract_document(
+    document_id: uuid.UUID,
+    *,
+    provider: LLMProvider,
+    embedder: EmbeddingProvider | None,
+    force: bool = False,
+) -> ExtractResult:
+    """Extract incidents from one document. Provider errors (`LLMError`) propagate."""
+    sessions = get_sessionmaker()
+    async with sessions() as session:
+        doc = await session.get(Document, document_id)
+        if doc is None or doc.status != DocumentStatus.READY.value:
+            return ExtractResult("skipped", reason="document isn't ready")
+        if doc.doc_type not in EXTRACTABLE_TYPES:
+            return ExtractResult("skipped", reason=f"{doc.doc_type} isn't an incident source")
+        if doc.doc_type == DocType.CORRECTIVE_ACTION_LOG.value:
+            return await _import_action_log(session, doc)
+        version = (
+            CSV_PROMPT_VERSION if doc.doc_type == DocType.INCIDENT_LOG.value else PROMPT_VERSION
+        )
+        if not force and await _already_extracted(session, doc, version):
+            return ExtractResult("skipped", reason="already extracted")
+        if doc.doc_type == DocType.INCIDENT_LOG.value:
+            return await _import_incident_log(session, doc, embedder)
+
+        data = get_storage().get(doc.storage_key)
+        text = await asyncio.to_thread(document_text, data, FileType(doc.file_type))
+        chunks = await _chunks(session, doc.id)
+        title = doc.title or doc.filename
+        await session.rollback()  # end the read transaction before the model call
+
+    outcome = await run_extraction(provider, text, title=title)  # outside any transaction
+
+    async with sessions() as session:
+        doc = await session.get(Document, document_id)
+        if doc is None:  # deleted while the model was working
+            return ExtractResult("skipped", reason="document was deleted")
+        return await _store_report_extraction(session, doc, outcome, chunks, embedder)
+
+
+_QUEUE_ORDER = {
+    DocType.INCIDENT_LOG.value: 0,  # cheap, and creates most incidents
+    DocType.INCIDENT_REPORT.value: 1,
+    DocType.NEAR_MISS.value: 1,
+    DocType.CORRECTIVE_ACTION_LOG.value: 2,  # attaches to incidents that exist
+}
+
+
+async def pending_documents(
+    session: AsyncSession, *, org_slug: str | None, force: bool
+) -> list[Document]:
+    """Ready incident sources still to extract (all of them with `force`), logs first.
+    Action logs are always included: importing one again is a cheap upsert."""
+    query = select(Document).where(
+        Document.status == DocumentStatus.READY.value,
+        Document.doc_type.in_(EXTRACTABLE_TYPES),
+    )
+    if org_slug is not None:
+        query = query.join(Organization, Organization.id == Document.org_id).where(
+            Organization.slug == org_slug
+        )
+    docs = list((await session.execute(query)).scalars())
+    selected = []
+    for doc in docs:
+        if doc.doc_type == DocType.CORRECTIVE_ACTION_LOG.value or force:
+            selected.append(doc)
+            continue
+        version = (
+            CSV_PROMPT_VERSION if doc.doc_type == DocType.INCIDENT_LOG.value else PROMPT_VERSION
+        )
+        if not await _already_extracted(session, doc, version):
+            selected.append(doc)
+    return sorted(selected, key=lambda d: (_QUEUE_ORDER[d.doc_type], d.filename, str(d.id)))
+
+
+async def record_provider_failure(document_id: uuid.UUID, provider: str, error: str) -> None:
+    """The provider stayed unavailable for every retry: record it on the document."""
+    async with get_sessionmaker()() as session:
+        doc = await session.get(Document, document_id)
+        if doc is None or doc.doc_type not in REPORT_TYPES:
+            return
+        session.add(
+            IncidentExtraction(
+                org_id=doc.org_id,
+                document_id=doc.id,
+                status=ExtractionStatus.FAILED.value,
+                provider=provider,
+                prompt_version=PROMPT_VERSION,
+                attempts=0,
+                error=error[:1000],
+            )
+        )
+        await session.commit()
+
+
+# ---------------------------------------------------------------- reports (LLM)
+
+
+async def _store_report_extraction(
+    session: AsyncSession,
+    doc: Document,
+    outcome: ExtractionOutcome,
+    chunks: list[SourceChunk],
+    embedder: EmbeddingProvider | None,
+) -> ExtractResult:
+    extraction = outcome.extraction
+    row = IncidentExtraction(
+        org_id=doc.org_id,
+        document_id=doc.id,
+        status=outcome.status,
+        provider=outcome.provider,
+        model=outcome.model,
+        prompt_version=outcome.prompt_version,
+        attempts=outcome.attempts,
+        raw_output=outcome.raw_output,
+        validated_output=extraction.model_dump(mode="json") if extraction else None,
+        field_evidence=extraction_evidence(extraction, chunks) if extraction else {},
+        error=outcome.error,
+        input_tokens=outcome.input_tokens,
+        output_tokens=outcome.output_tokens,
+        cost_usd=outcome.cost_usd,
+        latency_ms=outcome.latency_ms,
+    )
+    session.add(row)
+    if extraction is None:
+        await session.commit()
+        _log.info("extraction_failed", document_id=str(doc.id), error=outcome.error)
+        return ExtractResult("failed", reason=outcome.error)
+
+    incident = await _find_or_create_incident(session, doc, extraction.incident_ref.value, None)
+    await _link_source(session, incident, doc, None)
+    row.incident_id = incident.id
+    await session.flush()
+    await _rebuild(session, incident, embedder)
+    await _add_report_actions(session, incident, doc, extraction)
+    if incident.incident_ref:
+        logged = await _logged_action_rows(session, doc.org_id)
+        for log_doc, action in logged:
+            if action.incident_ref == incident.incident_ref:
+                await _upsert_logged_action(session, incident, log_doc, action)
+    await session.commit()
+    return ExtractResult("succeeded", incidents=1)
+
+
+async def _add_report_actions(
+    session: AsyncSession, incident: Incident, doc: Document, extraction: Extraction
+) -> None:
+    """Add the report's corrective actions that the incident doesn't have yet."""
+    existing = await _actions_of(session, incident.id)
+    known = {text_key(a.description) for a in existing}
+    for item in extraction.corrective_actions:
+        key = text_key(item.description)
+        if key in known:
+            continue
+        known.add(key)
+        session.add(
+            CorrectiveAction(
+                org_id=incident.org_id,
+                incident_id=incident.id,
+                description=item.description,
+                owner=item.owner,
+                due_date=item.due_date,
+                source=ActionSource.EXTRACTED.value,
+                document_id=doc.id,
+            )
+        )
+    await session.flush()
+
+
+# ---------------------------------------------------------------- CSV logs
+
+
+async def _import_incident_log(
+    session: AsyncSession, doc: Document, embedder: EmbeddingProvider | None
+) -> ExtractResult:
+    try:
+        rows = parse_incident_log(get_storage().get(doc.storage_key))
+    except CsvFormatError as exc:
+        session.add(_csv_extraction(doc, None, ExtractionStatus.FAILED.value, error=str(exc)))
+        await session.commit()
+        return ExtractResult("failed", reason=str(exc))
+
+    touched: dict[uuid.UUID, Incident] = {}
+    failed = 0
+    for row in rows:
+        if row.extraction is None:
+            failed += 1
+            session.add(
+                _csv_extraction(
+                    doc, row.row, ExtractionStatus.FAILED.value, raw=row.raw, error=row.error
+                )
+            )
+            continue
+        incident = await _find_or_create_incident(
+            session, doc, row.extraction.incident_ref.value, row.row
+        )
+        await _link_source(session, incident, doc, row.row)
+        extraction = _csv_extraction(
+            doc,
+            row.row,
+            ExtractionStatus.SUCCEEDED.value,
+            raw=row.raw,
+            validated=row.extraction.model_dump(mode="json"),
+            evidence=row.evidence,
+        )
+        extraction.incident_id = incident.id
+        session.add(extraction)
+        touched[incident.id] = incident
+    await session.flush()
+
+    logged = await _logged_action_rows(session, doc.org_id)
+    for incident in touched.values():
+        await _rebuild(session, incident, embedder)
+        for log_doc, action in logged:
+            if incident.incident_ref and action.incident_ref == incident.incident_ref:
+                await _upsert_logged_action(session, incident, log_doc, action)
+    await session.commit()
+    _log.info(
+        "incident_log_imported", document_id=str(doc.id), incidents=len(touched), failed_rows=failed
+    )
+    return ExtractResult("imported", incidents=len(touched), failed_rows=failed)
+
+
+def _csv_extraction(
+    doc: Document,
+    row: int | None,
+    status: str,
+    *,
+    raw: dict[str, str] | None = None,
+    validated: dict[str, Any] | None = None,
+    evidence: dict[str, Any] | None = None,
+    error: str | None = None,
+) -> IncidentExtraction:
+    return IncidentExtraction(
+        org_id=doc.org_id,
+        document_id=doc.id,
+        source_row=row,
+        status=status,
+        provider=CSV_PROVIDER,
+        prompt_version=CSV_PROMPT_VERSION,
+        attempts=0,
+        raw_output=raw,
+        validated_output=validated,
+        field_evidence=evidence or {},
+        error=error,
+    )
+
+
+async def _import_action_log(session: AsyncSession, doc: Document) -> ExtractResult:
+    """Upsert every logged action whose incident exists. Rows for incidents not yet
+    extracted are attached later, when their report or log row is extracted."""
+    try:
+        rows = parse_corrective_action_log(get_storage().get(doc.storage_key))
+    except CsvFormatError as exc:
+        _log.info("action_log_rejected", document_id=str(doc.id), error=str(exc))
+        return ExtractResult("failed", reason=str(exc))
+    refs = {r.incident_ref for r in rows if r.error is None and r.incident_ref}
+    incidents = {
+        i.incident_ref: i
+        for i in (
+            await session.execute(
+                select(Incident).where(
+                    Incident.org_id == doc.org_id, Incident.incident_ref.in_(refs)
+                )
+            )
+        ).scalars()
+    }
+    failed = unmatched = 0
+    for row in rows:
+        if row.error is not None:
+            failed += 1
+        elif (incident := incidents.get(row.incident_ref)) is None:
+            unmatched += 1
+        else:
+            await _upsert_logged_action(session, incident, doc, row)
+    await session.commit()
+    _log.info(
+        "action_log_imported",
+        document_id=str(doc.id),
+        rows=len(rows),
+        failed_rows=failed,
+        unmatched_rows=unmatched,
+    )
+    return ExtractResult(
+        "imported", incidents=len(incidents), failed_rows=failed, unmatched_rows=unmatched
+    )
+
+
+async def _logged_action_rows(
+    session: AsyncSession, org_id: uuid.UUID
+) -> list[tuple[Document, ActionLogRow]]:
+    """Valid rows of the org's processed corrective-action logs."""
+    docs = (
+        await session.execute(
+            select(Document).where(
+                Document.org_id == org_id,
+                Document.doc_type == DocType.CORRECTIVE_ACTION_LOG.value,
+                Document.status == DocumentStatus.READY.value,
+            )
+        )
+    ).scalars()
+    out: list[tuple[Document, ActionLogRow]] = []
+    for log_doc in docs:
+        try:
+            rows = parse_corrective_action_log(get_storage().get(log_doc.storage_key))
+        except CsvFormatError:
+            continue
+        out.extend((log_doc, row) for row in rows if row.error is None)
+    return out
+
+
+async def _upsert_logged_action(
+    session: AsyncSession, incident: Incident, log_doc: Document, row: ActionLogRow
+) -> None:
+    """The action log is the record of action status: it updates in place, and an
+    action already extracted from the report gains the log's reference and status."""
+    if not (row.action_ref and row.description):  # invalid rows are filtered out before
+        raise ValueError(f"Row {row.row} has no action reference or description")
+    action = (
+        await session.execute(
+            select(CorrectiveAction).where(
+                CorrectiveAction.org_id == incident.org_id,
+                CorrectiveAction.action_ref == row.action_ref,
+            )
+        )
+    ).scalar_one_or_none()
+    if action is not None:
+        action.incident_id = incident.id
+        action.description = row.description
+        action.owner = row.owner or action.owner
+        action.due_date = row.due_date or action.due_date
+        action.status = row.status
+        return
+    key = text_key(row.description)
+    action = next(
+        (
+            a
+            for a in await _actions_of(session, incident.id)
+            if a.action_ref is None and text_key(a.description) == key
+        ),
+        None,
+    )
+    if action is not None:
+        action.action_ref = row.action_ref
+        action.status = row.status
+        action.owner = action.owner or row.owner
+        action.due_date = action.due_date or row.due_date
+    else:
+        session.add(
+            CorrectiveAction(
+                org_id=incident.org_id,
+                incident_id=incident.id,
+                action_ref=row.action_ref,
+                description=row.description,
+                owner=row.owner,
+                due_date=row.due_date,
+                status=row.status,
+                source=ActionSource.CSV.value,
+                document_id=log_doc.id,
+            )
+        )
+    await session.flush()
+
+
+# ---------------------------------------------------------------- shared steps
+
+
+async def _already_extracted(session: AsyncSession, doc: Document, version: str) -> bool:
+    query = (
+        select(func.count())
+        .select_from(IncidentExtraction)
+        .where(
+            IncidentExtraction.document_id == doc.id,
+            IncidentExtraction.status == ExtractionStatus.SUCCEEDED.value,
+            IncidentExtraction.prompt_version == version,
+        )
+    )
+    if doc.processed_at is not None:  # reprocessing the document makes it due again
+        query = query.where(IncidentExtraction.created_at >= doc.processed_at)
+    return (await session.execute(query)).scalar_one() > 0
+
+
+async def _chunks(session: AsyncSession, document_id: uuid.UUID) -> list[SourceChunk]:
+    rows = await session.execute(
+        select(DocumentChunk.id, DocumentChunk.body, DocumentChunk.page_start)
+        .where(DocumentChunk.document_id == document_id)
+        .order_by(DocumentChunk.chunk_index)
+    )
+    return [SourceChunk(id=r.id, body=r.body, page=r.page_start) for r in rows]
+
+
+async def _actions_of(session: AsyncSession, incident_id: uuid.UUID) -> list[CorrectiveAction]:
+    rows = await session.execute(
+        select(CorrectiveAction).where(CorrectiveAction.incident_id == incident_id)
+    )
+    return list(rows.scalars())
+
+
+async def _find_or_create_incident(
+    session: AsyncSession, doc: Document, ref: str | None, csv_row: int | None
+) -> Incident:
+    """One incident per (org, incident ref). Without a ref, the incident this source
+    produced before (same document, same CSV row), else a new one."""
+    incident_id: uuid.UUID | None = None
+    if ref:
+        incident_id = (
+            await session.execute(
+                pg_insert(Incident)
+                .values(
+                    id=uuid.uuid4(),
+                    org_id=doc.org_id,
+                    incident_ref=ref,
+                    title="Incident",
+                    is_synthetic=doc.is_synthetic,
+                )
+                .on_conflict_do_nothing(
+                    index_elements=["org_id", "incident_ref"],
+                    index_where=Incident.incident_ref.is_not(None),
+                )
+                .returning(Incident.id)
+            )
+        ).scalar_one_or_none()
+        if incident_id is None:  # it already existed
+            incident_id = (
+                await session.execute(
+                    select(Incident.id).where(
+                        Incident.org_id == doc.org_id, Incident.incident_ref == ref
+                    )
+                )
+            ).scalar_one()
+    else:
+        query = select(IncidentSource.incident_id).where(IncidentSource.document_id == doc.id)
+        query = query.where(
+            IncidentSource.csv_row == csv_row
+            if csv_row is not None
+            else IncidentSource.csv_row.is_(None)
+        )
+        incident_id = (await session.execute(query.limit(1))).scalar_one_or_none()
+        if incident_id is None:
+            created = Incident(org_id=doc.org_id, title="Incident", is_synthetic=doc.is_synthetic)
+            session.add(created)
+            await session.flush()
+            return created
+    incident = await session.get(Incident, incident_id)
+    if incident is None:  # found or created above, in this transaction
+        raise LookupError(f"Incident {incident_id} vanished mid-transaction")
+    return incident
+
+
+async def _link_source(
+    session: AsyncSession, incident: Incident, doc: Document, csv_row: int | None
+) -> None:
+    await session.execute(
+        pg_insert(IncidentSource)
+        .values(incident_id=incident.id, document_id=doc.id, org_id=doc.org_id, csv_row=csv_row)
+        .on_conflict_do_nothing()
+    )
+
+
+async def _site_normaliser(session: AsyncSession, org_id: uuid.UUID) -> SiteNormaliser:
+    sites = (await session.execute(select(Site).where(Site.org_id == org_id))).scalars()
+    return SiteNormaliser([SiteRef(s.id, s.name, tuple(s.aliases)) for s in sites])
+
+
+async def _rebuild(
+    session: AsyncSession, incident: Incident, embedder: EmbeddingProvider | None
+) -> None:
+    """Recompute the incident from the latest successful extraction of each source."""
+    source_key = func.coalesce(IncidentExtraction.source_row, 0)
+    latest = (
+        await session.execute(
+            select(IncidentExtraction)
+            .where(
+                IncidentExtraction.incident_id == incident.id,
+                IncidentExtraction.status == ExtractionStatus.SUCCEEDED.value,
+            )
+            .ext(distinct_on(IncidentExtraction.document_id, source_key))
+            .order_by(
+                IncidentExtraction.document_id,
+                source_key,
+                IncidentExtraction.created_at.desc(),
+                IncidentExtraction.id.desc(),
+            )
+        )
+    ).scalars()
+    sources = [
+        SourceExtraction(
+            extraction_id=e.id,
+            document_id=e.document_id,
+            kind="csv" if e.provider == CSV_PROVIDER else "report",
+            values=values_of(Extraction.model_validate_json(json.dumps(e.validated_output))),
+            evidence=e.field_evidence,
+        )
+        for e in latest
+    ]
+    if not sources:
+        return
+    merged = build_incident(sources, await _site_normaliser(session, incident.org_id))
+
+    if incident.review_status != ReviewStatus.UNREVIEWED.value:
+        current = {name: getattr(incident, name) for name in MERGE_FIELDS}
+        new = flags_after_review(current, incident.field_evidence, merged, incident.review_flags)
+        if new:
+            incident.review_flags = [*incident.review_flags, *new]
+        return
+
+    for name in (*MERGE_FIELDS, "site_id", "title"):
+        setattr(incident, name, merged.values[name])
+    incident.field_evidence = merged.evidence
+    incident.review_flags = merged.flags
+    if embedder is not None:
+        text = embedding_text(merged.values)
+        (vector,) = await asyncio.to_thread(embedder.embed_passages, [text])
+        incident.summary_embedding = vector
+    await session.flush()

@@ -4,7 +4,13 @@ import uuid
 from datetime import date
 from typing import Any
 
-from app.incidents.merge import SourceExtraction, build_incident, flags_after_review, make_title
+from app.incidents.merge import (
+    SourceExtraction,
+    build_incident,
+    embedding_text,
+    flags_after_review,
+    make_title,
+)
 from app.incidents.normalize import SiteNormaliser, SiteRef
 
 KBR = uuid.uuid4()
@@ -91,6 +97,15 @@ def test_disagreement_keeps_the_report_value_and_flags_both() -> None:
     ]
 
 
+def test_different_wording_of_narrative_fields_is_not_a_conflict() -> None:
+    report = _report(summary="On 2024-11-29 a fire damaged a pump.", root_cause="Not inspected.")
+    csv = _csv(summary="Operators noticed flames.", root_cause="Inspection gap.")
+    merged = build_incident([csv, report], SITES)
+    assert merged.values["summary"] == "On 2024-11-29 a fire damaged a pump."  # the report's
+    assert merged.evidence["summary"]["source"] == "report"
+    assert merged.flags == []
+
+
 def test_result_does_not_depend_on_source_order() -> None:
     report = _report(actual_severity=2, incident_date=None)
     csv = _csv(actual_severity=4, incident_date=date(2024, 1, 2))
@@ -127,13 +142,34 @@ def test_title_falls_back_when_type_or_activity_is_missing() -> None:
 
 
 def test_reviewed_incident_gets_flags_not_changes() -> None:
-    current = {"actual_severity": 2, "root_cause": "Corrected by reviewer", "incident_date": None}
+    current = build_incident([_report(actual_severity=2)], SITES).values
     merged = build_incident([_report(actual_severity=3, incident_date=date(2024, 5, 1))], SITES)
-    flags = flags_after_review(current, merged, existing=[])
+    flags = flags_after_review(current, {}, merged, existing=[])
 
-    # The new source has no root cause, so the reviewer's correction isn't questioned.
-    assert {f["field"] for f in flags} >= {"actual_severity", "incident_date"}
-    assert "root_cause" not in {f["field"] for f in flags}
+    assert {f["field"] for f in flags} == {"actual_severity", "incident_date"}
     assert all(f["type"] == "new_source_after_review" for f in flags)
     # Running it again adds nothing new.
-    assert flags_after_review(current, merged, existing=flags) == []
+    assert flags_after_review(current, {}, merged, existing=flags) == []
+
+
+def test_a_reviewer_correction_is_only_questioned_by_a_changed_source() -> None:
+    # The reviewer changed severity 2 → 3; the evidence keeps the original.
+    same_source = build_incident([_report(actual_severity=2)], SITES)
+    current = {**same_source.values, "actual_severity": 3}
+    evidence = {"actual_severity": {"source": "reviewer", "original": 2}}
+    assert flags_after_review(current, evidence, same_source, existing=[]) == []
+
+    changed_source = build_incident([_report(actual_severity=4)], SITES)
+    (flag,) = flags_after_review(current, evidence, changed_source, existing=[])
+    assert (flag["field"], flag["value"]) == ("actual_severity", 4)
+
+
+def test_embedding_text_uses_the_descriptive_fields() -> None:
+    merged = build_incident(
+        [_report(summary="Oil-soaked lagging auto-ignited.", root_cause="Not inspected.")], SITES
+    )
+    text = embedding_text(merged.values)
+    assert text.startswith("Property damage during Process operations.")
+    assert "Oil-soaked lagging auto-ignited." in text
+    assert "Root cause: Not inspected." in text
+    assert "None" not in text

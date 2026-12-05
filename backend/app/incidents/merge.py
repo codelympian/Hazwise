@@ -7,7 +7,11 @@ which job finished first, and re-extracting a document changes nothing unless th
 extraction changed. That's what makes the extraction job idempotent.
 
 - A later source only fills a blank.
-- A real disagreement keeps the earlier value and is flagged with both values.
+- A disagreement on a fact (date, site, type, severity, department, activity,
+  equipment, hazard) keeps the earlier value and is flagged with both values.
+  Narrative fields (summary, consequences, root cause, lessons, lists) are worded
+  differently by each source, so the earlier one is kept without a flag; the
+  evidence still says which source each value came from.
 - The site is mapped to a canonical site (ADR-042); an unmatched site is flagged.
 - A reviewed incident is never overwritten: `flags_after_review` lists what a new
   source says differently, for the reviewer to decide.
@@ -25,6 +29,13 @@ from app.incidents.schema import LIST_FIELDS, SCALAR_FIELDS
 SourceKind = Literal["report", "csv"]
 _KIND_RANK = {"report": 0, "csv": 1}
 MERGE_FIELDS = (*SCALAR_FIELDS, *LIST_FIELDS)
+# Fields where two sources disagreeing is a real conflict for a reviewer.
+FACT_FIELDS = frozenset(
+    {
+        *("incident_ref", "incident_date", "site", "department", "activity", "equipment"),
+        *("incident_type", "hazard_category", "actual_severity", "potential_severity"),
+    }
+)
 MAX_TITLE = 300
 
 TYPE_LABELS = {
@@ -61,13 +72,14 @@ def _empty(value: Any) -> bool:
     return value is None or value == "" or value == []
 
 
-def _text_key(value: str) -> str:
+def text_key(value: str) -> str:
+    """Text compared ignoring case and spacing."""
     return _SPACE.sub(" ", value).strip().casefold()
 
 
 def _comparable(value: Any) -> Any:
     if isinstance(value, str):
-        return _text_key(value)
+        return text_key(value)
     if isinstance(value, list):
         return tuple(sorted(_comparable(v) for v in value))
     return value
@@ -126,7 +138,7 @@ def build_incident(sources: list[SourceExtraction], sites: SiteNormaliser) -> Me
             key = _comparable(value)
             if chosen is None:
                 chosen = (source, value, key)
-            elif key != chosen[2]:
+            elif key != chosen[2] and name in FACT_FIELDS:
                 flags.append(
                     {
                         "type": "source_conflict",
@@ -155,18 +167,51 @@ def build_incident(sources: list[SourceExtraction], sites: SiteNormaliser) -> Me
     return MergedIncident(values=values, evidence=evidence, flags=flags)
 
 
+def embedding_text(values: dict[str, Any]) -> str:
+    """What gets embedded for semantic similarity (ADR-043): what happened and why."""
+    parts = [f"{values.get('title') or make_title(values)}."]
+    if summary := values.get("summary"):
+        parts.append(summary)
+    for label, name in (
+        ("Activity", "activity"),
+        ("Equipment", "equipment"),
+        ("Hazard", "hazard_category"),
+        ("Root cause", "root_cause"),
+    ):
+        if value := values.get(name):
+            parts.append(f"{label}: {value}")
+    if factors := values.get("contributing_factors"):
+        parts.append(f"Contributing factors: {'; '.join(factors)}.")
+    return " ".join(parts)
+
+
 def _short(provenance: dict[str, Any]) -> dict[str, Any]:
     return {"source": provenance["source"], "extraction_id": provenance["extraction_id"]}
 
 
 def flags_after_review(
-    current: dict[str, Any], merged: MergedIncident, existing: list[dict[str, Any]]
+    current: dict[str, Any],
+    current_evidence: dict[str, Any],
+    merged: MergedIncident,
+    existing: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """New flags for a reviewed incident whose sources now say something different."""
+    """New flags for a reviewed incident whose sources now say something different.
+
+    A field a reviewer corrected is compared with the value the reviewer replaced
+    (kept as `original` in its evidence), so re-running an unchanged source doesn't
+    question the correction again; only a source that now says something new does.
+    """
     new: list[dict[str, Any]] = []
     for name in MERGE_FIELDS:
         value = merged.values.get(name)
-        if _empty(value) or _comparable(current.get(name)) == _comparable(value):
+        evidence = current_evidence.get(name) or {}
+        if evidence.get("source") == "reviewer":
+            baseline = evidence.get("original")
+            if isinstance(baseline, str) and name == "incident_date":
+                baseline = date.fromisoformat(baseline)
+        else:
+            baseline = current.get(name)
+        if _empty(value) or _comparable(baseline) == _comparable(value):
             continue
         flag = {
             "type": "new_source_after_review",

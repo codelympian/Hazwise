@@ -248,8 +248,12 @@ class IncidentExtraction(UUIDPrimaryKeyMixin, OrgOwnedMixin, TimestampMixin, Bas
     model: Mapped[str | None] = mapped_column(String(100))
     prompt_version: Mapped[str | None] = mapped_column(String(40))
     attempts: Mapped[int] = mapped_column(SmallInteger, nullable=False)  # 0 for CSV imports
-    raw_output: Mapped[Any | None] = mapped_column(JSONB)  # exactly what came back
-    validated_output: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # NEVER edited
+    # none_as_null: Python None is SQL NULL here, not the JSON value null, so the
+    # outcome_consistent CHECK sees a failed extraction's missing output as NULL.
+    raw_output: Mapped[Any | None] = mapped_column(JSONB(none_as_null=True))  # as returned
+    validated_output: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB(none_as_null=True)
+    )  # NEVER edited
     field_evidence: Mapped[dict[str, Any]] = _jsonb("{}")
     error: Mapped[str | None] = mapped_column(Text)
     input_tokens: Mapped[int | None] = mapped_column(Integer)

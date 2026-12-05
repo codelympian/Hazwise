@@ -60,16 +60,18 @@ _Last updated: 2026-12-05_
 - **Tests:** backend 145 (76 unit without DB + 69 integration), frontend 17. CI green on PR #1.
 
 ## Phase 5 plan (tick as done)
-- [ ] 1. LLM layer: structured JSON output (a JSON schema on the request) for Anthropic, OpenAI and mock.
+- [x] 1. LLM layer: structured JSON output (a JSON schema on the request) for Anthropic, OpenAI and mock.
 - [x] 2. Migration 0005: `sites`, `incidents`, `incident_sources`, `incident_extractions`, `corrective_actions` (ERD §2 + ADR-042). Sites seeded per org.
-- [ ] 3. Extraction core `backend/app/incidents/`:
+- [x] 3. Extraction core `backend/app/incidents/`:
   - Pydantic incident schema;
   - prompt (fast tier) with schema validation and one repair retry;
   - evidence spans located in chunks/pages, and computed confidence (high, medium or low);
   - site normaliser;
   - CSV importers for the incident log and the corrective-action log (deterministic, no LLM);
   - merge by incident ref: later sources only fill blanks, disagreements are flagged, and reviewed incidents are never overwritten.
-- [ ] 4. Worker job `extract_incidents`, queued after ingestion for incident documents and logs; `make extract` to backfill. Idempotent.
+- [x] 4. Worker job `extract_incidents`, queued after ingestion for incident documents and logs; `make extract` to backfill. Idempotent (ADR-044).
+  - Mock run over the dev corpus: 93 incidents (= ground truth), every site matched, no false conflict flags, 175 org A actions with no duplicates. The dev DB holds these **mock** extractions until the real Haiku run (`make extract ARGS=--force`).
+  - Corrective-action log import results (unmatched or invalid rows) are only in the worker log so far.
 - [ ] 5. Similar incidents: per-incident summary embedding, structured overlap, explanations computed from the data.
 - [ ] 6. API: incident list (search, filters, sort), detail (sources, fields with evidence and confidence, extraction history), correct and verify (audit log, original kept), similar incidents.
 - [ ] 7. UI: Incident Library table and filters; detail with evidence and confidence, edit and verify, similar incidents. WCAG AA check.
