@@ -59,6 +59,17 @@ _Last updated: 2026-12-05_
 - **Models** (hybrid, 150-chunk sample): bge-small MRR 0.868, bge-base 0.830, bge-m3 0.838.
 - **Tests:** backend 145 (76 unit without DB + 69 integration), frontend 17. CI green on PR #1.
 
+## Phase 6 plan (tick as done)
+Decisions: ADR-048 control checklist for missing safeguards, ADR-049 detector semantics (blank zone or time = assumed match), ADR-050 admins edit rules and matrix, taxonomy via YAML, ADR-051 incident codes by synonym matching.
+- [ ] 1. Seeds in `backend/app/risk/seed/` (YAML): ~15 activities with synonyms, ~25 hazards, activity → hazard mapping with rationale, safeguard checks, ~20 rules (every rule the spec requires), the 5×5 matrix. Pydantic models check the seeds: every code a rule names exists, scores in range, bands cover 1–25 with no gaps or overlaps.
+- [ ] 2. Migration 0006: `activities`, `hazards`, `activity_hazards`, `safety_controls`, `risk_rules`, `risk_matrix_config`; GIN indexes on incident `activity_codes` / `hazard_codes`. ERD updated. `make seed` copies the seeds into each org, inserting only what's missing.
+- [ ] 3. Matrix scoring and the deterministic detector (`backend/app/risk/`): single-activity hazards from the taxonomy, interaction rules with zone, time and safeguard conditions, `why_flagged` with each condition met or assumed. Unit tests for every rule, plus traps (other zone, other time, back-to-back windows, safeguard in place, rule switched off).
+- [ ] 4. Risk eval: `eval/risk_cases.jsonl` (20 job scenarios with expected rule IDs, including traps), `make eval-risk`: precision and recall per rule, trap false positives. Deterministic, so it runs in CI; results in `eval/RESULTS.md`.
+- [ ] 5. Incident codes: synonym matcher, codes filled on rebuild plus a backfill command; scored against expected codes per incident and a held-out phrase set. Code overlap added to similar incidents (ADR-043 follow-up). Decide the deferred trigram index with EXPLAIN.
+- [ ] 6. API `/risk`: taxonomy (read), rules (list, detail, create, edit, switch off: admin, versioned, audit log, 409 on a stale view), matrix (read, admin edit). Conditions validated against the taxonomy.
+- [ ] 7. UI: Risk knowledge pages: taxonomy browser, rules list and detail, admin rule editor (conditions picked from the taxonomy), matrix view and editor. WCAG AA check.
+- [ ] 8. Verification, code review, PR, CI.
+
 ## Phase 5 plan (tick as done)
 - [x] 1. LLM layer: structured JSON output (a JSON schema on the request) for Anthropic, OpenAI and mock.
 - [x] 2. Migration 0005: `sites`, `incidents`, `incident_sources`, `incident_extractions`, `corrective_actions` (ERD §2 + ADR-042). Sites seeded per org.

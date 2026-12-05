@@ -436,3 +436,35 @@ No rule lists the generator's exact variants. An ambiguous or unknown site is ke
 **Decision:** In the schema sent to the model, text values, quotes, dates, the incident type and action fields are plain strings, and an empty string means "not stated" (the type enum gains `""`). Only the two severities stay nullable integers (2 unions). Validation (`Extraction`) turns `""` into `None`, so stored data and the rest of the pipeline are unchanged. Dates are validated by hand as `YYYY-MM-DD`, since a before-validator would make strict mode reject date strings. The prompt says the same and its version is now `extract-v2`. A unit test keeps the schema at 16 unions or fewer.
 **Alternatives:** keep nulls and split the request into several smaller schemas (more calls, more cost, partial failures); drop structured output and rely on validation plus the repair retry (more invalid replies); a sentinel like `"unknown"` (could be a real value).
 **Consequences:** Real extractions work: 63 of 63 reports validated on the first attempt in the first eval run. Reports extracted with `extract-v1` (only mock ones exist) count as not yet extracted at v2, so `make extract` re-extracts them.
+
+## ADR-048 — Missing safeguards are rule conditions, from a control checklist
+**Status:** Accepted · Phase 6 (chosen by the project owner)
+**Context:** Several required rules (spec §7.2) are about a missing safeguard, not a second activity: electrical work with inadequate isolation, chemical handling with inadequate ventilation, excavation near buried utilities, confined-space entry into a hazardous atmosphere.
+**Decision:** Each org gets a short list of safeguard checks (`safety_controls`, seeded from YAML: isolation verified, gas test done, ventilation in place, utility survey done, exclusion zone set, and so on). A rule condition `controls_missing_any: [codes]` fires when any listed check isn't confirmed. A job states the checks in place as codes (the Phase 7 form shows them as a checklist). A check that isn't ticked counts as missing.
+**Alternatives:** activity combinations only (the four rules would become plain single-activity hazards that never notice a safeguard); keyword search of the free-text controls ("not yet isolated" would read as isolated).
+**Consequences:** All required rules are deterministic data, and each can be tested and evaluated. Treating unticked as missing is cautious: a user who skips the checklist gets more findings, not fewer. `safety_controls` wasn't in the approved ERD; the ERD now shows it.
+
+## ADR-049 — Detector semantics: what "same zone" and "overlapping time" mean
+**Status:** Accepted · Phase 6 (blank-field behaviour chosen by the project owner)
+**Context:** Interaction rules depend on zone and time conditions (spec §7.2), and a job's activities may lack either.
+**Decision:**
+- **A blank zone or time window is assumed to match** (same zone, overlapping). The rule fires, and `why_flagged` marks that condition as *assumed: not given*. A safety tool shouldn't go quiet because a field was left blank. False-positive traps state different zones or times explicitly.
+- **Zones** match after normalising case and spacing ("Unit 3 " = "unit 3"). No notion of adjacent zones yet.
+- **Time windows** are half-open: a job ending at 10:00 doesn't overlap one starting at 10:00.
+- **Pairing:** `activities_all` and `activities_any` must be met by *different* job activities, so a single line can't satisfy both. `any_other_activity: true` means any other activity at all (for "personnel below a lift" or "in a pressure-test exclusion zone"). Zone and time conditions apply between the paired activities.
+- **One finding per rule**, listing every pair that met the conditions, so a rule never appears twice in a briefing.
+**Consequences:** The detector is a pure function of (activities, zones, windows, controls, rules), unit-tested per rule. Blank fields can produce extra findings, and each is labelled as assumed so a reviewer can see why.
+
+## ADR-050 — Admins edit rules and the matrix in the UI; the taxonomy changes through YAML
+**Status:** Accepted · Phase 6 (chosen by the project owner)
+**Context:** Spec Phase 6 asks for a read/edit UI with admin edit, and §7.2 says changing a rule must not need a code change.
+**Decision:** Admins can edit every rule field, including its conditions (codes picked from the taxonomy and validated against it). They can add rules and switch them off, and edit the matrix's definitions and bands. There is no hard delete, because Phase 7 findings will point at rules. Each edit bumps the version, writes the audit log, and is refused with 409 if the admin's view is stale. Every role can read. The taxonomy (activities, hazards, controls, mapping) is read-only in the UI and changed in the YAML seed. `make seed` inserts what's missing by code and never overwrites an org's edits.
+**Alternatives:** edit everything in the UI (renaming or removing a code can break rules and incident codes, so it needs guard logic); only toggles and scores (conditions fixed at seed time).
+**Consequences:** Rule changes need no deploy and leave an audit trail. A new activity or hazard needs a YAML change and a re-seed.
+
+## ADR-051 — Incident activity and hazard codes come from synonym matching
+**Status:** Accepted · Phase 6 (chosen by the project owner)
+**Context:** ADR-043 left `incidents.activity_codes` / `hazard_codes` empty until the taxonomy existed. They feed similar-incident matching, and Phase 7 evidence for findings.
+**Decision:** Match each taxonomy entry's name and synonyms, as whole words after normalising, against the incident's extracted activity, hazard category, equipment and summary. Codes are recomputed when an incident is rebuilt, and by a backfill command after a taxonomy change. The same matcher serves Phase 7's string-match step (spec §7.4 step 1). Quality is scored against expected codes per incident and against a set of differently worded phrases that weren't used to write the synonyms.
+**Alternatives:** LLM classification during extraction (every incident re-extracted on each taxonomy change, at a cost); synonyms with an LLM fallback (more moving parts).
+**Consequences:** Free, instant and reproducible. Wording that no synonym covers is missed; the phrase set measures how often, and a missed synonym is fixed in YAML.
