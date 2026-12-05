@@ -1,9 +1,9 @@
 # PROGRESS
 
-_Last updated: 2026-12-04_
+_Last updated: 2026-12-05_
 
 ## Current phase
-**Phase 3: Retrieval and evaluation harness, in progress** on branch `phase-3`. Retrieval and the eval harness are built and a first full retrieval eval has run. A code review is being worked through first (checklist below), then Phase 3 continues.
+**Phase 3: Retrieval and evaluation harness.** Report delivered, **awaiting approval**. Branch `phase-3`, draft PR #1 (CI green). One open decision: the default retrieval mode.
 
 ## Phase status
 | Phase | Status |
@@ -11,7 +11,7 @@ _Last updated: 2026-12-04_
 | 0 Inspect & plan | ✅ Approved 2026-11-22 (492019c) |
 | 1 Foundation | ✅ Approved 2026-11-24 (aec244b + CI fix a5a80de; CI green) |
 | 2 Synthetic data & ingestion | ✅ Approved 2026-12-03 (phase commit 6e9e486 + fix 42ae7ea, pushed; CI green, 105 tests) |
-| 3 Retrieval & eval harness | In progress (branch `phase-3`) |
+| 3 Retrieval & eval harness | Report delivered, awaiting approval (PR #1) |
 | 4 HSE Assistant | Not started |
 | 5 Incident intelligence | Not started |
 | 6 Risk engine | Not started |
@@ -38,6 +38,27 @@ _Last updated: 2026-12-04_
 - Frontend: **17 passing**.
 - ruff, mypy --strict, eslint, tsc, `alembic check`, and `next build` are all clean.
 
+## What works (Phase 3)
+- **Retrieval:**
+  - pgvector cosine search with HNSW iterative scan (`strict_order`) and `ef_search` 100, filtered to the current `embedding_model`.
+  - Postgres keyword search with OR'd terms, `ts_rank_cd`, and HSE glossary expansion from YAML.
+  - RRF fusion (k=60) and SQL metadata filters.
+  - MiniLM cross-encoder: pinned, with a configurable pool and input length.
+  - Ties break on (filename, chunk_index), so rankings are reproducible (ADR-036).
+  - `/search` endpoint, org-scoped.
+- **Eval harness:**
+  - `eval/retrieval_cases.jsonl`: 50 answerable + 10 unanswerable questions, 10 of them jargon. Gold answers are file + anchor text.
+  - Metrics: Recall@k, Hit@k, MRR@10.
+  - `safeops_eval` database with one org per chunk config.
+  - Embedding cache; shared sample for slow models.
+  - Commands: `make eval` / `eval-fast` (CI floor hit@10 ≥ 0.9) / `eval-models` / `eval-table`. Results in `eval/RESULTS.md`.
+- **Baseline (fresh index, reproduced exactly by CI):**
+  - Hybrid + glossary: Recall@5 0.92, Recall@10 0.96, MRR 0.807 at ~112 ms.
+  - Vector only: MRR 0.515.
+  - The reranker hurts on 400-token chunks (best MRR 0.736). On 250-token chunks it helps (MRR 0.851) at ~4 s/query.
+- **Models** (hybrid, 150-chunk sample): bge-small MRR 0.868, bge-base 0.830, bge-m3 0.838.
+- **Tests:** backend 145 (76 unit without DB + 69 integration), frontend 17. CI green on PR #1.
+
 ## Known issues / shortcuts
 
 ### Code review before continuing Phase 3 (tick as done)
@@ -62,4 +83,6 @@ _Last updated: 2026-12-04_
 - The UI wasn't clicked through in a real browser (no browser tool in this session). It's covered by component tests, the production build and live API checks.
 
 ## Next
-Phase 3: Retrieval and evaluation harness. That covers vector + keyword search, RRF, filters, the reranker (MiniLM already downloaded), the glossary, the eval dataset (50 + 10 unanswerable questions), a results writer and baseline numbers. Decision to come: how to run bge-m3 for the model comparison.
+- **Waiting on:** your approval of the Phase 3 report, and the retrieval-default decision.
+- **Then:** merge PR #1 as "Phase 3: retrieval and evaluation harness", and start Phase 4 (HSE Assistant).
+- **Phase 4 refusal note:** retrieval scores don't separate unanswerable questions, so the refusal path must rely on the LLM's judgement plus citation validation.
