@@ -81,7 +81,12 @@ _Last updated: 2026-12-05_
   - WCAG 2.2 AA (axe-core in headless Edge, keyboard walk, 320 px reflow): library, an open filter, detail, edit form and its error, after verify. Fixed: `--success` and `--info` lightness 0.55 → 0.50 (status badges were 4.0:1 on their tint; this also fixes the Documents badges); the date range wraps at 320 px; the table fits at 1400 px (the Review column was cut off). The shared `TableHead` now sets `scope="col"`, so the Documents table headers are announced as column headers too.
   - Accepted: while a Radix select is open, axe reports `aria-hidden-focus`, a missing h1 and a landmark issue. Radix hides the rest of the page and keeps focus in the listbox (the modal listbox pattern), so the hidden controls can't be reached.
   - Not exercised in the browser: the review-flags alert (the dev data has no flagged incidents; covered by component tests).
-- [ ] 8. Extraction eval vs `ground_truth/incidents.jsonl`: per-field accuracy. LLM-extracted reports scored apart from CSV rows; messy cases reported. Published with the fast model (Haiku 5.5).
+- [x] 8. Extraction eval vs `ground_truth/incidents.jsonl`: per-field accuracy. LLM-extracted reports scored apart from CSV rows; messy cases reported. Published with the fast model (Haiku 5.5).
+  - `backend/app/evaluation/extraction.py`, `make eval-extraction` (publishes) / `make eval-extraction-smoke` (12 reports, messy first). Scores the LLM reports, the CSV importer rows and the stored incident after merge, apart (ADR-046). No database needed; model replies cached in `backend/.cache/eval-extractions/`.
+  - Published (Haiku 5.5, $0.071 for 63 reports, mean 5.6 s): facts 99.7% for reports (2 wrong, 0 missed, **0 invented**), 100% for CSV rows, 99.8% stored; 16 of 16 messy cases correct, including the planted injection; no failed or repaired extractions.
+  - **Bug found by the eval and fixed (ADR-047):** the structured-output schema had 39 nullable parameters and Anthropic allows 16, so every real extraction got a 400. Blank now means `""` (only severities stay nullable); prompt `extract-v2`. A unit test keeps the schema under the limit.
+  - Findings, not tuned away: the 2 wrong types (IR-0026, RW-0002) are documents labelled "injury incident" that say "No injury"; the model chose `other`. Summary F1 is 0.32 because the model copies the report's boilerplate "Summary" section while the reference is the description of the event.
+  - The dev DB still holds **mock** extractions (prompt v1). `make extract` (Haiku, about $0.07) would re-extract the reports at v2; not run yet.
 - [ ] 9. Verification, code review, PR, CI.
 
 ## What works (Phase 4)
