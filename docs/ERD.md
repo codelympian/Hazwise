@@ -81,6 +81,14 @@ erDiagram
     documents ||--o{ incident_extractions : "extracted from"
     incidents |o--o{ incident_extractions : "produced"
     incidents ||--o{ corrective_actions : has
+    sites |o--o{ incidents : "normalised to"
+
+    sites {
+        uuid id PK
+        uuid org_id FK
+        text name "canonical, unique per org"
+        text_array aliases "e.g. site code KBR; admin-maintained"
+    }
 
     incidents {
         uuid id PK
@@ -88,7 +96,8 @@ erDiagram
         text incident_ref "e.g. IR-0042, unique per org when present"
         text title
         date incident_date "nullable: never fabricated"
-        text site
+        text site "canonical name when matched, else as written"
+        uuid site_id FK "nullable: unmatched sites are flagged for review"
         text department
         text activity "free text as written"
         text equipment
@@ -154,6 +163,8 @@ erDiagram
 **Choices to note**
 - **The original extraction is immutable.** `incident_extractions.validated_output` is never edited. Reviewers correct the `incidents` row, every correction is written to `audit_log` (before/after), and `review_status` becomes `corrected`. The extraction eval compares `validated_output` with the ground truth, so corrections can't inflate the scores.
 - **Confidence is computed, not self-reported** (spec §5.5). It's stored per field inside `field_evidence`.
+- **`sites` was added in Phase 5 (ADR-042)**, after the ERD was approved: reports spell sites inconsistently, which would split filters and charts. The site as written stays in the extraction evidence.
+- **`activity_codes` / `hazard_codes` stay empty until Phase 6** (ADR-043): Phase 5 matches incidents on the extracted text fields plus `summary_embedding`; Phase 6 fills the codes from the taxonomy.
 - **`activity_codes` / `hazard_codes` are text arrays, not junction tables.** Similar-incident matching needs set overlap with a job's activities, which `&&` on a GIN-indexed array does in one query. The trade-off is that Postgres can't enforce a foreign key on array elements, so the application validates codes against the taxonomy.
 
 ---

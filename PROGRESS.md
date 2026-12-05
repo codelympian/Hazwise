@@ -3,7 +3,7 @@
 _Last updated: 2026-12-05_
 
 ## Current phase
-**Phase 4, HSE Assistant: in progress** on branch `phase-4`. Backend, UI and the assistant eval are done and run on mock (ADR-038–041). Next: the real-provider check and eval run (needs credentials and spend approval), then review, PR and CI.
+**Phase 5, Incident intelligence: in progress** on branch `phase-5`. Plan and decisions recorded (ADR-042 sites table, ADR-043 similarity before taxonomy). Steps below.
 
 ## Phase status
 | Phase | Status |
@@ -12,8 +12,8 @@ _Last updated: 2026-12-05_
 | 1 Foundation | ✅ Approved 2026-11-24 (aec244b + CI fix a5a80de; CI green) |
 | 2 Synthetic data & ingestion | ✅ Approved 2026-12-03 (phase commit 6e9e486 + fix 42ae7ea, pushed; CI green, 105 tests) |
 | 3 Retrieval & eval harness | ✅ Approved 2026-12-05 (PR #1, merge 12d50ac) |
-| 4 HSE Assistant | In progress (`phase-4`) |
-| 5 Incident intelligence | Not started |
+| 4 HSE Assistant | ✅ Approved 2026-12-05 (PR #2, merge 55d5935; CI green, 206 + 38 tests) |
+| 5 Incident intelligence | In progress (`phase-5`) |
 | 6 Risk engine | Not started |
 | 7 Pre-job analysis | Not started |
 | 8 Overview & analytics | Not started |
@@ -59,7 +59,24 @@ _Last updated: 2026-12-05_
 - **Models** (hybrid, 150-chunk sample): bge-small MRR 0.868, bge-base 0.830, bge-m3 0.838.
 - **Tests:** backend 145 (76 unit without DB + 69 integration), frontend 17. CI green on PR #1.
 
-## Phase 4 progress (mid-phase notes)
+## Phase 5 plan (tick as done)
+- [ ] 1. LLM layer: structured JSON output (a JSON schema on the request) for Anthropic, OpenAI and mock.
+- [ ] 2. Migration 0005: `sites`, `incidents`, `incident_sources`, `incident_extractions`, `corrective_actions` (ERD §2 + ADR-042). Sites seeded per org.
+- [ ] 3. Extraction core `backend/app/incidents/`:
+  - Pydantic incident schema;
+  - prompt (fast tier) with schema validation and one repair retry;
+  - evidence spans located in chunks/pages, and computed confidence (high, medium or low);
+  - site normaliser;
+  - CSV importers for the incident log and the corrective-action log (deterministic, no LLM);
+  - merge by incident ref: later sources only fill blanks, disagreements are flagged, and reviewed incidents are never overwritten.
+- [ ] 4. Worker job `extract_incidents`, queued after ingestion for incident documents and logs; `make extract` to backfill. Idempotent.
+- [ ] 5. Similar incidents: per-incident summary embedding, structured overlap, explanations computed from the data.
+- [ ] 6. API: incident list (search, filters, sort), detail (sources, fields with evidence and confidence, extraction history), correct and verify (audit log, original kept), similar incidents.
+- [ ] 7. UI: Incident Library table and filters; detail with evidence and confidence, edit and verify, similar incidents. WCAG AA check.
+- [ ] 8. Extraction eval vs `ground_truth/incidents.jsonl`: per-field accuracy. LLM-extracted reports scored apart from CSV rows; messy cases reported. Published with the fast model (Haiku 5.5).
+- [ ] 9. Verification, code review, PR, CI.
+
+## What works (Phase 4)
 - [x] LLM provider layer: `backend/app/llm/` (mock, anthropic, openai; tiers; pricing.yaml; per-call usage log). ADR-038.
 - [x] Migration 0004: conversations, messages, feedback, audit_log.
 - [x] Assistant pipeline `backend/app/assistant/` (prompt, citations, service) and API `backend/app/api/conversations.py` (SSE). ADR-039, ADR-040.
@@ -108,7 +125,5 @@ _Last updated: 2026-12-05_
 - The UI wasn't clicked through in a real browser (no browser tool in this session). It's covered by component tests, the production build and live API checks.
 
 ## Next
-- **Phase 4: HSE Assistant.** Chat API with SSE streaming, conversation persistence, grounded prompt, citation validation, insufficient-evidence path, feedback; assistant UI with evidence panel; faithfulness / citation / refusal evals.
-- **Retrieval default:** `hybrid` (ADR-037).
-- **Refusal:** retrieval scores don't separate unanswerable questions, so refusal must rely on the LLM's judgement plus citation validation.
-- **API key:** Phase 4 needs a real LLM provider key for the end-to-end check with a real provider. The mock provider covers tests and CI.
+- **Phase 5: Incident intelligence** (in progress, plan above).
+- **Phase 6: Risk knowledge engine.** Taxonomy, rules and matrix from YAML; deterministic detector; fills incident `activity_codes` / `hazard_codes` (ADR-043).

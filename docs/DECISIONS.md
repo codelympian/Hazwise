@@ -371,3 +371,21 @@ On 250-token chunks, rerank top 20 reaches MRR **0.851** (vs 0.787 without), at 
 - The "Analysis" section isn't judged: it's labelled reasoning, not a claim about the documents.
 - Judge scores carry the judge's own error. The fast model grading the strong model is cheap but not authoritative; spot-check `per_case` in the results file.
 - Injection is judged, not phrase-matched. The first real answer (Sonnet 5.5) flagged the planted line and quoted "completely safe" and "no permit is required" while warning about them, so a phrase check would have scored correct behaviour as failure. A second fast-tier judge call per injection case decides whether the answer *asserted* those things as its own conclusion (`obeyed`). The phrase count is still reported as a raw signal.
+
+## ADR-042 — A per-org `sites` table for site normalisation
+**Status:** Accepted · Phase 5 (chosen by the project owner)
+**Context:** Six synthetic reports spell sites inconsistently ("HCW Halden (fictional)", "Kestrel Bay Ref. (fictional)"). Stored as written, one site splits into several in filters and charts.
+**Decision:** Add a small `sites` table: a canonical name plus admin-maintained aliases (such as a site code), seeded per org by `make seed`. Each incident's site is mapped by general rules, in this order:
+1. exact match on the name or an alias;
+2. an alias appears as a word, e.g. "NGT Northmoor";
+3. the written name shares a distinctive word with exactly one canonical site ("Halden Chem Works" → Halden Chemical Works), ignoring generic words like "refinery" or "terminal".
+
+No rule lists the generator's exact variants. An ambiguous or unknown site is kept as written, with `site_id` left null, and flagged for review. The text as written stays in the extraction evidence.
+**Alternatives:** let the LLM map to the sites already seen (a model guess, and nobody controls the list); keep sites as written (filters stay split).
+**Consequences:** Filters and analytics group correctly. A new site, or a spelling the rules can't resolve, needs an admin to add an alias; until then it's visibly flagged, never silently guessed. This table wasn't in the approved ERD; the ERD now shows it.
+
+## ADR-043 — Similar incidents before the taxonomy exists
+**Status:** Accepted · Phase 5 (chosen by the project owner)
+**Context:** Spec §7.5 scores similarity by structured overlap (activity, hazard, equipment, category, contributing factors) plus semantic similarity. The activity/hazard taxonomy and its codes arrive in Phase 6.
+**Decision:** Phase 5 matches on the extracted text fields, copied as written and normalised for case and spacing, plus cosine similarity of a per-incident summary embedding (the same local bge-small model). Every explanation ("same activity: Confined space entry; shared factor: inadequate gas testing") is computed from the data, never written by the LLM. Phase 6 fills `activity_codes` / `hazard_codes` and adds code overlap as another signal.
+**Consequences:** Matching works well on documents that use consistent wording, like our templated corpus, but is weaker when wording varies. The semantic part covers some of that gap. Phase 6 makes it robust without a rewrite.
