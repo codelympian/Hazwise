@@ -75,7 +75,12 @@ _Last updated: 2026-12-05_
 - [x] 5. Similar incidents: per-incident summary embedding, structured overlap, explanations computed from the data.
 - [x] 6. API `backend/app/api/incidents.py`: list (search, filters, sort, pages), `/incidents/filters`, detail (sources, evidence and confidence per field, extraction history, corrective actions, review history), `PATCH` correct and `POST …/verify` (reviewer/admin, audit log, original kept, 409 on a stale view), `/similar`. ADR-045.
   - Reviews lock the incident row, and so does the extraction job, so a re-extraction can't overwrite a correction being saved (regression test fails without the lock).
-- [ ] 7. UI: Incident Library table and filters; detail with evidence and confidence, edit and verify, similar incidents. WCAG AA check.
+- [x] 7. UI: Incident Library table and filters; detail with evidence and confidence, edit and verify, similar incidents. WCAG AA check.
+  - `/incidents`: search, 9 filters and sort kept in the URL (shareable, survives refresh); pages; previous rows stay dimmed with `aria-busy` while the next page loads. `/incidents/[id]`: every field with its value, quote, link to the source passage or log row, and confidence; corrected fields show the extracted value and its evidence; reviewers correct (only changed fields are sent, with a reason) and verify; similar incidents with reasons; sources, corrective actions, review and extraction history.
+  - Bug found in the browser and fixed with a regression test: cleared filters came back, because a debounced search wrote over the newer URL (the router updates the URL asynchronously).
+  - WCAG 2.2 AA (axe-core in headless Edge, keyboard walk, 320 px reflow): library, an open filter, detail, edit form and its error, after verify. Fixed: `--success` and `--info` lightness 0.55 → 0.50 (status badges were 4.0:1 on their tint; this also fixes the Documents badges); the date range wraps at 320 px; the table fits at 1400 px (the Review column was cut off). The shared `TableHead` now sets `scope="col"`, so the Documents table headers are announced as column headers too.
+  - Accepted: while a Radix select is open, axe reports `aria-hidden-focus`, a missing h1 and a landmark issue. Radix hides the rest of the page and keeps focus in the listbox (the modal listbox pattern), so the hidden controls can't be reached.
+  - Not exercised in the browser: the review-flags alert (the dev data has no flagged incidents; covered by component tests).
 - [ ] 8. Extraction eval vs `ground_truth/incidents.jsonl`: per-field accuracy. LLM-extracted reports scored apart from CSV rows; messy cases reported. Published with the fast model (Haiku 5.5).
 - [ ] 9. Verification, code review, PR, CI.
 

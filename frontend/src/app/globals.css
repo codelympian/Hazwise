@@ -96,8 +96,10 @@
   --risk-critical: oklch(0.55 0.21 27);
   --warning: oklch(0.95 0.06 90);
   --warning-foreground: oklch(0.38 0.08 70);
-  --success: oklch(0.55 0.13 150);
-  --info: oklch(0.55 0.09 245);
+  /* 0.50, not 0.55: status badges put this text on its own 10% tint, which needs
+     4.5:1 even on a hovered table row (0.55 gave 4.0). */
+  --success: oklch(0.50 0.13 150);
+  --info: oklch(0.50 0.09 245);
 }
 
 .dark {
