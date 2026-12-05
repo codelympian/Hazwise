@@ -2,9 +2,9 @@
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 
 class ConversationCreate(BaseModel):
@@ -53,7 +53,8 @@ class ConversationDetailOut(ConversationOut):
 
 
 class MessageCreate(BaseModel):
-    content: str = Field(min_length=1, max_length=2000)
+    # Trimmed before the length checks, so a blank question is a 422, not an empty search.
+    content: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 
 
 class SourceOut(BaseModel):

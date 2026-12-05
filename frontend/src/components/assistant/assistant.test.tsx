@@ -88,6 +88,13 @@ describe("AnswerMarkdown (sanitised model output)", () => {
     expect(onCite).toHaveBeenCalledWith("S1");
     expect(screen.queryByRole("button", { name: "Show source S7" })).toBeNull();
   });
+
+  it("doesn't turn a hand-written #cite- link into a chip for an unvalidated ref", () => {
+    render(<AnswerMarkdown text="Fact [S1]. Sneaky [look](#cite-S9)." validRefs={new Set(["S1"])} />);
+    expect(screen.getByRole("button", { name: "Show source S1" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show source S9" })).toBeNull();
+    expect(screen.getByText(/look/)).toBeInTheDocument();
+  });
 });
 
 describe("AssistantMessage", () => {

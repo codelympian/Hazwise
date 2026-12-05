@@ -124,7 +124,10 @@ def answer_messages(
     question: str, sources: Sequence[SourceRef], history: Sequence[ChatMessage]
 ) -> tuple[ChatMessage, ...]:
     earlier = tuple(
-        ChatMessage(m.role, clean_for_history(m.content) if m.role == "assistant" else m.content)
+        ChatMessage(
+            m.role,
+            clean_for_history(m.content) if m.role == "assistant" else neutralize(m.content),
+        )
         for m in history
     )
     turn = f"{render_sources(sources)}\n\n<question>\n{neutralize(question)}\n</question>"

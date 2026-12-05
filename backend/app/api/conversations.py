@@ -14,6 +14,7 @@ streamed text with it.
 
 import uuid
 from collections.abc import AsyncIterator, Sequence
+from itertools import pairwise
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -120,14 +121,21 @@ def source_out(ref: str, chunk: RetrievedChunk, cited: bool) -> SourceOut:
 
 
 def _history(messages: Sequence[Message], limit: int) -> list[ChatMessage]:
-    """Recent turns for a follow-up. Failed answers are left out: they carry no content
-    the model should build on."""
-    usable = [
-        ChatMessage(m.role, m.content)  # type: ignore[arg-type]
-        for m in messages
-        if not (m.role == MessageRole.ASSISTANT and m.answer_status == AnswerStatus.ERROR)
-    ]
-    return usable[-limit:] if limit else []
+    """Recent question/answer pairs for a follow-up, at most `limit` messages.
+
+    Only complete pairs are kept: a question whose answer failed or never arrived
+    (dropped connection) is left out with it. So the history always alternates and
+    starts with a user turn, which providers require."""
+    pairs: list[tuple[Message, Message]] = []
+    for question, reply in pairwise(messages):
+        if (
+            question.role == MessageRole.USER
+            and reply.role == MessageRole.ASSISTANT
+            and reply.answer_status != AnswerStatus.ERROR
+        ):
+            pairs.append((question, reply))
+    keep = pairs[-(limit // 2) :] if limit >= 2 else []
+    return [ChatMessage(m.role, m.content) for pair in keep for m in pair]  # type: ignore[arg-type]
 
 
 def _sse(event: str, payload: BaseModel) -> str:

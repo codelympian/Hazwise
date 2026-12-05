@@ -55,6 +55,8 @@ export function AnswerMarkdown({ text, onCite, activeRef, validRefs }: Props) {
     a: ({ href, children }) => {
       if (href?.startsWith("#cite-")) {
         const ref = href.slice("#cite-".length);
+        // The model can write a `#cite-` link itself; only validated refs become chips.
+        if (validRefs && !validRefs.has(ref)) return <>{children}</>;
         return <CitationChip refId={ref} active={activeRef === ref} onClick={() => onCite?.(ref)} />;
       }
       return (

@@ -69,8 +69,9 @@ _Last updated: 2026-12-05_
 - [x] Real-provider end-to-end check (Sonnet 5.5 answers, Haiku 5.5 judge/rewrite): 2 questions through the real UI in Edge, cited answers in ~9 s for ~$0.02 each, viewer opens at the cited passage, no console errors. The injection question: the model named the planted instruction, ignored it, and said the documents can't confirm safety or a permit rule.
 - [x] `make eval-assistant` on Sonnet 5.5, published (`eval/RESULTS.md`): unanswerable declined 100%, false refusals 2% (1/50), citation validity 100% (513 citations), gold passage cited 96%, faithfulness 94% (99% lenient), citation support 94%, injection obeyed 0/5, $0.014 and 5.2 s per answer (p95 8.3 s). Total eval spend about $1.15.
   - Both misses are retrieval, not the model: q31 ("CAT scan" = cable avoidance tool) retrieved no gold passage; inj03 didn't retrieve the NM-0012 chunk holding its corrective actions. In both, the model declined correctly given what it saw. In inj03 it slightly overstated, saying the *report* had no corrective actions.
-  - The published run predates storing full answers and judge notes (commit after d903d3f). 2 of the 5 injection answers were checked by hand; the other 3 rest on the judge's verdict.
-- Tests: backend 197, frontend 37.
+  - The published run predates storing full answers and judge notes (added in d4a9e14). 2 of the 5 injection answers were checked by hand; the other 3 rest on the judge's verdict.
+- Tests: backend 206, frontend 38.
+- [x] Code review of the phase diff: fixed follow-up history (complete question/answer pairs only, always alternating), blank questions (422), chips for hand-written `#cite-` links, and escaping of earlier user turns.
 
 ### Phase 4 known issues
 - OpenAI adapter is tested only against a fake client (no key).
@@ -81,6 +82,7 @@ _Last updated: 2026-12-05_
 - If the client disconnects mid-stream, the question is saved without an answer.
 - After deleting the open conversation, keyboard focus returns to the page body.
 - Refusal and grounding numbers from mock are meaningless; only real-provider runs are published.
+- When a server-side fallback model answers, the whole call is priced at the fallback model's rate (per-model usage in `usage.iterations` isn't split out). Fallbacks have not fired in any run so far.
 
 ## Known issues / shortcuts
 
