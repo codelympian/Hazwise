@@ -61,7 +61,9 @@ class Settings(BaseSettings):
     reranker_revision: str = "a09144355adeed5f58c8ed011d209bf8ee5a1fec"
 
     # Retrieval (spec §5.3). Every stage is switchable so the eval can compare them.
-    retrieval_mode: Literal["vector", "keyword", "hybrid", "hybrid_rerank"] = "hybrid_rerank"
+    # Default chosen from the Phase 3 eval (ADR-037): hybrid + glossary beat every reranked
+    # setup on 400-token chunks at ~1/30 of the latency. hybrid_rerank stays available.
+    retrieval_mode: Literal["vector", "keyword", "hybrid", "hybrid_rerank"] = "hybrid"
     retrieval_candidates: int = 30  # from each of vector and keyword search
     retrieval_top_n: int = 8  # chunks handed to the LLM
     # Cross-encoders are slow on CPU (~0.3 s per 350-token passage at 512 tokens), so

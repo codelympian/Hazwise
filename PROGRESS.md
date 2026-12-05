@@ -3,7 +3,7 @@
 _Last updated: 2026-12-05_
 
 ## Current phase
-**Phase 3: Retrieval and evaluation harness.** Report delivered, **awaiting approval**. Branch `phase-3`, draft PR #1 (CI green). One open decision: the default retrieval mode.
+**Phase 3 complete** (approved 2026-12-05, default retrieval = hybrid + glossary without reranker, ADR-037). Next: **Phase 4, HSE Assistant**.
 
 ## Phase status
 | Phase | Status |
@@ -11,7 +11,7 @@ _Last updated: 2026-12-05_
 | 0 Inspect & plan | ✅ Approved 2026-11-22 (492019c) |
 | 1 Foundation | ✅ Approved 2026-11-24 (aec244b + CI fix a5a80de; CI green) |
 | 2 Synthetic data & ingestion | ✅ Approved 2026-12-03 (phase commit 6e9e486 + fix 42ae7ea, pushed; CI green, 105 tests) |
-| 3 Retrieval & eval harness | Report delivered, awaiting approval (PR #1) |
+| 3 Retrieval & eval harness | ✅ Approved 2026-12-05 (PR #1) |
 | 4 HSE Assistant | Not started |
 | 5 Incident intelligence | Not started |
 | 6 Risk engine | Not started |
@@ -83,6 +83,7 @@ _Last updated: 2026-12-05_
 - The UI wasn't clicked through in a real browser (no browser tool in this session). It's covered by component tests, the production build and live API checks.
 
 ## Next
-- **Waiting on:** your approval of the Phase 3 report, and the retrieval-default decision.
-- **Then:** merge PR #1 as "Phase 3: retrieval and evaluation harness", and start Phase 4 (HSE Assistant).
-- **Phase 4 refusal note:** retrieval scores don't separate unanswerable questions, so the refusal path must rely on the LLM's judgement plus citation validation.
+- **Phase 4: HSE Assistant.** Chat API with SSE streaming, conversation persistence, grounded prompt, citation validation, insufficient-evidence path, feedback; assistant UI with evidence panel; faithfulness / citation / refusal evals.
+- **Retrieval default:** `hybrid` (ADR-037).
+- **Refusal:** retrieval scores don't separate unanswerable questions, so refusal must rely on the LLM's judgement plus citation validation.
+- **API key:** Phase 4 needs a real LLM provider key for the end-to-end check with a real provider. The mock provider covers tests and CI.

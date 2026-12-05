@@ -254,7 +254,7 @@ On 250-token chunks, rerank top 20 reaches MRR **0.851** (vs 0.787 without), at 
 
 - **The length cap was part of the cause.** Reading 512 instead of 256 tokens lifts MRR by 0.10 and Recall@5 by 0.16 on 400-token chunks. The 250-token chunks fit inside the cap, which is why reranking helps there.
 - **The length cap wasn't the whole cause.** Even reading whole chunks, MiniLM ranks below plain hybrid on 400-token chunks. The likely reason is domain mismatch: it was trained on MS MARCO web queries, and keyword overlap is already a strong signal on this templated corpus.
-- **The default retrieval mode is an open decision for the Phase 3 report.**
+- **Resolved by ADR-037:** the default is hybrid without the reranker.
 
 ## ADR-031 — Each phase goes through a pull request, so CI runs before approval
 **Status:** Accepted (user decision) · Phase 3. **Changes the push rule in SPEC.md §12**, whose content isn't edited (it stays the original spec; see ADR-035). This ADR and CLAUDE.md take precedence.
@@ -304,3 +304,12 @@ On 250-token chunks, rerank top 20 reaches MRR **0.851** (vs 0.787 without), at 
 **Context:** The same code gave different eval numbers locally and in CI (hybrid Recall@5 0.94 vs 0.92, MRR 0.809 vs 0.833). Templated documents often tie exactly on keyword rank and sometimes on vector distance. Both searches broke ties on `chunk.id`, a random UUID generated at ingestion, so every rebuild of an index (locally, in CI, on a reviewer's machine) ordered tied chunks differently.
 **Decision:** SQL vector and keyword search order by score, then `documents.filename`, then `document_chunks.chunk_index`. The eval's in-memory searcher uses the same key. RRF already keeps first-seen order for equal fused scores, so it's deterministic once its inputs are. The eval index version was bumped to force a rebuild, and a test checks that identical documents come back in filename order in every mode.
 **Consequences:** Retrieval output, and therefore every published eval number, depends only on the content and the code, not on which UUIDs a build happened to draw. Results are reproducible across machines. Filename order is arbitrary but stable, which is all a tie-break needs.
+
+## ADR-037 — Default retrieval: hybrid + glossary, no reranker, 400-token chunks
+**Status:** Accepted (user choice, option 1 of the Phase 3 report) · Phase 3
+**Context:** The spec's default pipeline ends with a cross-encoder rerank. On the Phase 3 eval (fresh deterministic index, reproduced by CI):
+- Hybrid + glossary scored MRR@10 0.807 and Recall@10 0.96 at ~112 ms per query.
+- Every reranked setup on 400-token chunks scored lower: best MRR 0.736, at 2.4–4.5 s.
+- Reranking won only on 250-token chunks (MRR 0.851 at ~4 s/query). That would mean re-chunking below the spec's 300–450-token target and a ~40× slower assistant on this hardware.
+**Decision:** `RETRIEVAL_MODE=hybrid` is the default: vector + keyword with glossary expansion, fused by RRF, top 8 to the LLM, with 400-token chunks. The reranker remains a supported mode (`hybrid_rerank`) and stays in the eval suite.
+**Consequences:** Sub-second retrieval for the Phase 4 assistant and the best measured quality on the current chunking. This departs from the spec's default pipeline on measured evidence. Revisit if a domain-appropriate reranker (e.g. bge-reranker-base, or a fine-tuned one) is evaluated in Phase 9, or if real-world documents behave differently from the synthetic corpus.
