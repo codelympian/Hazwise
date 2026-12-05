@@ -3,10 +3,13 @@
 uv run python -m app.evaluation.cli retrieval --suite full --publish   # make eval
 uv run python -m app.evaluation.cli retrieval --suite fast --min-hit10 0.8   # make eval-fast (CI)
 uv run --group eval-models python -m app.evaluation.cli models --download --publish
+uv run python -m app.evaluation.cli assistant --limit 12      # make eval-assistant-smoke
+uv run python -m app.evaluation.cli assistant --publish       # make eval-assistant (real provider)
 """
 
 import argparse
 import asyncio
+import json
 import sys
 
 from app.config import get_settings
@@ -34,6 +37,16 @@ def main() -> None:
     )
     models.add_argument("--only", nargs="*", choices=["bge-small", "bge-base", "bge-m3"])
 
+    assistant = sub.add_parser(
+        "assistant", help="refusal, citation, grounding and injection eval of the assistant"
+    )
+    assistant.add_argument(
+        "--publish", action="store_true", help="also write to eval/results/published/"
+    )
+    assistant.add_argument(
+        "--limit", type=int, default=None, help="run a spread sample of this many cases"
+    )
+
     args = parser.parse_args()
     configure_logging("WARNING", json=False)
 
@@ -51,10 +64,41 @@ def main() -> None:
                 print(f"FAIL: hit@10 {worst} is below the floor {args.min_hit10}", file=sys.stderr)
                 raise SystemExit(1)
             print(f"OK: hit@10 {worst} >= floor {args.min_hit10}")
+    elif args.command == "assistant":
+        run_assistant(args.publish, args.limit)
     else:
         from app.evaluation.models import run_models
 
         asyncio.run(run_models(args.publish, args.download, args.only))
+
+
+def run_assistant(publish: bool, limit: int | None) -> None:
+    from app.evaluation.assistant import run_assistant_eval
+    from app.llm.base import LLMConfigError
+    from app.llm.factory import get_llm_provider
+    from app.retrieval.rerank import CrossEncoderReranker
+
+    settings = get_settings()
+    try:
+        provider = get_llm_provider()
+    except LLMConfigError as exc:
+        print(f"FAIL: {exc}", file=sys.stderr)
+        raise SystemExit(2) from None
+    if publish and (provider.name == "mock" or limit is not None):
+        # Published numbers feed the README: never from mock output or a partial run.
+        print("FAIL: --publish needs a real provider and the full case set.", file=sys.stderr)
+        raise SystemExit(2)
+    embedder = FastEmbedProvider(settings)
+    reranker = (
+        CrossEncoderReranker(settings) if settings.retrieval_mode == "hybrid_rerank" else None
+    )
+    print(
+        f"Assistant eval with {provider.name} "
+        f"(strong={provider.model_for('strong')}, fast={provider.model_for('fast')}) ...",
+        flush=True,
+    )
+    report = asyncio.run(run_assistant_eval(provider, embedder, reranker, publish, limit))
+    print(json.dumps(report["metrics"], indent=2))
 
 
 if __name__ == "__main__":
