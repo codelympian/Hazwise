@@ -87,6 +87,22 @@ class LLMConfigError(LLMError):
     """The provider is selected but not usable (e.g. no model ID configured)."""
 
 
+class LLMRejectedError(LLMError):
+    """The provider refused the request itself (bad request, credentials, unknown
+    model): sending it again gets the same answer, so callers shouldn't retry."""
+
+
+_RETRYABLE_4XX = frozenset({408, 409, 429})  # timeout, conflict, rate limit
+
+
+def provider_error(message: str, status_code: int | None) -> LLMError:
+    """The safe error for a failed provider call. Other 4xx statuses are the request's
+    fault, so they're not worth retrying; 5xx and network errors (no status) are."""
+    if status_code is not None and 400 <= status_code < 500 and status_code not in _RETRYABLE_4XX:
+        return LLMRejectedError(message)
+    return LLMError(message)
+
+
 RATE_LIMITED = "The provider is rate limiting requests. Try again shortly."
 PROVIDER_ERROR = "The provider returned an error. Try again shortly."
 UNREACHABLE = "Could not reach the provider. Try again shortly."

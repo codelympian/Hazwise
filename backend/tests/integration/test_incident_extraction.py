@@ -24,7 +24,7 @@ from app.db.models import (
 )
 from app.embeddings.fastembed_provider import FastEmbedProvider
 from app.incidents.service import extract_document, pending_documents
-from app.llm.base import LLMError, LLMRequest, StreamEvent, Tier
+from app.llm.base import LLMError, LLMRejectedError, LLMRequest, StreamEvent, Tier
 from app.llm.mock import MockProvider
 from app.worker.extract import extract_incidents
 from app.worker.ingest import ingest_document
@@ -307,3 +307,17 @@ async def test_provider_outage_retries_then_records_a_failure(
     assert await extract_incidents(last_try, str(doc.id)) == "failed"
     failure = (await session.execute(select(IncidentExtraction))).scalar_one()
     assert failure.status == "failed" and "reach the provider" in (failure.error or "")
+
+
+async def test_a_rejected_request_fails_without_retrying(
+    session: AsyncSession, embedder: FastEmbedProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A 400 (or bad credentials) gets the same answer every time: retrying only delays
+    # the failure by minutes, as the extraction eval's schema error showed (ADR-047).
+    doc = await _ingest(session, embedder, "reports/ir-0030_fire.txt")
+    refused = _Failing(LLMRejectedError("The provider rejected the request."))
+    monkeypatch.setattr("app.worker.extract.get_llm_provider", lambda: refused)
+
+    assert await extract_incidents({"embedder": embedder, "job_try": 1}, str(doc.id)) == "failed"
+    failure = (await session.execute(select(IncidentExtraction))).scalar_one()
+    assert failure.status == "failed" and "rejected the request" in (failure.error or "")

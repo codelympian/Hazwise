@@ -23,6 +23,7 @@ from app.llm.base import (
     Tier,
     Usage,
     configured_model,
+    provider_error,
 )
 from app.llm.pricing import estimate_cost
 from app.logging_config import get_logger
@@ -145,4 +146,4 @@ class OpenAIProvider:
             status_code=getattr(exc, "status_code", None),
             detail=str(exc)[:500],
         )
-        return LLMError(message)
+        return provider_error(message, getattr(exc, "status_code", None))

@@ -16,6 +16,7 @@ from app.llm.base import (
     Completed,
     LLMConfigError,
     LLMError,
+    LLMRejectedError,
     LLMRequest,
     TextDelta,
     Usage,
@@ -224,6 +225,34 @@ async def test_anthropic_errors_become_safe_messages() -> None:
     provider = AnthropicProvider(settings(), client=fake_client(error=error))
     with pytest.raises(LLMError, match="Could not reach the provider"):
         await complete(provider, request())
+
+
+def _status_error(cls: type[anthropic.APIStatusError], status: int) -> anthropic.APIStatusError:
+    http_request = httpx2.Request("POST", "https://example.test")
+    response = httpx2.Response(status, request=http_request)
+    return cls("detail", response=response, body=None)
+
+
+@pytest.mark.parametrize(
+    ("error", "rejected"),
+    [
+        (_status_error(anthropic.BadRequestError, 400), True),  # e.g. a schema the API refuses
+        (_status_error(anthropic.AuthenticationError, 401), True),
+        (_status_error(anthropic.NotFoundError, 404), True),
+        (_status_error(anthropic.RateLimitError, 429), False),
+        (_status_error(anthropic.InternalServerError, 500), False),
+        (_status_error(anthropic.APIStatusError, 529), False),  # overloaded
+    ],
+)
+async def test_anthropic_marks_requests_that_retrying_cannot_fix(
+    error: Exception, rejected: bool
+) -> None:
+    # The extraction worker fails fast on a rejected request instead of retrying it
+    # for minutes; an outage or a rate limit is still worth retrying.
+    provider = AnthropicProvider(settings(), client=fake_client(error=error))
+    with pytest.raises(LLMError) as caught:
+        await complete(provider, request())
+    assert isinstance(caught.value, LLMRejectedError) is rejected
 
 
 # ---------------------------------------------------------------- openai

@@ -17,13 +17,14 @@ from typing import Any
 from arq.worker import Retry
 
 from app.incidents.service import EXTRACTABLE_TYPES, extract_document, record_provider_failure
-from app.llm.base import LLMConfigError, LLMError
+from app.llm.base import LLMConfigError, LLMError, LLMRejectedError
 from app.llm.factory import get_llm_provider
 from app.logging_config import get_logger
 
 EXTRACT_TASK = "extract_incidents"
 # A provider outage is retried with growing delays (1, then 2 minutes); after the
-# last try it's recorded on the document, and `make extract` can run it again.
+# last try it's recorded on the document, and `make extract` can run it again. A
+# rejected request (bad request, credentials, model) is recorded at once.
 MAX_PROVIDER_TRIES = 3
 
 _log = get_logger("app.worker.extract")
@@ -67,8 +68,8 @@ async def extract_incidents(ctx: dict[str, Any], document_id: str, force: bool =
         result = await extract_document(
             doc_id, provider=provider, embedder=ctx.get("embedder"), force=force
         )
-    except LLMConfigError as exc:  # retrying won't fix configuration
-        log.error("extract_provider_misconfigured", error=str(exc))
+    except (LLMConfigError, LLMRejectedError) as exc:  # retrying gets the same answer
+        log.error("extract_provider_refused", error=str(exc))
         await record_provider_failure(doc_id, provider_name, str(exc))
         return "failed"
     except LLMError as exc:
