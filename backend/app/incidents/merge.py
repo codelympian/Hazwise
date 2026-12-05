@@ -77,11 +77,11 @@ def text_key(value: str) -> str:
     return _SPACE.sub(" ", value).strip().casefold()
 
 
-def _comparable(value: Any) -> Any:
+def comparable(value: Any) -> Any:
     if isinstance(value, str):
         return text_key(value)
     if isinstance(value, list):
-        return tuple(sorted(_comparable(v) for v in value))
+        return tuple(sorted(comparable(v) for v in value))
     return value
 
 
@@ -135,7 +135,7 @@ def build_incident(sources: list[SourceExtraction], sites: SiteNormaliser) -> Me
                 continue
             if name == "site":
                 value = site_matches[source.extraction_id].name
-            key = _comparable(value)
+            key = comparable(value)
             if chosen is None:
                 chosen = (source, value, key)
             elif key != chosen[2] and name in FACT_FIELDS:
@@ -211,7 +211,7 @@ def flags_after_review(
                 baseline = date.fromisoformat(baseline)
         else:
             baseline = current.get(name)
-        if _empty(value) or _comparable(baseline) == _comparable(value):
+        if _empty(value) or comparable(baseline) == comparable(value):
             continue
         flag = {
             "type": "new_source_after_review",

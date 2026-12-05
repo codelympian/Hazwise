@@ -257,6 +257,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Incidents
+         * @description Search, filter and sort the org's incidents. Undated or unrated incidents sort last.
+         */
+        get: operations["list_incidents_incidents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/incidents/filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Incident Filters
+         * @description Choices for the library's filters: the org's sites, and the categories,
+         *     activities and types its incidents use, with counts.
+         */
+        get: operations["incident_filters_incidents_filters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/incidents/{incident_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Incident
+         * @description An incident with the evidence for each value, its sources, extraction history,
+         *     corrective actions and review history.
+         */
+        get: operations["get_incident_incidents__incident_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Correct Incident
+         * @description Correct extracted values (reviewer or admin). Only the fields sent change.
+         */
+        patch: operations["correct_incident_incidents__incident_id__patch"];
+        trace?: never;
+    };
+    "/incidents/{incident_id}/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Similar Incidents
+         * @description Past incidents like this one, each with the reasons it matched (ADR-043).
+         */
+        get: operations["similar_incidents_incidents__incident_id__similar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/incidents/{incident_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Incident
+         * @description Confirm the incident's values (reviewer or admin). Clears its review flags.
+         */
+        post: operations["verify_incident_incidents__incident_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/messages/{message_id}/feedback": {
         parameters: {
             query?: never;
@@ -359,6 +465,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * ActionStatus
+         * @enum {string}
+         */
+        ActionStatus: "open" | "in_progress" | "closed";
         /** Body_upload_document_documents_post */
         Body_upload_document_documents_post: {
             /**
@@ -469,6 +580,30 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** CorrectiveActionOut */
+        CorrectiveActionOut: {
+            /** Action Ref */
+            action_ref: string | null;
+            /** Description */
+            description: string;
+            /** Document Id */
+            document_id: string | null;
+            /** Due Date */
+            due_date: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Owner */
+            owner: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "extracted" | "csv" | "manual";
+            status: components["schemas"]["ActionStatus"] | null;
         };
         /** CreateUserRequest */
         CreateUserRequest: {
@@ -587,6 +722,65 @@ export interface components {
             /** Detail */
             detail: string;
         };
+        /**
+         * EvidenceItemOut
+         * @description One item of a list field (a contributing factor, ...) with its own quote.
+         */
+        EvidenceItemOut: {
+            /** Chunk Id */
+            chunk_id?: string | null;
+            /** Confidence */
+            confidence?: ("high" | "medium" | "low") | null;
+            /** Page */
+            page?: number | null;
+            /** Quote */
+            quote?: string | null;
+            /** Value */
+            value: string;
+        };
+        /** ExtractionOut */
+        ExtractionOut: {
+            /** Attempts */
+            attempts: number;
+            /** Cost Usd */
+            cost_usd: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Error */
+            error: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Input Tokens */
+            input_tokens: number | null;
+            /** Latency Ms */
+            latency_ms: number | null;
+            /** Model */
+            model: string | null;
+            /** Output Tokens */
+            output_tokens: number | null;
+            /** Prompt Version */
+            prompt_version: string | null;
+            /** Provider */
+            provider: string;
+            /** Source Row */
+            source_row: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "succeeded" | "failed";
+        };
         /** FeedbackIn */
         FeedbackIn: {
             /** Comment */
@@ -598,10 +792,58 @@ export interface components {
             rating: "up" | "down";
         };
         /**
+         * FieldEvidenceOut
+         * @description Where a value came from. Reports give a quote located in a chunk (page); CSV
+         *     rows give the row and column; a reviewer's value keeps the original it replaced.
+         */
+        FieldEvidenceOut: {
+            /** Chunk Id */
+            chunk_id?: string | null;
+            /** Column */
+            column?: string | null;
+            /** Confidence */
+            confidence?: ("high" | "medium" | "low") | null;
+            /** Corrected At */
+            corrected_at?: string | null;
+            /** Corrected By */
+            corrected_by?: string | null;
+            /** Document Id */
+            document_id?: string | null;
+            /** Extraction Id */
+            extraction_id?: string | null;
+            /** Items */
+            items?: components["schemas"]["EvidenceItemOut"][] | null;
+            /** Original */
+            original?: unknown;
+            original_evidence?: components["schemas"]["FieldEvidenceOut"] | null;
+            /** Page */
+            page?: number | null;
+            /** Quote */
+            quote?: string | null;
+            /** Row */
+            row?: number | null;
+            /** Site Rule */
+            site_rule?: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "report" | "csv" | "reviewer";
+            /** Written */
+            written?: string | null;
+        };
+        /**
          * FileType
          * @enum {string}
          */
         FileType: "pdf" | "docx" | "txt" | "csv";
+        /** FilterOptionOut */
+        FilterOptionOut: {
+            /** Count */
+            count: number;
+            /** Value */
+            value: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -619,6 +861,220 @@ export interface components {
              */
             status: "ok" | "error";
         };
+        /**
+         * IncidentCorrection
+         * @description Fields a reviewer can correct. Only the fields sent are changed; `null` clears a
+         *     value. Anything else (review status, org, incident ref) is rejected (422).
+         */
+        IncidentCorrection: {
+            /** Activity */
+            activity?: string | null;
+            /** Actual Consequence */
+            actual_consequence?: string | null;
+            /** Actual Severity */
+            actual_severity?: number | null;
+            /** Contributing Factors */
+            contributing_factors?: string[] | null;
+            /** Department */
+            department?: string | null;
+            /** Equipment */
+            equipment?: string | null;
+            /**
+             * Expected Updated At
+             * Format: date-time
+             */
+            expected_updated_at: string;
+            /** Hazard Category */
+            hazard_category?: string | null;
+            /** Incident Date */
+            incident_date?: string | null;
+            incident_type?: components["schemas"]["IncidentType"] | null;
+            /** Lessons Learned */
+            lessons_learned?: string | null;
+            /** Potential Consequence */
+            potential_consequence?: string | null;
+            /** Potential Severity */
+            potential_severity?: number | null;
+            /** Reason */
+            reason?: string | null;
+            /** Root Cause */
+            root_cause?: string | null;
+            /** Site Id */
+            site_id?: string | null;
+            /** Summary */
+            summary?: string | null;
+            /** Unsafe Acts */
+            unsafe_acts?: string[] | null;
+            /** Unsafe Conditions */
+            unsafe_conditions?: string[] | null;
+        };
+        /** IncidentDetailOut */
+        IncidentDetailOut: {
+            /** Activity */
+            activity: string | null;
+            /** Actual Consequence */
+            actual_consequence: string | null;
+            /** Actual Severity */
+            actual_severity: number | null;
+            /** Contributing Factors */
+            contributing_factors: string[];
+            /** Corrective Actions */
+            corrective_actions: components["schemas"]["CorrectiveActionOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Department */
+            department: string | null;
+            /** Equipment */
+            equipment: string | null;
+            /** Evidence */
+            evidence: {
+                [key: string]: components["schemas"]["FieldEvidenceOut"];
+            };
+            /** Extractions */
+            extractions: components["schemas"]["ExtractionOut"][];
+            /** Hazard Category */
+            hazard_category: string | null;
+            /** History */
+            history: components["schemas"]["ReviewEventOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Incident Date */
+            incident_date: string | null;
+            /** Incident Ref */
+            incident_ref: string | null;
+            incident_type: components["schemas"]["IncidentType"] | null;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            /** Lessons Learned */
+            lessons_learned: string | null;
+            /** Potential Consequence */
+            potential_consequence: string | null;
+            /** Potential Severity */
+            potential_severity: number | null;
+            /** Review Flags */
+            review_flags: {
+                [key: string]: unknown;
+            }[];
+            review_status: components["schemas"]["ReviewStatus"];
+            /** Reviewed At */
+            reviewed_at: string | null;
+            reviewed_by: components["schemas"]["UserRefOut"] | null;
+            /** Root Cause */
+            root_cause: string | null;
+            /** Site */
+            site: string | null;
+            /** Site Id */
+            site_id: string | null;
+            /** Sources */
+            sources: components["schemas"]["IncidentSourceOut"][];
+            /** Summary */
+            summary: string | null;
+            /** Title */
+            title: string;
+            /** Unsafe Acts */
+            unsafe_acts: string[];
+            /** Unsafe Conditions */
+            unsafe_conditions: string[];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * IncidentFiltersOut
+         * @description Choices for the library's filter controls, counted from the org's incidents.
+         */
+        IncidentFiltersOut: {
+            /** Activities */
+            activities: components["schemas"]["FilterOptionOut"][];
+            /** Hazard Categories */
+            hazard_categories: components["schemas"]["FilterOptionOut"][];
+            /** Incident Types */
+            incident_types: components["schemas"]["FilterOptionOut"][];
+            /** Sites */
+            sites: components["schemas"]["SiteOptionOut"][];
+        };
+        /** IncidentListItemOut */
+        IncidentListItemOut: {
+            /** Activity */
+            activity: string | null;
+            /** Actual Severity */
+            actual_severity: number | null;
+            /** Equipment */
+            equipment: string | null;
+            /** Flag Count */
+            flag_count: number;
+            /** Hazard Category */
+            hazard_category: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Incident Date */
+            incident_date: string | null;
+            /** Incident Ref */
+            incident_ref: string | null;
+            incident_type: components["schemas"]["IncidentType"] | null;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            /** Potential Severity */
+            potential_severity: number | null;
+            review_status: components["schemas"]["ReviewStatus"];
+            /** Site */
+            site: string | null;
+            /** Site Id */
+            site_id: string | null;
+            /** Summary */
+            summary: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** IncidentListOut */
+        IncidentListOut: {
+            /** Items */
+            items: components["schemas"]["IncidentListItemOut"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * IncidentSort
+         * @enum {string}
+         */
+        IncidentSort: "incident_date" | "actual_severity" | "potential_severity" | "incident_ref" | "site" | "updated_at";
+        /** IncidentSourceOut */
+        IncidentSourceOut: {
+            /** Csv Row */
+            csv_row: number | null;
+            doc_type: components["schemas"]["DocType"];
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            file_type: components["schemas"]["FileType"];
+            /** Filename */
+            filename: string;
+            /** Title */
+            title: string | null;
+        };
+        /**
+         * IncidentType
+         * @enum {string}
+         */
+        IncidentType: "injury" | "near_miss" | "property_damage" | "environmental" | "fire" | "gas_release" | "other";
         /** LoginRequest */
         LoginRequest: {
             /** Email */
@@ -712,6 +1168,35 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** ReviewEventOut */
+        ReviewEventOut: {
+            /** Action */
+            action: string;
+            /** Actor Id */
+            actor_id: string | null;
+            /** Actor Name */
+            actor_name: string | null;
+            /** After */
+            after: {
+                [key: string]: unknown;
+            } | null;
+            /** Before */
+            before: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Reason */
+            reason: string | null;
+        };
+        /**
+         * ReviewStatus
+         * @enum {string}
+         */
+        ReviewStatus: "unreviewed" | "verified" | "corrected";
         /**
          * Role
          * @description The three roles from the spec.
@@ -788,6 +1273,65 @@ export interface components {
             organization: components["schemas"]["OrgOut"];
             user: components["schemas"]["UserOut"];
         };
+        /** SimilarIncidentOut */
+        SimilarIncidentOut: {
+            /** Activity */
+            activity: string | null;
+            /** Components */
+            components: {
+                [key: string]: number;
+            };
+            /** Hazard Category */
+            hazard_category: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Incident Date */
+            incident_date: string | null;
+            /** Incident Ref */
+            incident_ref: string | null;
+            incident_type: components["schemas"]["IncidentType"] | null;
+            /** Reasons */
+            reasons: string[];
+            review_status: components["schemas"]["ReviewStatus"];
+            /** Score */
+            score: number;
+            /** Site */
+            site: string | null;
+            /** Title */
+            title: string;
+        };
+        /** SimilarIncidentsOut */
+        SimilarIncidentsOut: {
+            /**
+             * Incident Id
+             * Format: uuid
+             */
+            incident_id: string;
+            /** Matches */
+            matches: components["schemas"]["SimilarIncidentOut"][];
+            /** Statements */
+            statements: string[];
+        };
+        /** SiteOptionOut */
+        SiteOptionOut: {
+            /** Count */
+            count: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * SortOrder
+         * @enum {string}
+         */
+        SortOrder: "asc" | "desc";
         /**
          * SourceOut
          * @description A passage the model was given for an answer (cited or not).
@@ -850,6 +1394,16 @@ export interface components {
             is_active: boolean;
             role: components["schemas"]["Role"];
         };
+        /** UserRefOut */
+        UserRefOut: {
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -862,6 +1416,14 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VerifyRequest */
+        VerifyRequest: {
+            /**
+             * Expected Updated At
+             * Format: date-time
+             */
+            expected_updated_at: string;
         };
     };
     responses: never;
@@ -1739,6 +2301,368 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    list_incidents_incidents_get: {
+        parameters: {
+            query?: {
+                sort?: components["schemas"]["IncidentSort"];
+                order?: components["schemas"]["SortOrder"];
+                limit?: number;
+                offset?: number;
+                q?: string | null;
+                incident_type?: components["schemas"]["IncidentType"] | null;
+                site_id?: string | null;
+                hazard_category?: string | null;
+                activity?: string | null;
+                equipment?: string | null;
+                min_actual_severity?: number | null;
+                min_potential_severity?: number | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                review_status?: components["schemas"]["ReviewStatus"] | null;
+                flagged?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentListOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    incident_filters_incidents_filters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentFiltersOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_incident_incidents__incident_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetailOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correct_incident_incidents__incident_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentCorrection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetailOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    similar_incidents_incidents__incident_id__similar_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimilarIncidentsOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_incident_incidents__incident_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetailOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

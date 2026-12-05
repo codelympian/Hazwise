@@ -5,10 +5,7 @@ sources merge into one incident, a failure never wipes good values, and a review
 incident is never overwritten.
 """
 
-import uuid
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -16,8 +13,6 @@ from arq.worker import Retry
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import get_settings
-from app.core.roles import Role
 from app.db.models import (
     CorrectiveAction,
     Document,
@@ -26,47 +21,16 @@ from app.db.models import (
     IncidentExtraction,
     IncidentSource,
     Site,
-    User,
 )
-from app.db.repositories.base import OrgContext
-from app.documents.service import create_document
 from app.embeddings.fastembed_provider import FastEmbedProvider
 from app.incidents.service import extract_document, pending_documents
 from app.llm.base import LLMError, LLMRequest, StreamEvent, Tier
 from app.llm.mock import MockProvider
-from app.seed import seed_orgs
-from app.storage.local import get_storage
 from app.worker.extract import extract_incidents
 from app.worker.ingest import ingest_document
+from tests.integration.corpus import CORPUS, ingest_corpus_file
 
-CORPUS = Path(__file__).resolve().parents[3] / "data" / "synthetic" / "org_a"
-
-
-@dataclass(frozen=True)
-class Ingested:
-    """Plain IDs: ORM objects expire when a test re-reads rows the service wrote."""
-
-    id: uuid.UUID
-    org_id: uuid.UUID
-
-
-async def _ingest(session: AsyncSession, embedder: FastEmbedProvider, relative: str) -> Ingested:
-    await seed_orgs(session, get_settings().demo_password)
-    admin = (
-        await session.execute(select(User).where(User.email == "admin@kestrel.example"))
-    ).scalar_one()
-    path = CORPUS / relative
-    document = await create_document(
-        session,
-        OrgContext(admin.org_id, admin.id, Role.ADMIN),
-        get_storage(),
-        path.name,
-        path.read_bytes(),
-        max_bytes=20 * 1024 * 1024,
-    )
-    ingested = Ingested(document.id, document.org_id)
-    assert await ingest_document({"embedder": embedder}, str(ingested.id)) == "ready"
-    return ingested
+_ingest = ingest_corpus_file
 
 
 async def _incident(session: AsyncSession, ref: str) -> Incident:

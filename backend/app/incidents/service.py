@@ -532,7 +532,12 @@ async def _find_or_create_incident(
             session.add(created)
             await session.flush()
             return created
-    incident = await session.get(Incident, incident_id)
+    # Lock the row and re-read it: a reviewer saving at this moment holds the same lock
+    # (ADR-045), so we wait for them and then see the incident is reviewed, instead of
+    # deciding from a stale read and overwriting their correction.
+    incident = await session.get(
+        Incident, incident_id, with_for_update=True, populate_existing=True
+    )
     if incident is None:  # found or created above, in this transaction
         raise LookupError(f"Incident {incident_id} vanished mid-transaction")
     return incident
