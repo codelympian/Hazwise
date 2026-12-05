@@ -3,7 +3,7 @@
 _Last updated: 2026-12-05_
 
 ## Current phase
-**Phase 4, HSE Assistant: in progress** on branch `phase-4`. Backend done (provider layer, migration 0004, chat API with SSE, citation validation, feedback; ADR-038–040). Next: assistant UI, then the faithfulness/citation/refusal eval, then the real-provider check.
+**Phase 4, HSE Assistant: in progress** on branch `phase-4`. Backend, UI and the assistant eval are done and run on mock (ADR-038–041). Next: the real-provider check and eval run (needs credentials and spend approval), then review, PR and CI.
 
 ## Phase status
 | Phase | Status |
@@ -64,9 +64,20 @@ _Last updated: 2026-12-05_
 - [x] Migration 0004: conversations, messages, feedback, audit_log.
 - [x] Assistant pipeline `backend/app/assistant/` (prompt, citations, service) and API `backend/app/api/conversations.py` (SSE). ADR-039, ADR-040.
 - [x] Backend tests: 185 passing (13 assistant API integration tests, 27 new unit tests).
-- [ ] Assistant UI (conversation list, streaming, citation markers, evidence panel, document viewer at page, feedback).
-- [ ] Assistant eval (faithfulness, citation validity/support, refusal, injection, cost/latency).
-- [ ] Real-provider end-to-end check (needs `ant auth login` or ANTHROPIC_API_KEY in `.env`).
+- [x] Assistant UI (conversation list, streaming, citation chips, evidence panel, document viewer at the cited passage, feedback). Driven in a real browser (Edge via Playwright) with mock. axe-core WCAG 2.2 AA: 0 violations on 3 views, keyboard Tab order checked.
+- [x] Assistant eval `backend/app/evaluation/assistant.py` (`make eval-assistant`, `make eval-assistant-smoke`). ADR-041. Full mock run OK: 65 cases, every injection question retrieves the planted passage, citation validity 1.0 (mock always cites validly).
+- [ ] Real-provider end-to-end check and `make eval-assistant` (needs `ant auth login` or ANTHROPIC_API_KEY; about $2–3 on Opus 5.5).
+- Tests: backend 197, frontend 37.
+
+### Phase 4 known issues
+- OpenAI adapter is tested only against a fake client (no key).
+- A request racing the startup warm-up can load the embedding model twice (one-time, harmless but slow).
+- Some document titles repeat the code, e.g. "… (SP-03) (SP-03)" (ingestion title heuristic).
+- "Open original at page N" for PDFs needs a manual check: headless Edge can't render PDFs.
+- No rate limit on chat yet (planned with the Phase 9 hardening).
+- If the client disconnects mid-stream, the question is saved without an answer.
+- After deleting the open conversation, keyboard focus returns to the page body.
+- Refusal and grounding numbers from mock are meaningless; only real-provider runs are published.
 
 ## Known issues / shortcuts
 
