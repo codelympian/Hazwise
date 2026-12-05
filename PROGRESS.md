@@ -3,7 +3,7 @@
 _Last updated: 2026-12-05_
 
 ## Current phase
-**Phase 5, Incident intelligence: awaiting approval.** All 9 steps done on branch `phase-5`, PR #3. ADR-042 to ADR-047.
+**Phase 6, Risk knowledge engine: in progress** on branch `phase-6`. Planning: design decisions first.
 
 ## Phase status
 | Phase | Status |
@@ -13,8 +13,8 @@ _Last updated: 2026-12-05_
 | 2 Synthetic data & ingestion | ✅ Approved 2026-12-03 (phase commit 6e9e486 + fix 42ae7ea, pushed; CI green, 105 tests) |
 | 3 Retrieval & eval harness | ✅ Approved 2026-12-05 (PR #1, merge 12d50ac) |
 | 4 HSE Assistant | ✅ Approved 2026-12-05 (PR #2, merge 55d5935; CI green, 206 + 38 tests) |
-| 5 Incident intelligence | Awaiting approval (PR #3; backend 375 + frontend 61 tests) |
-| 6 Risk engine | Not started |
+| 5 Incident intelligence | ✅ Approved 2026-12-05 (PR #3, merge 3d8a8ef; CI green, 375 + 61 tests) |
+| 6 Risk engine | In progress (`phase-6`) |
 | 7 Pre-job analysis | Not started |
 | 8 Overview & analytics | Not started |
 | 9 Final eval & packaging | Not started |
@@ -150,5 +150,4 @@ _Last updated: 2026-12-05_
 - The UI wasn't clicked through in a real browser (no browser tool in this session). It's covered by component tests, the production build and live API checks.
 
 ## Next
-- **Phase 5: Incident intelligence** (in progress, plan above).
-- **Phase 6: Risk knowledge engine.** Taxonomy, rules and matrix from YAML; deterministic detector; fills incident `activity_codes` / `hazard_codes` (ADR-043).
+- **Phase 6: Risk knowledge engine** (in progress). Taxonomy, rules and matrix from YAML; deterministic detector; fills incident `activity_codes` / `hazard_codes` (ADR-043).
