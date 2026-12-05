@@ -112,9 +112,11 @@ erDiagram
         text_array unsafe_conditions
         text_array unsafe_acts
         text lessons_learned
-        text_array activity_codes "taxonomy codes, GIN index (similarity)"
-        text_array hazard_codes "taxonomy codes, GIN index (similarity)"
+        text_array activity_codes "taxonomy codes, GIN index added in Phase 6"
+        text_array hazard_codes "taxonomy codes, GIN index added in Phase 6"
         vector summary_embedding "vector(384) for semantic similarity"
+        jsonb field_evidence "field: source, extraction_id, quote, page, confidence"
+        jsonb review_flags "what a reviewer should check: conflicts, unmatched site"
         text review_status "unreviewed | verified | corrected"
         uuid reviewed_by FK
         timestamptz reviewed_at
@@ -133,11 +135,12 @@ erDiagram
         uuid org_id FK
         uuid document_id FK
         uuid incident_id FK "nullable: null when extraction failed"
+        int source_row "CSV data row, for CSV imports"
         text status "succeeded | failed"
-        text provider
+        text provider "LLM provider, or csv"
         text model
         text prompt_version
-        int attempts "1, or 2 after one repair retry"
+        int attempts "1, or 2 after one repair retry; 0 for CSV imports"
         jsonb raw_output "exactly what the LLM returned"
         jsonb validated_output "schema-valid values, NEVER edited"
         jsonb field_evidence "field: quote, chunk_id, page, confidence"
@@ -152,11 +155,13 @@ erDiagram
         uuid id PK
         uuid org_id FK
         uuid incident_id FK
+        text action_ref "e.g. CA-0001 from the CSV log, unique per org when present"
         text description
         text owner
         date due_date
-        text status "open | in_progress | closed"
+        text status "open | in_progress | closed; null when no source states it"
         text source "extracted | csv | manual"
+        uuid document_id FK "provenance; set null if the document is deleted"
     }
 ```
 
@@ -164,7 +169,9 @@ erDiagram
 - **The original extraction is immutable.** `incident_extractions.validated_output` is never edited. Reviewers correct the `incidents` row, every correction is written to `audit_log` (before/after), and `review_status` becomes `corrected`. The extraction eval compares `validated_output` with the ground truth, so corrections can't inflate the scores.
 - **Confidence is computed, not self-reported** (spec §5.5). It's stored per field inside `field_evidence`.
 - **`sites` was added in Phase 5 (ADR-042)**, after the ERD was approved: reports spell sites inconsistently, which would split filters and charts. The site as written stays in the extraction evidence.
-- **`activity_codes` / `hazard_codes` stay empty until Phase 6** (ADR-043): Phase 5 matches incidents on the extracted text fields plus `summary_embedding`; Phase 6 fills the codes from the taxonomy.
+- **`activity_codes` / `hazard_codes` stay empty until Phase 6** (ADR-043): Phase 5 matches incidents on the extracted text fields plus `summary_embedding`; Phase 6 fills the codes from the taxonomy and adds their GIN indexes with that data.
+- **Two foreign keys deliberately have no `ON DELETE`:** a site still used by incidents can't be deleted (merge or rename it instead), and an incident can't be deleted while extractions point at it, because extractions are the audit trail and the eval's input.
+- **CSV rows are extractions too** (`provider = csv`, `attempts = 0`), so every incident value traces back to a stored source, whether a report quote or a log row.
 - **`activity_codes` / `hazard_codes` are text arrays, not junction tables.** Similar-incident matching needs set overlap with a job's activities, which `&&` on a GIN-indexed array does in one query. The trade-off is that Postgres can't enforce a foreign key on array elements, so the application validates codes against the taxonomy.
 
 ---
@@ -377,7 +384,7 @@ erDiagram
 |---|---|
 | 2 | `documents`, `document_chunks` (vector(384) + HNSW, tsvector + GIN) |
 | 4 | `conversations`, `messages`, `feedback`, `audit_log` |
-| 5 | `incidents`, `incident_sources`, `incident_extractions`, `corrective_actions` |
+| 5 | `sites`, `incidents`, `incident_sources`, `incident_extractions`, `corrective_actions` |
 | 6 | `activities`, `hazards`, `activity_hazards`, `risk_rules`, `risk_matrix_config` |
 | 7 | `job_assessments`, `job_activities`, `risk_findings`, `finding_evidence` |
 

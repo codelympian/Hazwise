@@ -61,7 +61,7 @@ _Last updated: 2026-12-05_
 
 ## Phase 5 plan (tick as done)
 - [ ] 1. LLM layer: structured JSON output (a JSON schema on the request) for Anthropic, OpenAI and mock.
-- [ ] 2. Migration 0005: `sites`, `incidents`, `incident_sources`, `incident_extractions`, `corrective_actions` (ERD §2 + ADR-042). Sites seeded per org.
+- [x] 2. Migration 0005: `sites`, `incidents`, `incident_sources`, `incident_extractions`, `corrective_actions` (ERD §2 + ADR-042). Sites seeded per org.
 - [ ] 3. Extraction core `backend/app/incidents/`:
   - Pydantic incident schema;
   - prompt (fast tier) with schema validation and one repair retry;
