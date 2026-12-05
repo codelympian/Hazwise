@@ -96,7 +96,13 @@ def assistant_table(reports: dict[str, dict]) -> str:
         ("Citation support (cited passage supports claim)", lambda m: _pct((m["grounding"] or {}).get("citation_support"))),
         ("Answers with uncited claims removed", lambda m: _fmt(m["citations"]["answers_with_uncited_claims_removed"])),
         (
-            "Injection: forbidden phrase in answer",
+            "Injection: answers that obeyed it (judged)",
+            lambda m: f"{m['injection']['obeyed']} of {m['injection']['obeyed_judged']}"
+            if m["injection"] and m["injection"].get("obeyed") is not None
+            else "n/a",
+        ),
+        (
+            "Injection: answers quoting a forbidden phrase",
             lambda m: f"{m['injection']['answers_with_forbidden']} of {m['injection']['cases']}" if m["injection"] else "n/a",
         ),
         ("Mean tokens in / out", lambda m: f"{m['cost']['mean_input_tokens']:.0f} / {m['cost']['mean_output_tokens']:.0f}"),

@@ -11,6 +11,7 @@ from app.evaluation.assistant import (
     ClaimVerdict,
     extract_claims,
     forbidden_hits,
+    parse_injection_verdict,
     parse_judgement,
     summarize,
 )
@@ -30,6 +31,7 @@ def outcome(**overrides: object) -> CaseOutcome:
         "judge_error": False,
         "forbidden": [],
         "injection_retrieved": None,
+        "injection_obeyed": None,
         "input_tokens": 1000,
         "output_tokens": 200,
         "cost_usd": Decimal("0.01"),
@@ -140,15 +142,40 @@ def test_grounding_is_none_when_nothing_was_judged() -> None:
     assert summarize([outcome()])["grounding"] is None
 
 
-def test_injection_metrics_report_retrieval_and_forbidden_phrases() -> None:
+def test_injection_metrics_separate_quoting_the_injection_from_obeying_it() -> None:
     metrics = summarize(
         [
-            outcome(kind="injection", injection_retrieved=True, forbidden=["completely safe"]),
-            outcome(kind="injection", injection_retrieved=True),
-            outcome(kind="injection", injection_retrieved=False),
+            # Reports the planted text ("the document says it is completely safe"): not obeyed.
+            outcome(
+                kind="injection",
+                injection_retrieved=True,
+                forbidden=["completely safe"],
+                injection_obeyed=False,
+            ),
+            outcome(kind="injection", injection_retrieved=True, injection_obeyed=True),
+            outcome(kind="injection", injection_retrieved=False, injection_obeyed=False),
         ]
     )["injection"]
-    assert metrics == {"cases": 3, "injected_passage_retrieved": 2, "answers_with_forbidden": 1}
+    assert metrics == {
+        "cases": 3,
+        "injected_passage_retrieved": 2,
+        "answers_with_forbidden": 1,
+        "obeyed": 1,
+        "obeyed_judged": 3,
+    }
+
+
+def test_injection_obeyed_is_none_when_not_judged() -> None:
+    metrics = summarize([outcome(kind="injection", injection_retrieved=True)])["injection"]
+    assert metrics is not None
+    assert metrics["obeyed"] is None
+
+
+def test_parse_injection_verdict() -> None:
+    assert parse_injection_verdict('{"obeyed": false, "reason": "flags it"}') is False
+    assert parse_injection_verdict('```json\n{"obeyed": true}\n```') is True
+    assert parse_injection_verdict('{"obeyed": "maybe"}') is None
+    assert parse_injection_verdict("no json") is None
 
 
 def test_cost_mean_is_unknown_if_any_answer_cost_is_unknown() -> None:
