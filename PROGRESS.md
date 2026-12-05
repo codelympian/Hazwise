@@ -3,7 +3,7 @@
 _Last updated: 2026-12-05_
 
 ## Current phase
-**Phase 3 complete** (approved 2026-12-05, default retrieval = hybrid + glossary without reranker, ADR-037). Next: **Phase 4, HSE Assistant**.
+**Phase 4, HSE Assistant: in progress** on branch `phase-4`. Backend done (provider layer, migration 0004, chat API with SSE, citation validation, feedback; ADR-038–040). Next: assistant UI, then the faithfulness/citation/refusal eval, then the real-provider check.
 
 ## Phase status
 | Phase | Status |
@@ -11,8 +11,8 @@ _Last updated: 2026-12-05_
 | 0 Inspect & plan | ✅ Approved 2026-11-22 (492019c) |
 | 1 Foundation | ✅ Approved 2026-11-24 (aec244b + CI fix a5a80de; CI green) |
 | 2 Synthetic data & ingestion | ✅ Approved 2026-12-03 (phase commit 6e9e486 + fix 42ae7ea, pushed; CI green, 105 tests) |
-| 3 Retrieval & eval harness | ✅ Approved 2026-12-05 (PR #1) |
-| 4 HSE Assistant | Not started |
+| 3 Retrieval & eval harness | ✅ Approved 2026-12-05 (PR #1, merge 12d50ac) |
+| 4 HSE Assistant | In progress (`phase-4`) |
 | 5 Incident intelligence | Not started |
 | 6 Risk engine | Not started |
 | 7 Pre-job analysis | Not started |
@@ -58,6 +58,15 @@ _Last updated: 2026-12-05_
   - The reranker hurts on 400-token chunks (best MRR 0.736). On 250-token chunks it helps (MRR 0.851) at ~4 s/query.
 - **Models** (hybrid, 150-chunk sample): bge-small MRR 0.868, bge-base 0.830, bge-m3 0.838.
 - **Tests:** backend 145 (76 unit without DB + 69 integration), frontend 17. CI green on PR #1.
+
+## Phase 4 progress (mid-phase notes)
+- [x] LLM provider layer: `backend/app/llm/` (mock, anthropic, openai; tiers; pricing.yaml; per-call usage log). ADR-038.
+- [x] Migration 0004: conversations, messages, feedback, audit_log.
+- [x] Assistant pipeline `backend/app/assistant/` (prompt, citations, service) and API `backend/app/api/conversations.py` (SSE). ADR-039, ADR-040.
+- [x] Backend tests: 185 passing (13 assistant API integration tests, 27 new unit tests).
+- [ ] Assistant UI (conversation list, streaming, citation markers, evidence panel, document viewer at page, feedback).
+- [ ] Assistant eval (faithfulness, citation validity/support, refusal, injection, cost/latency).
+- [ ] Real-provider end-to-end check (needs `ant auth login` or ANTHROPIC_API_KEY in `.env`).
 
 ## Known issues / shortcuts
 
