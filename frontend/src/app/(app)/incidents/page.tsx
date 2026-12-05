@@ -1,24 +1,23 @@
-import { TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { EmptyState } from "@/components/empty-state";
+import { IncidentsTable } from "@/components/incidents/incidents-table";
 import { PageHeader } from "@/components/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Incident Library" };
 
-export default function Page() {
+export default function IncidentsPage() {
   return (
     <>
       <PageHeader
         title="Incident Library"
-        description="Incidents extracted from your reports, with evidence for every field and human review."
+        description="Incidents extracted from your reports and incident log. Every value links to its source, with a confidence computed by rule, and reviewers can verify or correct each one."
       />
-      <EmptyState
-        icon={TriangleAlert}
-        title="No incidents extracted yet"
-        description="Each extracted field will show its source passage and a computed confidence level. Reviewers can verify or correct every value."
-        phase={5}
-      />
+      {/* The table keeps its filters in the URL (?site_id=…), read with useSearchParams. */}
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <IncidentsTable />
+      </Suspense>
     </>
   );
 }
