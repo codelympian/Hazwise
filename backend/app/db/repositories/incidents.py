@@ -145,8 +145,10 @@ class IncidentRepository(OrgScopedRepository[Incident]):
         rows = await self.session.execute(
             select(*_LIST_COLUMNS)
             .where(*where)
-            # Blanks last either way; id makes the order (and so the pages) stable.
-            .order_by(ordering.nulls_last(), Incident.id)
+            # Blanks last either way; ties newest first; id keeps the pages stable.
+            .order_by(
+                ordering.nulls_last(), Incident.incident_date.desc().nulls_last(), Incident.id
+            )
             .limit(limit)
             .offset(offset)
         )

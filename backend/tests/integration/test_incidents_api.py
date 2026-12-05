@@ -176,6 +176,13 @@ async def test_library_sort_and_pages(client: AsyncClient, session: AsyncSession
         "IR-0003",
         "IL-0004",
     ]
+    # Ties (two incidents at Kestrel) fall back to newest first, not to a random id.
+    assert await _refs(client, sort="site", order="asc") == [
+        "IR-0001",
+        "IR-0003",
+        "NM-0002",
+        "IL-0004",
+    ]
     assert await _refs(client, sort="incident_ref", order="asc", limit=2, offset=1) == [
         "IR-0001",
         "IR-0003",

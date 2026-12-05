@@ -55,7 +55,7 @@ def test_everything_shared_scores_one_and_explains_each_part() -> None:
         "same activity: Hot work (welding and grinding)",
         "same hazard: Fire and explosion",
         "same equipment: Vessel V-310 manway",
-        "same type: fire",
+        "same type: Fire",  # the label, not the stored value
         "shared factors: Time pressure, Permit issued without site visit",
         "similar description",
     ]

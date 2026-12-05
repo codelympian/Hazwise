@@ -24,6 +24,7 @@ from sqlalchemy import func, or_, select, union
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.incident import Incident
+from app.incidents.merge import TYPE_LABELS
 
 WEIGHTS = {
     "activity": 0.20,
@@ -47,6 +48,8 @@ _LABELS = {
     "incident_type": "same type",
 }
 _SPACE = re.compile(r"\s+")
+# Readable type names for explanations ("same type: Near miss"); titles say "Incident".
+_TYPE_NAMES = {**TYPE_LABELS, "other": "Other"}
 
 
 def _key(value: str | None) -> str | None:
@@ -96,7 +99,8 @@ def score_match(target: IncidentFacts, other: IncidentFacts) -> Match:
         mine, theirs = getattr(target, name), getattr(other, name)
         if _key(mine) is not None and _key(mine) == _key(theirs):
             components[name] = WEIGHTS[name]
-            reasons.append(f"{label}: {theirs.strip()}")
+            shown = _TYPE_NAMES.get(theirs, theirs) if name == "incident_type" else theirs
+            reasons.append(f"{label}: {shown.strip()}")
 
     target_factors = {_key(f) for f in target.contributing_factors} - {None}
     other_factors = {_key(f): f for f in other.contributing_factors if _key(f)}
