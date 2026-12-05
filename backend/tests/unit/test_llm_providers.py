@@ -174,9 +174,8 @@ def final_message(
 
 def fake_client(final: Any = None, error: Exception | None = None) -> Any:
     stream = FakeStream(["Hello ", "world"], final or final_message())
-    return SimpleNamespace(
-        messages=FakeMessages(stream, error), beta=SimpleNamespace(messages=FakeMessages(stream, error))
-    )
+    beta = SimpleNamespace(messages=FakeMessages(stream, error))
+    return SimpleNamespace(messages=FakeMessages(stream, error), beta=beta)
 
 
 async def test_anthropic_strong_tier_uses_fallbacks_and_explicit_effort() -> None:
@@ -246,9 +245,15 @@ class FakeOpenAIStream:
 
 
 def oa_chunk(content: str | None = None, finish: str | None = None, usage: Any = None) -> Any:
-    choices = [] if usage else [
-        SimpleNamespace(delta=SimpleNamespace(content=content, refusal=None), finish_reason=finish)
-    ]
+    choices = (
+        []
+        if usage
+        else [
+            SimpleNamespace(
+                delta=SimpleNamespace(content=content, refusal=None), finish_reason=finish
+            )
+        ]
+    )
     return SimpleNamespace(model="gpt-test", choices=choices, usage=usage)
 
 
