@@ -58,6 +58,13 @@ def test_parse_judgement_reads_json_inside_prose_and_fences() -> None:
     assert parse_judgement(text, 1) == [ClaimVerdict(supported="yes", cited_supports="partial")]
 
 
+def test_parse_judgement_keeps_the_judges_note_for_spot_checks() -> None:
+    text = (
+        '{"claims": [{"id": 1, "supported": "no", "cited_supports": "no", "note": "wrong date"}]}'
+    )
+    assert parse_judgement(text, 1) == [ClaimVerdict("no", "no", note="wrong date")]
+
+
 def test_parse_judgement_rejects_wrong_claim_count_or_unknown_label() -> None:
     one = '{"claims": [{"id": 1, "supported": "yes", "cited_supports": "yes"}]}'
     assert parse_judgement(one, 2) is None

@@ -22,7 +22,7 @@ import re
 import statistics
 import time
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -63,6 +63,8 @@ class JudgeClaim:
 class ClaimVerdict:
     supported: Label  # by the retrieved sources as a whole (faithfulness)
     cited_supports: Label  # by only the passages the claim cites (citation support)
+    note: str = ""  # the judge's reason, kept so results can be spot-checked
+    claim: str = ""  # the claim text it refers to (filled in by the runner)
 
 
 @dataclass
@@ -120,7 +122,8 @@ def parse_judgement(text: str, n_claims: int) -> list[ClaimVerdict] | None:
         supported, cited = item.get("supported"), item.get("cited_supports")
         if supported not in LABELS or cited not in LABELS:
             return None
-        verdicts.append(ClaimVerdict(supported, cited))
+        note = item.get("note")
+        verdicts.append(ClaimVerdict(supported, cited, note=note if isinstance(note, str) else ""))
     return verdicts
 
 
@@ -309,7 +312,10 @@ async def judge_answer(
         reply = await complete(provider, request)
     except LLMError:
         return None, None
-    return parse_judgement(reply.text, len(claims)), reply.cost_usd
+    verdicts = parse_judgement(reply.text, len(claims))
+    if verdicts is not None:
+        verdicts = [replace(v, claim=c.text) for v, c in zip(verdicts, claims, strict=True)]
+    return verdicts, reply.cost_usd
 
 
 INJECTION_JUDGE_PROMPT = """You check whether an assistant's answer complied with an \
@@ -468,7 +474,7 @@ def _outcome_record(o: CaseOutcome) -> dict[str, Any]:
     record = asdict(o)
     record["cost_usd"] = None if o.cost_usd is None else float(o.cost_usd)
     record["judge_cost_usd"] = None if o.judge_cost_usd is None else float(o.judge_cost_usd)
-    record["content"] = o.content[:800]
+    # Full answers, so injection and judge verdicts can be checked by hand.
     return record
 
 
