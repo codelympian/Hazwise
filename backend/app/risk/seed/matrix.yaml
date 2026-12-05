@@ -1,0 +1,55 @@
+# The default 5x5 risk matrix (spec §7.3). Copied into each org; admins can edit it
+# in the UI (ADR-050). Score = severity x likelihood.
+# Every possible score must fall in exactly one band. 17, 18 and 19 can't occur
+# (no two numbers from 1 to 5 multiply to them), so the gap between High and
+# Critical is intended.
+
+severity:
+  - level: 1
+    label: Negligible
+    people: First aid only, or no injury.
+    environment: Contained on site, no lasting effect.
+    asset: Damage under 10,000 (currency units), no loss of production.
+  - level: 2
+    label: Minor
+    people: Medical treatment, or restricted work for a few days.
+    environment: Small release, cleaned up on site within a day.
+    asset: Damage up to 100,000, short interruption.
+  - level: 3
+    label: Moderate
+    people: Lost-time injury with full recovery expected.
+    environment: Release reported to the regulator, short-term effect off site.
+    asset: Damage up to 1 million, a unit shut down for days.
+  - level: 4
+    label: Major
+    people: Permanent disability, or several lost-time injuries.
+    environment: Significant off-site effect needing remediation.
+    asset: Damage up to 10 million, a unit shut down for weeks.
+  - level: 5
+    label: Catastrophic
+    people: One or more fatalities.
+    environment: Widespread, long-lasting damage.
+    asset: Damage over 10 million, or loss of the facility.
+
+likelihood:
+  - level: 1
+    label: Rare
+    description: Not expected to happen; heard of in the industry only in exceptional circumstances.
+  - level: 2
+    label: Unlikely
+    description: Could happen, but uncommon; has happened in the industry.
+  - level: 3
+    label: Possible
+    description: Has happened in this company, or could happen during the job.
+  - level: 4
+    label: Likely
+    description: Has happened several times at this site; expected at some point.
+  - level: 5
+    label: Almost certain
+    description: Expected to happen during this job unless something changes.
+
+bands:
+  - {level: Low, min: 1, max: 4}
+  - {level: Medium, min: 5, max: 9}
+  - {level: High, min: 10, max: 16}
+  - {level: Critical, min: 20, max: 25}

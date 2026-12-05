@@ -1,0 +1,43 @@
+# Safeguard checks (ADR-048). A job confirms the checks in place; a rule with
+# `controls_missing_any` fires when one of its checks isn't confirmed. An unticked
+# check counts as missing, on purpose: skipping the checklist gives more findings.
+
+- code: isolation_verified
+  name: Isolation verified
+  description: Energy sources are isolated, locked and tagged, and zero energy is proven by test before work starts.
+
+- code: gas_test_done
+  name: Gas test done
+  description: The atmosphere was tested for oxygen, flammable gas and toxic gas immediately before the work, by a competent person.
+
+- code: continuous_gas_monitoring
+  name: Continuous gas monitoring
+  description: A gas detector stays in the work area for the whole job, with agreed alarm limits.
+
+- code: ventilation_in_place
+  name: Ventilation in place
+  description: Forced or adequate natural ventilation keeps vapours and fumes below exposure limits.
+
+- code: utility_survey_done
+  name: Utility survey done
+  description: Drawings were checked and the area scanned for buried cables and pipes before digging.
+
+- code: exclusion_zone_set
+  name: Exclusion zone set
+  description: The area around the work is barriered and signed, and only authorised people may enter.
+
+- code: lift_plan_approved
+  name: Lift plan approved
+  description: A lift plan covering load, rigging, crane set-up and the area below was approved by a competent person.
+
+- code: fall_protection_in_place
+  name: Fall protection in place
+  description: Edge protection, guardrails or a fall-arrest system with an anchor point is in place for work at height.
+
+- code: fire_watch_assigned
+  name: Fire watch assigned
+  description: A trained fire watch with an extinguisher stays during hot work and for a set time after it ends.
+
+- code: rescue_plan_in_place
+  name: Rescue plan in place
+  description: A confined-space rescue plan, standby person and rescue equipment are ready before entry.

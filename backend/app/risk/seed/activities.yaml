@@ -1,0 +1,186 @@
+# Activities (spec §7.1), each with the hazards it can cause and why.
+# Copied into each org by `make seed`; read-only in the UI (ADR-050).
+# Synonyms are matched as whole words after normalising case and spacing. They
+# recognise activities in incident text (ADR-051) and in a job's free-text lines
+# (Phase 7). The spec's "fuel/chemical transfer" is two activities here, because
+# its own example rule names fuel_transfer and chemical_transfer separately.
+
+- code: hot_work
+  name: Hot work
+  description: Work that produces heat or sparks, such as welding, cutting, grinding or brazing.
+  synonyms: [hot work, welding, welder, grinding, grinder, cutting torch, oxy-acetylene, brazing, flame cutting]
+  hazards:
+    - hazard: fire
+      rationale: Sparks, spatter and hot metal can ignite nearby combustible material.
+    - hazard: flammable_atmosphere
+      rationale: Hot work is an ignition source for any flammable gas or vapour in the area.
+    - hazard: burns
+      rationale: Hot surfaces, molten metal and spatter cause burns.
+    - hazard: hazardous_fumes
+      rationale: Welding and cutting give off metal fumes and gases.
+
+- code: confined_space_entry
+  name: Confined-space entry
+  description: Entering an enclosed space with limited access, such as a vessel, tank, pit or manhole.
+  synonyms: [confined space, confined-space, vessel entry, tank entry, manhole entry]
+  hazards:
+    - hazard: oxygen_deficiency
+      rationale: Purging, rusting or poor ventilation can leave too little oxygen to breathe.
+    - hazard: toxic_gas
+      rationale: Residues and sludge can release toxic gases such as H2S into the space.
+    - hazard: flammable_atmosphere
+      rationale: Flammable vapour can collect in an enclosed space.
+    - hazard: engulfment
+      rationale: Loose material or liquid can flow in and trap the entrant.
+
+- code: work_at_height
+  name: Work at height
+  description: Work where a person could fall a distance and be injured, including from ladders and platforms.
+  synonyms: [work at height, working at height, at height, ladder, roof work, MEWP, elevated platform]
+  hazards:
+    - hazard: falls_from_height
+      rationale: Unprotected edges, ladders and platforms can lead to a fall.
+    - hazard: falling_objects
+      rationale: Tools and materials can be dropped onto people below.
+
+- code: electrical_work
+  name: Electrical work
+  description: Work on or near electrical equipment, circuits or switchgear.
+  synonyms: [electrical work, electrical maintenance, switchgear, electrician, cable termination, live work]
+  hazards:
+    - hazard: electrocution
+      rationale: Contact with live conductors can cause electric shock.
+    - hazard: arc_flash
+      rationale: Switching or faults can release an arc flash.
+
+- code: energy_isolation
+  name: Energy isolation (LOTO)
+  description: Isolating, locking and tagging energy sources before work, and proving zero energy.
+  synonyms: [LOTO, lockout, lock out, tagout, tag out, isolation, de-isolation]
+  hazards:
+    - hazard: stored_energy
+      rationale: An incomplete or unproven isolation leaves stored energy that can be released.
+    - hazard: electrocution
+      rationale: An electrical isolation on the wrong point leaves the equipment live.
+
+- code: lifting
+  name: Lifting operations
+  description: Lifting loads with cranes, hoists, chain blocks or other lifting equipment.
+  synonyms: [lifting, lift, crane, hoist, chain block, rigging, slinging, suspended load]
+  hazards:
+    - hazard: falling_objects
+      rationale: A failed sling, hook or rigging can drop the load.
+    - hazard: struck_by
+      rationale: A swinging load can hit people or structures.
+    - hazard: caught_between
+      rationale: People guiding a load can be crushed between it and a structure.
+
+- code: excavation
+  name: Excavation
+  description: Digging trenches, pits or holes, by hand or with machinery.
+  synonyms: [excavation, excavating, digging, trench, trenching, breaking ground]
+  hazards:
+    - hazard: buried_services
+      rationale: Digging can strike buried cables or pipes.
+    - hazard: structural_collapse
+      rationale: Unsupported trench walls can collapse.
+    - hazard: engulfment
+      rationale: A trench collapse can bury people working in it.
+
+- code: chemical_handling
+  name: Chemical handling
+  description: Using, decanting or mixing chemicals, such as acids, caustics and solvents.
+  synonyms: [chemical handling, handling chemicals, decanting, caustic, acid dosing, solvent]
+  hazards:
+    - hazard: chemical_exposure
+      rationale: Splashes and vapours can harm skin, eyes and lungs.
+    - hazard: environmental_release
+      rationale: Spilled chemicals can reach drains or ground.
+
+- code: fuel_transfer
+  name: Fuel transfer
+  description: Moving fuel between tanks, bowsers, drums and equipment, including refuelling.
+  synonyms: [fuel transfer, refuelling, refueling, fuel bowser, bunkering, diesel transfer, fuelling]
+  hazards:
+    - hazard: flammable_atmosphere
+      rationale: Transfer can release flammable vapour at the connection and vents.
+    - hazard: environmental_release
+      rationale: Overfills and leaking hoses spill fuel.
+
+- code: chemical_transfer
+  name: Chemical transfer
+  description: Moving chemicals between containers, tanks or tankers by pump, hose or gravity.
+  synonyms: [chemical transfer, tanker offloading, offloading, product transfer, pumping chemicals]
+  hazards:
+    - hazard: chemical_exposure
+      rationale: Hose and coupling failures can spray chemicals.
+    - hazard: toxic_gas
+      rationale: Some chemicals release toxic vapour during transfer.
+    - hazard: environmental_release
+      rationale: Leaks and overfills spill chemicals.
+
+- code: pressure_testing
+  name: Pressure testing
+  description: Testing pipework or vessels with water or gas under pressure.
+  synonyms: [pressure test, pressure testing, hydrotest, hydrostatic test, pneumatic test, leak test]
+  hazards:
+    - hazard: pressure_release
+      rationale: A failing joint or blank can release pressure violently.
+    - hazard: struck_by
+      rationale: Failing components can be thrown out at high speed.
+
+- code: mechanical_maintenance
+  name: Mechanical maintenance
+  description: Repairing or servicing pumps, valves, compressors and other mechanical equipment.
+  synonyms: [mechanical maintenance, pump repair, valve repair, overhaul, bearing replacement, maintenance]
+  hazards:
+    - hazard: stored_energy
+      rationale: Springs, pressure and gravity can release energy during dismantling.
+    - hazard: caught_between
+      rationale: Moving parts can trap hands if equipment starts unexpectedly.
+    - hazard: manual_handling
+      rationale: Heavy components are often moved by hand.
+
+- code: scaffolding
+  name: Scaffolding
+  description: Erecting, altering or dismantling scaffolds.
+  synonyms: [scaffolding, scaffold, scaffolder, scaffold erection, scaffold dismantling]
+  hazards:
+    - hazard: falls_from_height
+      rationale: Scaffolders work at the unprotected edge while building.
+    - hazard: falling_objects
+      rationale: Tubes, fittings and boards can be dropped.
+    - hazard: structural_collapse
+      rationale: An incomplete or overloaded scaffold can collapse.
+
+- code: radiography
+  name: Industrial radiography
+  description: Inspecting welds and materials with gamma or X-ray sources.
+  synonyms: [radiography, gamma radiography, X-ray inspection, NDT radiography]
+  hazards:
+    - hazard: ionising_radiation
+      rationale: The source exposes anyone inside the controlled area to radiation.
+
+- code: vehicle_movement
+  name: Vehicle movement
+  description: Driving or reversing vehicles, forklifts and mobile plant on site.
+  synonyms: [vehicle movement, reversing, forklift, mobile plant, delivery vehicle, truck movement]
+  hazards:
+    - hazard: vehicle_collision
+      rationale: Vehicles can strike people, structures or other vehicles.
+    - hazard: struck_by
+      rationale: Loads can fall from forklifts and trucks.
+
+- code: line_breaking
+  name: Line breaking
+  description: Opening a pipe, flange or vessel that has held process fluid.
+  synonyms: [line breaking, line break, breaking containment, flange break, opening the line]
+  hazards:
+    - hazard: pressure_release
+      rationale: Trapped pressure is released when the line is opened.
+    - hazard: chemical_exposure
+      rationale: Residual process fluid can spray out.
+    - hazard: flammable_atmosphere
+      rationale: Flammable residues can vaporise when the line is opened.
+    - hazard: toxic_gas
+      rationale: Process fluids can release toxic gas such as H2S.

@@ -1,0 +1,128 @@
+# Hazards (spec §7.1). Copied into each org by `make seed`; read-only in the UI (ADR-050).
+# Synonyms are whole words or phrases used to recognise the hazard in incident text
+# (ADR-051). Keep them specific: a vague synonym tags unrelated incidents.
+
+- code: flammable_atmosphere
+  name: Flammable atmosphere
+  description: Flammable gas or vapour in the air at a concentration that can ignite.
+  synonyms: [flammable vapour, flammable gas, explosive atmosphere, LEL, vapour cloud, fire and explosion]
+
+- code: toxic_gas
+  name: Toxic gas (H2S and others)
+  description: Gases such as hydrogen sulphide or carbon monoxide that can harm or kill at low concentrations.
+  synonyms: [H2S, hydrogen sulphide, hydrogen sulfide, carbon monoxide, toxic gas, toxic gas release, gas release]
+
+- code: oxygen_deficiency
+  name: Oxygen deficiency
+  description: Too little oxygen to breathe safely, often in enclosed spaces or after nitrogen purging.
+  synonyms: [oxygen deficient, low oxygen, nitrogen purge, asphyxiation, hazardous atmosphere]
+
+- code: stored_energy
+  name: Stored energy
+  description: Energy left in equipment after shutdown, such as springs, hydraulics, pressure or gravity.
+  synonyms: [stored energy, residual pressure, hydraulic pressure, spring tension, trapped pressure]
+
+- code: falling_objects
+  name: Falling or dropped objects
+  description: Tools, materials or loads falling from height onto people or equipment below.
+  synonyms: [dropped object, dropped objects, falling object, falling objects, dropped load, fell from the load]
+
+- code: falls_from_height
+  name: Falls from height
+  description: A person falling from a raised surface, ladder, scaffold or edge.
+  synonyms: [fall from height, falls from height, fell from, fall arrest]
+
+- code: electrocution
+  name: Electric shock
+  description: Contact with live electrical conductors causing shock or electrocution.
+  synonyms: [electric shock, electrocution, live conductor, energised circuit, electrical]
+
+- code: arc_flash
+  name: Arc flash
+  description: An electrical arc releasing intense heat and light during switching or a fault.
+  synonyms: [arc flash, arcing, flashover]
+
+- code: pressure_release
+  name: Uncontrolled pressure release
+  description: Sudden release of gas, liquid or stored pressure from equipment or pipework.
+  synonyms: [pressure release, loss of containment, pipe burst, blowout, leak under pressure]
+
+- code: chemical_exposure
+  name: Chemical exposure
+  description: Skin, eye or inhalation contact with harmful chemicals.
+  synonyms: [chemical exposure, chemical burn, splash, corrosive, caustic, acid]
+
+- code: engulfment
+  name: Engulfment
+  description: Being buried or surrounded by loose material or liquid, for example in a vessel or trench.
+  synonyms: [engulfment, engulfed, buried by]
+
+- code: struck_by
+  name: Struck by moving objects
+  description: Being hit by a swinging load, moving equipment or a released component.
+  synonyms: [struck by, swinging load, hit by the load, load swing]
+
+- code: buried_services
+  name: Buried services
+  description: Underground cables or pipes that can be struck during digging.
+  synonyms: [buried cable, buried services, underground cable, underground utilities, cable strike]
+
+- code: fire
+  name: Fire
+  description: Combustion of materials, causing burns, damage and smoke.
+  synonyms: [fire, flames, ignition, smouldering]
+
+- code: ionising_radiation
+  name: Ionising radiation
+  description: Radiation from industrial radiography sources that harms people without being seen.
+  synonyms: [radiation, radiography source, gamma source, ionising radiation]
+
+- code: vehicle_collision
+  name: Vehicle collision
+  description: Vehicles striking people, structures or other vehicles on site.
+  synonyms: [vehicle collision, reversing vehicle, struck by a vehicle, forklift collision]
+
+- code: caught_between
+  name: Caught in or between
+  description: Body parts caught in moving machinery or crushed between objects.
+  synonyms: [caught between, crushed, entanglement, pinch point, nip point]
+
+- code: structural_collapse
+  name: Structural collapse
+  description: Collapse of scaffolds, trench walls, supports or structures.
+  synonyms: [collapse, trench collapse, scaffold collapse, structural failure]
+
+- code: burns
+  name: Burns from hot surfaces
+  description: Contact with hot surfaces, molten metal, spatter or steam.
+  synonyms: [burn, burns, hot surface, spatter, steam]
+
+- code: environmental_release
+  name: Environmental release
+  description: Spills or releases of oil, fuel or chemicals to ground, drains or water.
+  synonyms: [spill, environmental release, oil spill, drain contamination, release to ground]
+
+- code: hazardous_fumes
+  name: Hazardous fumes
+  description: Fumes or dust from welding, cutting or chemical processes.
+  synonyms: [welding fumes, fumes, dust]
+
+- code: noise
+  name: Noise
+  description: Noise loud enough to damage hearing or mask alarms.
+  synonyms: [noise, hearing damage]
+
+- code: manual_handling
+  name: Manual handling
+  description: Lifting, carrying or pushing loads by hand, causing strain injuries.
+  synonyms: [manual handling, back strain, lifting by hand]
+
+- code: slips_trips
+  name: Slips and trips
+  description: Slipping or tripping on wet surfaces, hoses, cables or uneven ground.
+  synonyms: [slip, trip, slipped, tripped]
+
+- code: heat_stress
+  name: Heat stress
+  description: Working in high temperatures or heavy protective clothing, causing heat illness.
+  synonyms: [heat stress, heat exhaustion, dehydration]
