@@ -61,6 +61,7 @@ def upgrade() -> None:
         "incidents",
         sa.Column("incident_ref", sa.String(length=40), nullable=True),
         sa.Column("title", sa.String(length=300), nullable=False),
+        sa.Column("summary", sa.Text(), nullable=True),
         sa.Column("incident_date", sa.Date(), nullable=True),
         sa.Column("site", sa.Text(), nullable=True),
         sa.Column("site_id", sa.Uuid(), nullable=True),

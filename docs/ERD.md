@@ -94,7 +94,8 @@ erDiagram
         uuid id PK
         uuid org_id FK
         text incident_ref "e.g. IR-0042, unique per org when present"
-        text title
+        text title "built from type, activity and site"
+        text summary "what happened; shown in the library and embedded"
         date incident_date "nullable: never fabricated"
         text site "canonical name when matched, else as written"
         uuid site_id FK "nullable: unmatched sites are flagged for review"

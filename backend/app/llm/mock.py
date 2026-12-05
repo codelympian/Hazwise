@@ -120,6 +120,11 @@ class MockProvider:
             text = mock_answer(prompt)
         elif request.purpose == "judge":
             text = '{"mock": true}'
+        elif request.purpose == "extract":
+            # The document is in the first user turn (later turns are repair requests).
+            from app.incidents.mock_extract import mock_extraction
+
+            text = mock_extraction(request.messages[0].content if request.messages else "")
         else:
             text = f"[MOCK] {prompt[:200]}"
 

@@ -141,7 +141,10 @@ class Incident(UUIDPrimaryKeyMixin, OrgOwnedMixin, TimestampMixin, Base):
     )
 
     incident_ref: Mapped[str | None] = mapped_column(String(40))
+    # Built from type, activity and site (never written by the model).
     title: Mapped[str] = mapped_column(String(300), nullable=False)
+    # What happened, in a sentence or two: shown in the library and embedded.
+    summary: Mapped[str | None] = mapped_column(Text)
     incident_date: Mapped[date | None] = mapped_column(Date)  # never fabricated
     site: Mapped[str | None] = mapped_column(Text)  # canonical when matched, else as written
     site_id: Mapped[uuid.UUID | None] = mapped_column()
