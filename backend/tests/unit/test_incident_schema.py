@@ -111,3 +111,30 @@ def test_llm_schema_fits_provider_structured_output_rules() -> None:
     banned = {"minimum", "maximum", "minLength", "maxLength", "format", "pattern"}
     assert not [n for n in _walk(schema) if banned & n.keys()]
     assert set(schema["properties"]) == {*SCALAR_FIELDS, *LIST_FIELDS, "corrective_actions"}
+
+
+def test_llm_schema_stays_under_anthropics_union_limit() -> None:
+    # Anthropic rejects a structured-output schema with more than 16 parameters that
+    # are unions (anyOf or a list of types), e.g. nullable strings: a 400 on every
+    # real extraction (found by the extraction eval, ADR-047).
+    nodes = _walk(llm_json_schema())
+    unions = [n for n in nodes if "anyOf" in n or isinstance(n.get("type"), list)]
+    assert len(unions) <= 16
+
+
+def test_empty_strings_mean_not_stated_for_dates_types_and_due_dates() -> None:
+    # The LLM schema has no nulls for these (ADR-047): "" is how the model says "not stated".
+    action = {"description": "Re-label buckets", "owner": "", "due_date": "", "quote": ""}
+    result = parse_extraction(
+        json.dumps(
+            _payload(
+                incident_date={"value": "", "quote": ""},
+                incident_type={"value": "", "quote": ""},
+                corrective_actions=[action],
+            )
+        )
+    )
+    assert result.incident_date.value is None
+    assert result.incident_type.value is None
+    assert result.corrective_actions[0].due_date is None
+    assert result.corrective_actions[0].owner is None

@@ -20,7 +20,7 @@ from app.incidents.schema import (
 )
 from app.llm.base import ChatMessage, LLMProvider, LLMRequest, complete
 
-PROMPT_VERSION = "extract-v1"
+PROMPT_VERSION = "extract-v2"  # v2: "" instead of null for "not stated" (ADR-047)
 MAX_OUTPUT_TOKENS = 4096
 
 SYSTEM_PROMPT = """\
@@ -34,8 +34,9 @@ Rules:
 - Return JSON matching the schema. For every value, `quote` is the exact text copied \
 from the document that states it: copy, don't paraphrase, and keep it to the line or \
 sentence that holds the value.
-- Use null when the document doesn't state a value. Never guess, and never fill a gap \
-from general knowledge. The report date is not the incident date.
+- When the document doesn't state a value, use an empty string (null for a \
+severity), with an empty quote. Never guess, and never fill a gap from general \
+knowledge. The report date is not the incident date.
 - Dates as YYYY-MM-DD. Severities are integers from 1 to 5.
 - If the document gives two values for the same thing (for example an initial \
 severity later revised by the investigation), use the final, investigated value and \

@@ -73,13 +73,34 @@ class RefField(_Strict):
     quote: Quote = None
 
 
+_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def _blank_or_iso_date(value: Any) -> Any:
+    """A blank means "not stated" (the LLM schema has no nulls here, ADR-047);
+    otherwise exactly YYYY-MM-DD. Done by hand because a before-validator makes
+    strict mode validate the result as Python, where a string isn't a date."""
+    value = _blank_to_none(value)
+    if isinstance(value, str):
+        if not _ISO_DATE.fullmatch(value):
+            raise ValueError("should be a date as YYYY-MM-DD")
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            raise ValueError("should be a real date as YYYY-MM-DD") from None
+    return value
+
+
+BlankDate = Annotated[date | None, BeforeValidator(_blank_or_iso_date)]
+
+
 class DateField(_Strict):
-    value: date | None = None
+    value: BlankDate = None
     quote: Quote = None
 
 
 class TypeField(_Strict):
-    value: IncidentTypeValue | None = None
+    value: Annotated[IncidentTypeValue | None, _Blank] = None
     quote: Quote = None
 
 
@@ -91,7 +112,7 @@ class SeverityField(_Strict):
 class ActionItem(_Strict):
     description: Annotated[str, BeforeValidator(_blank_to_none), Field(max_length=MAX_TEXT)]
     owner: Text = None
-    due_date: date | None = None
+    due_date: BlankDate = None
     quote: Quote = None
 
 
@@ -161,14 +182,20 @@ _FIELD_HELP = {
     "root_cause": "The root cause the investigation states.",
     "lessons_learned": "The lessons learned, as stated.",
     "incident_date": "The date the incident happened, as YYYY-MM-DD. Never the report date.",
-    "incident_type": "The type of incident.",
-    "actual_severity": "Actual severity, an integer from 1 to 5.",
-    "potential_severity": "Potential severity, an integer from 1 to 5.",
+    "incident_type": "The type of incident, or an empty string if not stated.",
+    "actual_severity": "Actual severity, an integer from 1 to 5, or null if not stated.",
+    "potential_severity": "Potential severity, an integer from 1 to 5, or null if not stated.",
     "contributing_factors": "Each contributing factor stated.",
     "unsafe_conditions": "Each unsafe condition stated.",
     "unsafe_acts": "Each unsafe act stated.",
 }
-_QUOTE_HELP = "The exact text copied from the document that states the value, or null."
+_QUOTE_HELP = "The exact text copied from the document that states the value, or an empty string."
+_NOT_STATED = " An empty string if the document doesn't state it."
+
+# Anthropic allows at most 16 union-typed parameters (anyOf / nullable) per schema, and
+# this schema has ~40 values. So text, dates and the type use "" for "not stated"
+# (`_Blank` turns it into None when validating); only the two integers are nullable.
+# ADR-047.
 
 
 def _nullable(schema: dict[str, Any]) -> dict[str, Any]:
@@ -188,21 +215,22 @@ def _object(properties: dict[str, Any], description: str | None = None) -> dict[
 
 
 def _evidenced(value: dict[str, Any], description: str) -> dict[str, Any]:
-    quote = _nullable({"type": "string"}) | {"description": _QUOTE_HELP}
-    return _object({"value": _nullable(value), "quote": quote}, description)
+    quote = {"type": "string", "description": _QUOTE_HELP}
+    return _object({"value": value, "quote": quote}, description)
 
 
 def llm_json_schema() -> dict[str, Any]:
     string: dict[str, Any] = {"type": "string"}
     properties: dict[str, Any] = {}
     for name in TEXT_FIELDS:
-        properties[name] = _evidenced(string, _FIELD_HELP[name])
-    properties["incident_date"] = _evidenced(string, _FIELD_HELP["incident_date"])
+        properties[name] = _evidenced(string, _FIELD_HELP[name] + _NOT_STATED)
+    properties["incident_date"] = _evidenced(string, _FIELD_HELP["incident_date"] + _NOT_STATED)
     properties["incident_type"] = _evidenced(
-        {"type": "string", "enum": [t.value for t in IncidentType]}, _FIELD_HELP["incident_type"]
+        {"type": "string", "enum": [*(t.value for t in IncidentType), ""]},
+        _FIELD_HELP["incident_type"],
     )
     for name in SEVERITY_FIELDS:
-        properties[name] = _evidenced({"type": "integer"}, _FIELD_HELP[name])
+        properties[name] = _evidenced(_nullable({"type": "integer"}), _FIELD_HELP[name])
     for name in LIST_FIELDS:
         properties[name] = {
             "type": "array",
@@ -215,9 +243,9 @@ def llm_json_schema() -> dict[str, Any]:
         "items": _object(
             {
                 "description": string,
-                "owner": _nullable(string),
-                "due_date": _nullable(string) | {"description": "YYYY-MM-DD"},
-                "quote": _nullable(string) | {"description": _QUOTE_HELP},
+                "owner": string | {"description": "The owner, or an empty string."},
+                "due_date": string | {"description": "YYYY-MM-DD, or an empty string."},
+                "quote": string | {"description": _QUOTE_HELP},
             }
         ),
     }
