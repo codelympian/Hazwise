@@ -5,6 +5,7 @@ import uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
 from app.db.models.document import DocType, Document, DocumentStatus
 from app.db.repositories.base import OrgContext
 from app.db.repositories.documents import DocumentRepository
@@ -65,13 +66,28 @@ async def create_document(
     return document
 
 
+class ReprocessConflictError(Exception):
+    """The document is queued or being processed by a live job."""
+
+    def __init__(self, status: str) -> None:
+        super().__init__(f"Document is {status}")
+        self.status = status
+
+
 async def mark_for_reprocessing(
     session: AsyncSession, ctx: OrgContext, document_id: uuid.UUID
 ) -> Document | None:
-    document = await DocumentRepository(session, ctx).get(document_id)
-    if document is None:
-        return None
-    document.status = DocumentStatus.UPLOADED.value
-    document.error = None
+    """Reset a ready, failed or stale document to `uploaded`.
+
+    Returns None if it doesn't exist in this org. Raises ReprocessConflictError if a
+    live job holds it (queued, or processing within the job timeout).
+    """
+    repo = DocumentRepository(session, ctx)
+    document = await repo.reset_for_reprocessing(document_id, get_settings().ingest_job_timeout_s)
     await session.commit()
-    return document
+    if document is not None:
+        return document
+    existing = await repo.get(document_id)
+    if existing is None:
+        return None
+    raise ReprocessConflictError(existing.status)

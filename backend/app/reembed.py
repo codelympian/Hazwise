@@ -15,7 +15,7 @@ from sqlalchemy import select, update
 
 from app.config import get_settings
 from app.db.models import Document
-from app.db.models.document import DocumentStatus
+from app.db.models.document import DocumentStatus, reprocessable
 from app.db.session import get_engine, get_sessionmaker
 from app.logging_config import configure_logging, get_logger
 from app.worker.queue import ArqJobQueue
@@ -32,8 +32,12 @@ async def main() -> None:
             (
                 await session.execute(
                     update(Document)
-                    .where(Document.status != DocumentStatus.PROCESSING.value)
-                    .values(status=DocumentStatus.UPLOADED.value, error=None)
+                    .where(
+                        reprocessable(settings.ingest_job_timeout_s)
+                    )  # skip live jobs, include stale
+                    .values(
+                        status=DocumentStatus.UPLOADED.value, error=None, processing_started_at=None
+                    )
                     .returning(Document.id)
                 )
             )

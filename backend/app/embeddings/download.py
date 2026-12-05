@@ -10,16 +10,16 @@ from huggingface_hub import snapshot_download
 
 from app.config import get_settings
 
-# The Phase 3 reranker is fetched now too, so one download covers the whole app.
-RERANKER_REPO = "Xenova/ms-marco-MiniLM-L-6-v2"
-RERANKER_REVISION = "a09144355adeed5f58c8ed011d209bf8ee5a1fec"
+# Only the files the reranker needs. The repo also holds eight alternative ONNX
+# variants (~500 MB) that we don't use. Lookups pass the same patterns.
+RERANKER_ALLOW_PATTERNS = ["*.json", "*.txt", "onnx/model.onnx"]
 
 
 def main() -> None:
     settings = get_settings()
     targets = [
         (settings.embedding_repo, settings.embedding_revision, None),
-        (RERANKER_REPO, RERANKER_REVISION, ["*.json", "*.txt", "onnx/model.onnx"]),
+        (settings.reranker_model, settings.reranker_revision, RERANKER_ALLOW_PATTERNS),
     ]
     for repo, revision, patterns in targets:
         print(f"Fetching {repo}@{revision[:12]} into {settings.model_cache_dir} ...")

@@ -226,3 +226,90 @@ Each entry: **Context → Decision → Consequences.** Status is `Accepted`, `Pr
 - A test loads the model in a subprocess with `HF_HUB_OFFLINE=1`.
 - CI caches the pinned snapshot.
 **Consequences:** The spec's offline requirement is enforced, not just claimed. A missing model is a clear error, never a silent fallback.
+
+---
+
+# Phase 3: Retrieval and evaluation harness
+
+## ADR-029 — bge-m3 runs only in an eval-only dependency group
+**Status:** Accepted (user choice) · Phase 3
+**Context:** The spec's embedding comparison includes bge-m3, but fastembed (our runtime library, ADR-002) doesn't support it. The alternatives were an ONNX conversion (fiddly, and an extra step for reviewers to trust) or dropping bge-m3.
+**Decision:** An optional `uv` dependency group `eval-models` (sentence-transformers + CPU PyTorch) is installed only for `make eval-models`. bge-m3 is pinned to Hub commit `5617a9f6…`, and only the files sentence-transformers needs are downloaded (2.3 of 4.6 GB). PyTorch never enters the runtime image or CI.
+**Consequences:** The runtime stays small. The comparison is reproducible but slow on CPU. Plain `uv run` syncs exactly and removes the extra group, so model-comparison runs reinstall it or use `--no-sync`.
+
+## ADR-030 — Default reranker: MiniLM-L-6, with a length cap and a small pool
+**Status:** Accepted (user choice of model) · Phase 3. The pool size and length are being validated by the eval.
+**Context:** On this laptop a cross-encoder costs ~0.36 s per 350-token passage at 512 tokens on the host, and ~2× that in the Docker VM.
+**Decision:** `Xenova/ms-marco-MiniLM-L-6-v2`, pinned. It reads at most `RERANK_MAX_TOKENS` (256) per pair, which halves CPU time in measurement, and reranks only the top `RERANK_CANDIDATES` (20) fused results.
+**Consequences (measured, fresh deterministic index, ADR-036):**
+
+| 400-token chunks | Recall@5 | MRR@10 | Mean latency |
+|---|---|---|---|
+| Hybrid + glossary, no rerank | 0.92 | **0.807** | 112 ms |
+| + rerank top 10, reads 256 tokens | 0.74 | 0.639 | 2.4 s |
+| + rerank top 10, reads 512 tokens | 0.90 | 0.736 | 3.5 s |
+| + rerank top 20, reads 256 tokens | 0.76 | 0.632 | 4.5 s |
+
+On 250-token chunks, rerank top 20 reaches MRR **0.851** (vs 0.787 without), at ~4 s per query.
+
+- **The length cap was part of the cause.** Reading 512 instead of 256 tokens lifts MRR by 0.10 and Recall@5 by 0.16 on 400-token chunks. The 250-token chunks fit inside the cap, which is why reranking helps there.
+- **The length cap wasn't the whole cause.** Even reading whole chunks, MiniLM ranks below plain hybrid on 400-token chunks. The likely reason is domain mismatch: it was trained on MS MARCO web queries, and keyword overlap is already a strong signal on this templated corpus.
+- **Resolved by ADR-037:** the default is hybrid without the reranker.
+
+## ADR-031 — Each phase goes through a pull request, so CI runs before approval
+**Status:** Accepted (user decision) · Phase 3. **Changes the push rule in SPEC.md §12**, whose content isn't edited (it stays the original spec; see ADR-035). This ADR and CLAUDE.md take precedence.
+**Context:** Under the original rule ("push to main only after approval"), CI first ran *after* approval. Both Phase 1 and Phase 2 then failed CI on a clean checkout (`.gitignore` swallowing `app/db/models/` and `app/storage/`), so approved phases were broken until a follow-up fix.
+**Decision:** Each phase is pushed to a `phase-N` branch with a pull request. A phase is reported done only once CI is green on the PR. After approval the PR is merged into main as "Phase N: <summary>". Nothing is pushed directly to main.
+**Consequences:** You review code that has already passed CI on a fresh checkout. Main only ever receives CI-green phases.
+
+## ADR-032 — Cap model threads with EMBEDDING_THREADS, and derive worker concurrency from it
+**Status:** Accepted (code review) · Phase 3
+**Context:** This is a resource-limited laptop: a 4-core Docker VM with ~3.8 GB, shared with other containers. onnxruntime's default thread choice measured ~2× slower in the VM than an explicit value. My interim fix (`ONNX_THREADS`, default "all cores") could still oversubscribe the CPU when two ingestion jobs, the API's reranker and an eval all run at once.
+**Decision:**
+- `EMBEDDING_THREADS` (default **2**, range 1–32) is passed as `threads=` to the fastembed embedder and to the reranker.
+- The worker's `max_jobs = cores // EMBEDDING_THREADS` (2 on this VM). Concurrent jobs share one model instance, and each inference uses that many threads, so total model threads stay within the core count.
+**Consequences:** Predictable CPU use and no thread oversubscription. A single query is somewhat slower than with all cores, but the machine stays responsive. On a bigger machine, raise the value in `.env`. Paired with the working rule "never run two CPU-heavy jobs at once" (CLAUDE.md).
+
+## ADR-033 — Stale-job recovery for ingestion
+**Status:** Accepted (code review) · Phase 3
+**Context:** The worker's atomic claim (ADR-024) moved `uploaded → processing`. If the worker died mid-job (container restart, OOM, the old `--watch` reload), the document stayed in `processing` forever. No job would claim it again, and reprocess blindly reset any status, racing with live jobs.
+**Decision:**
+- `documents.processing_started_at` (migration 0003) is stamped by each claim.
+- A document is **stale** when it's `processing` and that stamp is older than `INGEST_JOB_TIMEOUT_S` (600 s, the same value as Arq's `job_timeout`), or the stamp is NULL (rows from before the column).
+- The claim also takes over stale documents. A cron task on the worker (every 5 minutes, plus once at startup) re-queues stale documents, so nothing waits for a human.
+- **Reprocess** is one conditional `UPDATE`: only from `ready`, `failed` or stale. Otherwise it returns **409**. Checking inside the UPDATE avoids two requests both reading `ready` and both queuing a job.
+- `make reembed` uses the same condition: live jobs are skipped, stale ones included.
+**Consequences:** A crashed job delays a document by at most ~15 minutes instead of forever. A job that genuinely runs past the timeout is killed by Arq anyway, so treating it as dead is consistent.
+
+## ADR-034 — Vector search stays correct under tenant filters and model changes; the model comparison uses the production pipeline
+**Status:** Accepted (code review item 7) · Phase 3
+**Context:**
+- **Filtered HNSW.** An HNSW index returns the `ef_search` nearest vectors first and applies `WHERE org_id = …` afterwards. When another org owns most of the chunks, the caller's org can get back too few results, or none. That's a silent recall failure, not a leak.
+- **Mixed models.** During `make reembed`, some chunks may still carry the previous model's vectors.
+- **Comparison fairness.** The first model comparison scored bge-base and bge-m3 with plain in-memory cosine, which isn't the pipeline the product runs.
+**Decision:**
+- `PgVectorSearcher` sets `hnsw.iterative_scan = strict_order` (pgvector ≥ 0.8) and `hnsw.ef_search = max(limit, HNSW_EF_SEARCH=100)` per transaction. It filters on `embedding_model = <current model>`.
+- Vector search sits behind a `VectorSearcher` interface. The eval's `InMemoryVectorSearcher` selects candidates with the **same** `scoped_chunks` SQL (org scope plus filters) and swaps only the scoring. So bge-small, bge-base and bge-m3 all run through the production `Retriever`: same chunks, keyword search, RRF and settings.
+- A test gives org B 1,500 near-duplicate vectors and forces the planner onto the HNSW index. It shows org A gets nothing with iterative scan off, and everything with the production searcher. Another test shows the in-memory and pgvector paths rank identically on the same vectors.
+**Consequences:** Small tenants keep full recall on a shared index, and stale vectors are never compared. Model comparison results reflect what the product would actually do.
+
+## ADR-035 — The build spec is renamed to docs/SPEC.md and given a context note
+**Status:** Accepted (user decision) · Phase 3
+**Context:** The repo will be public. A file called `MASTER_PROMPT.md` doesn't tell a reader what it is or who wrote it.
+**Decision:** It's renamed to `docs/SPEC.md` with `git mv` (history kept, recorded as a rename), and given a one-paragraph note at the top: it's the original build specification I wrote to guide development with Claude Code, and later changes live in this file. **The specification's content is otherwise unchanged**, apart from its own references to its filename (§12 and the Appendix A template), which now say `docs/SPEC.md`. Every reference in the repo points to the new path.
+**Consequences:** Readers can see what the document is and that later decisions supersede parts of it (e.g. ADR-031's PR workflow).
+
+## ADR-036 — Retrieval ties break on (filename, chunk position), never on random IDs
+**Status:** Accepted · Phase 3
+**Context:** The same code gave different eval numbers locally and in CI (hybrid Recall@5 0.94 vs 0.92, MRR 0.809 vs 0.833). Templated documents often tie exactly on keyword rank and sometimes on vector distance. Both searches broke ties on `chunk.id`, a random UUID generated at ingestion, so every rebuild of an index (locally, in CI, on a reviewer's machine) ordered tied chunks differently.
+**Decision:** SQL vector and keyword search order by score, then `documents.filename`, then `document_chunks.chunk_index`. The eval's in-memory searcher uses the same key. RRF already keeps first-seen order for equal fused scores, so it's deterministic once its inputs are. The eval index version was bumped to force a rebuild, and a test checks that identical documents come back in filename order in every mode.
+**Consequences:** Retrieval output, and therefore every published eval number, depends only on the content and the code, not on which UUIDs a build happened to draw. Results are reproducible across machines. Filename order is arbitrary but stable, which is all a tie-break needs.
+
+## ADR-037 — Default retrieval: hybrid + glossary, no reranker, 400-token chunks
+**Status:** Accepted (user choice, option 1 of the Phase 3 report) · Phase 3
+**Context:** The spec's default pipeline ends with a cross-encoder rerank. On the Phase 3 eval (fresh deterministic index, reproduced by CI):
+- Hybrid + glossary scored MRR@10 0.807 and Recall@10 0.96 at ~112 ms per query.
+- Every reranked setup on 400-token chunks scored lower: best MRR 0.736, at 2.4–4.5 s.
+- Reranking won only on 250-token chunks (MRR 0.851 at ~4 s/query). That would mean re-chunking below the spec's 300–450-token target and a ~40× slower assistant on this hardware.
+**Decision:** `RETRIEVAL_MODE=hybrid` is the default: vector + keyword with glossary expansion, fused by RRF, top 8 to the LLM, with 400-token chunks. The reranker remains a supported mode (`hybrid_rerank`) and stays in the eval suite.
+**Consequences:** Sub-second retrieval for the Phase 4 assistant and the best measured quality on the current chunking. This departs from the spec's default pipeline on measured evidence. Revisit if a domain-appropriate reranker (e.g. bge-reranker-base, or a fine-tuned one) is evaluated in Phase 9, or if real-world documents behave differently from the synthetic corpus.

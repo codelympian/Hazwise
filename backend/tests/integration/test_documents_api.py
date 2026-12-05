@@ -1,7 +1,9 @@
 import uuid
+from datetime import timedelta
 
+import pytest
 from httpx import AsyncClient, Response
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
@@ -13,8 +15,8 @@ from app.ingestion.pipeline import ingest
 from app.seed import seed_orgs
 from app.storage.local import get_storage
 from app.worker.ingest import chunker_from_settings
-from tests.conftest import FakeQueue, login, register
 from tests.factories import SAMPLE_TXT, make_pdf
+from tests.helpers import FakeQueue, login, register
 
 
 async def _upload(
@@ -82,12 +84,64 @@ async def test_list_filters_and_search(client: AsyncClient) -> None:
     assert (await client.get("/documents", params={"status": "nonsense"})).status_code == 422
 
 
-async def test_reprocess_requeues_the_document(client: AsyncClient, queue: FakeQueue) -> None:
-    csrf = await register(client, "re@example.com")
+async def _set_state(
+    session: AsyncSession, doc_id: str, status: str, started: object = None
+) -> None:
+    await session.execute(
+        update(Document)
+        .where(Document.id == uuid.UUID(doc_id))
+        .values(status=status, processing_started_at=started)
+    )
+    await session.commit()
+
+
+@pytest.mark.parametrize("status", ["ready", "failed"])
+async def test_reprocess_requeues_a_finished_document(
+    client: AsyncClient, queue: FakeQueue, session: AsyncSession, status: str
+) -> None:
+    csrf = await register(client, f"re-{status}@example.com")
     doc_id = (await _upload(client, csrf, "a.txt", SAMPLE_TXT)).json()["id"]
+    await _set_state(session, doc_id, status)
     response = await client.post(f"/documents/{doc_id}/reprocess", headers={"X-CSRF-Token": csrf})
     assert response.status_code == 200
     assert response.json()["status"] == "uploaded"
+    assert len(queue.ingest_jobs) == 2
+
+
+@pytest.mark.parametrize(
+    ("status", "started_ago_s"),
+    [("uploaded", None), ("processing", 5)],  # queued, or processing within the job timeout
+)
+async def test_reprocess_refuses_a_document_a_live_job_holds(
+    client: AsyncClient,
+    queue: FakeQueue,
+    session: AsyncSession,
+    status: str,
+    started_ago_s: int | None,
+) -> None:
+    csrf = await register(client, f"busy-{status}@example.com")
+    doc_id = (await _upload(client, csrf, "a.txt", SAMPLE_TXT)).json()["id"]
+    if started_ago_s is not None:
+        await _set_state(session, doc_id, status, func.now() - timedelta(seconds=started_ago_s))
+    response = await client.post(f"/documents/{doc_id}/reprocess", headers={"X-CSRF-Token": csrf})
+    assert response.status_code == 409
+    assert status in response.json()["detail"]
+    assert len(queue.ingest_jobs) == 1  # only the original upload job
+
+
+@pytest.mark.parametrize("started", ["stale", "missing"])
+async def test_reprocess_rescues_a_stale_processing_document(
+    client: AsyncClient, queue: FakeQueue, session: AsyncSession, started: str
+) -> None:
+    """A worker that died leaves `processing` behind. Past the job timeout (or with no
+    start time at all, as for rows from before the column existed) it can be reprocessed."""
+    csrf = await register(client, f"stale-{started}@example.com")
+    doc_id = (await _upload(client, csrf, "a.txt", SAMPLE_TXT)).json()["id"]
+    timeout = get_settings().ingest_job_timeout_s
+    when = func.now() - timedelta(seconds=timeout + 60) if started == "stale" else None
+    await _set_state(session, doc_id, "processing", when)
+    response = await client.post(f"/documents/{doc_id}/reprocess", headers={"X-CSRF-Token": csrf})
+    assert response.status_code == 200
     assert len(queue.ingest_jobs) == 2
 
 

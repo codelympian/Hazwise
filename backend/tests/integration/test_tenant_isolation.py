@@ -15,7 +15,7 @@ from app.db.models import User
 from app.db.repositories.base import OrgContext
 from app.db.repositories.users import UserRepository
 from app.seed import seed_orgs
-from tests.conftest import TEST_PASSWORD, login
+from tests.helpers import TEST_PASSWORD, login
 
 ORG_A_ADMIN = "admin@kestrel.example"
 ORG_B_ADMIN = "admin@harrow.example"

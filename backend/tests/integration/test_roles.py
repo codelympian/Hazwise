@@ -1,6 +1,6 @@
 from httpx import AsyncClient
 
-from tests.conftest import TEST_PASSWORD, login, register
+from tests.helpers import TEST_PASSWORD, login, register
 
 
 async def _admin_creates(client: AsyncClient, csrf: str, email: str, role: str) -> None:

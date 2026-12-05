@@ -1,17 +1,17 @@
 # PROGRESS
 
-_Last updated: 2026-12-03_
+_Last updated: 2026-12-05_
 
 ## Current phase
-**Phase 2 complete** (approved 2026-12-03). Next: **Phase 3, Retrieval and evaluation harness**.
+**Phase 3 complete** (approved 2026-12-05, default retrieval = hybrid + glossary without reranker, ADR-037). Next: **Phase 4, HSE Assistant**.
 
 ## Phase status
 | Phase | Status |
 |---|---|
 | 0 Inspect & plan | ✅ Approved 2026-11-22 (492019c) |
 | 1 Foundation | ✅ Approved 2026-11-24 (aec244b + CI fix a5a80de; CI green) |
-| 2 Synthetic data & ingestion | ✅ Approved 2026-12-03 |
-| 3 Retrieval & eval harness | Not started |
+| 2 Synthetic data & ingestion | ✅ Approved 2026-12-03 (phase commit 6e9e486 + fix 42ae7ea, pushed; CI green, 105 tests) |
+| 3 Retrieval & eval harness | ✅ Approved 2026-12-05 (PR #1) |
 | 4 HSE Assistant | Not started |
 | 5 Incident intelligence | Not started |
 | 6 Risk engine | Not started |
@@ -38,8 +38,41 @@ _Last updated: 2026-12-03_
 - Frontend: **17 passing**.
 - ruff, mypy --strict, eslint, tsc, `alembic check`, and `next build` are all clean.
 
+## What works (Phase 3)
+- **Retrieval:**
+  - pgvector cosine search with HNSW iterative scan (`strict_order`) and `ef_search` 100, filtered to the current `embedding_model`.
+  - Postgres keyword search with OR'd terms, `ts_rank_cd`, and HSE glossary expansion from YAML.
+  - RRF fusion (k=60) and SQL metadata filters.
+  - MiniLM cross-encoder: pinned, with a configurable pool and input length.
+  - Ties break on (filename, chunk_index), so rankings are reproducible (ADR-036).
+  - `/search` endpoint, org-scoped.
+- **Eval harness:**
+  - `eval/retrieval_cases.jsonl`: 50 answerable + 10 unanswerable questions, 10 of them jargon. Gold answers are file + anchor text.
+  - Metrics: Recall@k, Hit@k, MRR@10.
+  - `safeops_eval` database with one org per chunk config.
+  - Embedding cache; shared sample for slow models.
+  - Commands: `make eval` / `eval-fast` (CI floor hit@10 ≥ 0.9) / `eval-models` / `eval-table`. Results in `eval/RESULTS.md`.
+- **Baseline (fresh index, reproduced exactly by CI):**
+  - Hybrid + glossary: Recall@5 0.92, Recall@10 0.96, MRR 0.807 at ~112 ms.
+  - Vector only: MRR 0.515.
+  - The reranker hurts on 400-token chunks (best MRR 0.736). On 250-token chunks it helps (MRR 0.851) at ~4 s/query.
+- **Models** (hybrid, 150-chunk sample): bge-small MRR 0.868, bge-base 0.830, bge-m3 0.838.
+- **Tests:** backend 145 (76 unit without DB + 69 integration), frontend 17. CI green on PR #1.
+
 ## Known issues / shortcuts
-- CI hasn't run on the Phase 2 changes yet (it runs on push). The new CI step downloads and caches the model.
+
+### Code review before continuing Phase 3 (tick as done)
+- [x] 1. Remove `--watch` from the worker (arq reloads in-process, cancelling jobs and not loading new code). Restart the worker after backend edits.
+- [x] 2. Stale-job recovery: `processing_started_at` column + migration; the worker takes over `processing` documents older than job_timeout; reprocess and `make reembed` include stale ones.
+- [x] 3. Reprocess is a conditional update (only from ready or failed), 409 otherwise, with a test.
+- [x] 4. `EMBEDDING_THREADS` setting (default 2) passed to fastembed and the reranker; worker `max_jobs` matches.
+- [x] 5. Eval caches corpus embeddings on disk per (model, revision, chunk config); bge-m3 on a sample if the full corpus would exceed ~10 min; never two CPU-heavy jobs at once.
+- [x] 6. Split tests: pure unit tests don't need Postgres (DB fixtures behind a `db` marker / integration conftest); add `make test-unit`.
+- [x] 7. Retrieval: `hnsw.iterative_scan` + higher `hnsw.ef_search`; filter by `embedding_model`; a test where org B has many more chunks than org A; the eval route for bge-base/bge-m3 uses the same chunks, fusion and filters as production retrieval.
+- [x] 8. Workflow: push each phase to a `phase-N` branch and open a PR so CI runs before approval (CLAUDE.md + ADR).
+
+### Older items
+- CI green on 42ae7ea (run 47201836393, 105 backend tests). The first push (6e9e486) failed: a bare `storage/` in .gitignore had kept `backend/app/storage/` out of Git, the same class of bug as Phase 1's `models/`. Patterns are now root-anchored, and `make check-ignored` (part of `make lint`) fails if any source file is ignored.
 - 3 wrapped "Due Date" lines in PDFs still split at page breaks (cosmetic).
 - Site names are stored verbatim, so filters miss spelling variants (Phase 5 normalizes).
 - Metadata uses rules only; there's no LLM inference until Phase 5.
@@ -50,4 +83,7 @@ _Last updated: 2026-12-03_
 - The UI wasn't clicked through in a real browser (no browser tool in this session). It's covered by component tests, the production build and live API checks.
 
 ## Next
-Phase 3: Retrieval and evaluation harness. That covers vector + keyword search, RRF, filters, the reranker (MiniLM already downloaded), the glossary, the eval dataset (50 + 10 unanswerable questions), a results writer and baseline numbers. Decision to come: how to run bge-m3 for the model comparison.
+- **Phase 4: HSE Assistant.** Chat API with SSE streaming, conversation persistence, grounded prompt, citation validation, insufficient-evidence path, feedback; assistant UI with evidence panel; faithfulness / citation / refusal evals.
+- **Retrieval default:** `hybrid` (ADR-037).
+- **Refusal:** retrieval scores don't separate unanswerable questions, so refusal must rely on the LLM's judgement plus citation validation.
+- **API key:** Phase 4 needs a real LLM provider key for the end-to-end check with a real provider. The mock provider covers tests and CI.

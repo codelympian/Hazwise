@@ -3,7 +3,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Organization, User
-from tests.conftest import TEST_PASSWORD, login, register
+from tests.helpers import TEST_PASSWORD, login, register
 
 
 async def test_register_creates_org_and_admin_with_httponly_cookie(

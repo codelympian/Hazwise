@@ -4,6 +4,7 @@ Every tunable lives here so nothing is hardcoded elsewhere. Model IDs in
 particular are only ever read from these settings.
 """
 
+import os
 from functools import lru_cache
 from typing import Annotated, Literal
 
@@ -51,6 +52,28 @@ class Settings(BaseSettings):
     embedding_dim: int = 384
     embedding_max_tokens: int = 512
     model_cache_dir: str = "./.cache/models"
+    # Threads per model inference (embedder and reranker), ADR-032. Capped: this laptop is
+    # resource-limited, and an explicit value beat onnxruntime's default in the Docker VM.
+    embedding_threads: int = Field(default=2, ge=1, le=32)
+
+    # Reranker (ADR-030): local cross-encoder, pinned like the embedder.
+    reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    reranker_revision: str = "a09144355adeed5f58c8ed011d209bf8ee5a1fec"
+
+    # Retrieval (spec §5.3). Every stage is switchable so the eval can compare them.
+    # Default chosen from the Phase 3 eval (ADR-037): hybrid + glossary beat every reranked
+    # setup on 400-token chunks at ~1/30 of the latency. hybrid_rerank stays available.
+    retrieval_mode: Literal["vector", "keyword", "hybrid", "hybrid_rerank"] = "hybrid"
+    retrieval_candidates: int = 30  # from each of vector and keyword search
+    retrieval_top_n: int = 8  # chunks handed to the LLM
+    # Cross-encoders are slow on CPU (~0.3 s per 350-token passage at 512 tokens), so
+    # only the best fused candidates are reranked, each read up to this many tokens.
+    rerank_candidates: int = 20
+    rerank_max_tokens: int = 256
+    rrf_k: int = 60
+    # HNSW candidate list size; iterative scans extend it when filters drop rows (ADR-034).
+    hnsw_ef_search: int = Field(default=100, ge=10, le=1000)
+    query_expansion: bool = True
 
     # Chunking (spec §5.2): target ~300-450 tokens, 10-15% overlap, header included.
     chunk_target_tokens: int = 400
@@ -59,6 +82,9 @@ class Settings(BaseSettings):
     # Storage and uploads
     storage_local_path: str = "./storage"
     max_upload_mb: int = 20
+    # Ingestion job timeout. A document stuck in `processing` longer than this is stale:
+    # its job is assumed dead and the document may be taken over (ADR-033).
+    ingest_job_timeout_s: int = Field(default=600, ge=30)
     synthetic_data_dir: str = "../data/synthetic"  # `make seed` loads the corpus from here
 
     demo_password: str = "SafeOpsDemo!2026"  # noqa: S105 - documented demo-only login
@@ -87,6 +113,12 @@ class Settings(BaseSettings):
         if self.app_env == "production" and "*" in self.cors_origins:
             raise ValueError("CORS_ORIGINS must be an explicit allowlist in production")
         return self
+
+
+def worker_max_jobs(settings: Settings) -> int:
+    """Concurrent ingestion jobs. Jobs share one model instance and each inference uses
+    EMBEDDING_THREADS threads, so cores // threads keeps the total within the core count."""
+    return max(1, (os.cpu_count() or 1) // settings.embedding_threads)
 
 
 @lru_cache

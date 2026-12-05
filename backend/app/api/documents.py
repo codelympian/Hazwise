@@ -20,7 +20,12 @@ from app.db.models.document import DocType, DocumentStatus
 from app.db.repositories.base import OrgContext
 from app.db.repositories.documents import ChunkRepository, DocumentRepository
 from app.db.session import get_session
-from app.documents.service import DuplicateDocumentError, create_document, mark_for_reprocessing
+from app.documents.service import (
+    DuplicateDocumentError,
+    ReprocessConflictError,
+    create_document,
+    mark_for_reprocessing,
+)
 from app.ingestion.types import IngestionError
 from app.logging_config import get_logger
 from app.schemas.documents import (
@@ -147,14 +152,22 @@ async def list_chunks(
     return ChunkListOut(items=[ChunkOut.model_validate(c) for c in items], total=total)
 
 
-@router.post("/{document_id}/reprocess", response_model=DocumentOut, responses=error_responses(404))
+@router.post(
+    "/{document_id}/reprocess", response_model=DocumentOut, responses=error_responses(404, 409)
+)
 async def reprocess_document(
     document_id: uuid.UUID,
     ctx: OrgContext = Depends(get_org_context),
     session: AsyncSession = Depends(get_session),
     queue: JobQueue = Depends(get_queue),
 ) -> DocumentOut:
-    document = await mark_for_reprocessing(session, ctx, document_id)
+    try:
+        document = await mark_for_reprocessing(session, ctx, document_id)
+    except ReprocessConflictError as exc:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail=f"This document is already {exc.status}. Try again once it has finished.",
+        ) from None
     if document is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Document not found")
     await queue.enqueue_ingest(document.id)

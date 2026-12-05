@@ -1,0 +1,62 @@
+import uuid
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Literal
+
+RetrievalMode = Literal["vector", "keyword", "hybrid", "hybrid_rerank"]
+
+
+@dataclass(frozen=True)
+class RetrievalFilters:
+    """Metadata filters (spec §5.3), applied in SQL alongside the org scope."""
+
+    doc_types: tuple[str, ...] = ()
+    site: str | None = None  # case-insensitive substring
+    date_from: date | None = None
+    date_to: date | None = None
+    category: str | None = None  # case-insensitive substring
+    min_severity: int | None = None
+    # Restrict to specific chunks (used by the eval when it runs on a sample).
+    chunk_ids: tuple[uuid.UUID, ...] = ()
+
+
+@dataclass(frozen=True)
+class RetrievalConfig:
+    mode: RetrievalMode = "hybrid_rerank"
+    candidates: int = 30
+    top_n: int = 8
+    rerank_candidates: int = 20
+    rrf_k: int = 60
+    query_expansion: bool = True
+
+
+@dataclass
+class RetrievedChunk:
+    chunk_id: uuid.UUID
+    document_id: uuid.UUID
+    document_title: str
+    filename: str
+    doc_type: str
+    header: str
+    body: str
+    section_path: str
+    page_start: int | None
+    page_end: int | None
+    chunk_index: int = 0
+    vector_rank: int | None = None
+    keyword_rank: int | None = None
+    rrf_score: float | None = None
+    rerank_score: float | None = None
+
+    @property
+    def text(self) -> str:
+        return f"{self.header}\n{self.body}"
+
+
+@dataclass
+class RetrievalResult:
+    query: str
+    mode: RetrievalMode
+    chunks: list[RetrievedChunk]
+    expanded_terms: list[str] = field(default_factory=list)
+    timings_ms: dict[str, float] = field(default_factory=dict)

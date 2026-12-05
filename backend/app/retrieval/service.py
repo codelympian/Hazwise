@@ -1,0 +1,110 @@
+"""Hybrid retrieval: query → (expand) → vector + keyword → RRF → filters → rerank → top N.
+
+Every stage can be switched off through RetrievalConfig, so the evaluation can
+compare vector-only, keyword-only, hybrid, and hybrid + rerank on the same questions.
+"""
+
+import asyncio
+import time
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import Settings
+from app.db.repositories.base import OrgContext
+from app.retrieval.fusion import reciprocal_rank_fusion
+from app.retrieval.glossary import Glossary, get_glossary
+from app.retrieval.rerank import Reranker
+from app.retrieval.search import VectorSearcher, keyword_search
+from app.retrieval.types import RetrievalConfig, RetrievalFilters, RetrievalResult, RetrievedChunk
+
+
+def config_from_settings(settings: Settings) -> RetrievalConfig:
+    return RetrievalConfig(
+        mode=settings.retrieval_mode,
+        candidates=settings.retrieval_candidates,
+        top_n=settings.retrieval_top_n,
+        rerank_candidates=settings.rerank_candidates,
+        rrf_k=settings.rrf_k,
+        query_expansion=settings.query_expansion,
+    )
+
+
+class Retriever:
+    def __init__(
+        self,
+        session: AsyncSession,
+        ctx: OrgContext,
+        vector_searcher: VectorSearcher,
+        reranker: Reranker | None,
+        config: RetrievalConfig,
+        glossary: Glossary | None = None,
+    ) -> None:
+        if config.mode == "hybrid_rerank" and reranker is None:
+            raise ValueError("hybrid_rerank mode needs a reranker")
+        self.session = session
+        self.ctx = ctx
+        self.vector_searcher = vector_searcher
+        self.reranker = reranker
+        self.config = config
+        self.glossary = glossary or get_glossary()
+
+    async def retrieve(
+        self, query: str, filters: RetrievalFilters | None = None
+    ) -> RetrievalResult:
+        filters = filters or RetrievalFilters()
+        cfg = self.config
+        timings: dict[str, float] = {}
+        expanded = self.glossary.expand(query) if cfg.query_expansion else []
+
+        vector_hits: list[RetrievedChunk] = []
+        keyword_hits: list[RetrievedChunk] = []
+        if cfg.mode != "keyword":
+            started = time.perf_counter()
+            vector_hits = await self.vector_searcher.search(
+                self.session, self.ctx, query, filters, cfg.candidates
+            )
+            timings["vector_ms"] = round((time.perf_counter() - started) * 1000, 1)
+        if cfg.mode != "vector":
+            started = time.perf_counter()
+            keyword_hits = await keyword_search(
+                self.session, self.ctx, query, expanded, filters, cfg.candidates
+            )
+            timings["keyword_ms"] = round((time.perf_counter() - started) * 1000, 1)
+
+        by_id: dict[object, RetrievedChunk] = {}
+        for rank, chunk in enumerate(vector_hits, start=1):
+            by_id.setdefault(chunk.chunk_id, chunk).vector_rank = rank
+        for rank, chunk in enumerate(keyword_hits, start=1):
+            by_id.setdefault(chunk.chunk_id, chunk).keyword_rank = rank
+
+        if cfg.mode == "vector":
+            ranked = vector_hits
+        elif cfg.mode == "keyword":
+            ranked = keyword_hits
+        else:
+            fused = reciprocal_rank_fusion(
+                [[c.chunk_id for c in vector_hits], [c.chunk_id for c in keyword_hits]], k=cfg.rrf_k
+            )
+            ranked = []
+            for chunk_id, score in fused:
+                chunk = by_id[chunk_id]
+                chunk.rrf_score = score
+                ranked.append(chunk)
+
+        if cfg.mode == "hybrid_rerank" and self.reranker is not None and ranked:
+            started = time.perf_counter()
+            pool, rest = ranked[: cfg.rerank_candidates], ranked[cfg.rerank_candidates :]
+            scores = await asyncio.to_thread(self.reranker.score, query, [c.text for c in pool])
+            for chunk, score in zip(pool, scores, strict=True):
+                chunk.rerank_score = score
+            # The reranked pool goes first; anything beyond it keeps its fused order.
+            ranked = sorted(pool, key=lambda c: -(c.rerank_score or 0.0)) + rest
+            timings["rerank_ms"] = round((time.perf_counter() - started) * 1000, 1)
+
+        return RetrievalResult(
+            query=query,
+            mode=cfg.mode,
+            chunks=ranked[: cfg.top_n],
+            expanded_terms=expanded,
+            timings_ms=timings,
+        )

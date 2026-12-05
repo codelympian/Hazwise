@@ -76,7 +76,9 @@ services:
 
   worker:
     <<: *backend
-    command: arq app.worker.settings.WorkerSettings --watch app
+    # No --watch: arq reloads in-process, which cancels running jobs and doesn't
+    # load new code. Run `docker compose restart worker` after backend edits.
+    command: arq app.worker.settings.WorkerSettings
 
 volumes:
   pgdata:

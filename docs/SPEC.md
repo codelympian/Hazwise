@@ -1,3 +1,5 @@
+> This is the original build specification I wrote to guide development of SafeOps with Claude Code. It defines the scope, phase gates, decision points and evaluation targets. Changes to the plan since then are recorded in docs/DECISIONS.md.
+
 # MASTER BUILD PROMPT — SAFEOPS INTELLIGENCE (Portfolio Edition)
 
 ## 0. Context — read this first
@@ -364,7 +366,7 @@ Skeleton loading states, empty states, error states, toasts, confirmation dialog
 ### Repository
 - The project folder is a **clone of my existing GitHub repo**, with `origin` pointing to GitHub and `main` as the default branch.
 - I have already authenticated Git on this machine (via `gh auth login`). Use my existing Git setup. Never ask me to paste tokens or passwords into the chat, and never write credentials into any file or remote URL.
-- The spec lives at `docs/MASTER_PROMPT.md`. Session rules live in `CLAUDE.md` at the repo root (template in Appendix A). Don't rewrite `MASTER_PROMPT.md` unless I ask. If the plan changes, record the change in `docs/DECISIONS.md`.
+- The spec lives at `docs/SPEC.md`. Session rules live in `CLAUDE.md` at the repo root (template in Appendix A). Don't rewrite `SPEC.md` unless I ask. If the plan changes, record the change in `docs/DECISIONS.md`.
 
 ### Commit and push rules
 - **Commit** small logical steps within a phase when it helps (e.g. "Add PDF extractor + tests"). Use clear, imperative commit messages.
@@ -509,7 +511,7 @@ Begin with **Phase 0 only**. Inspect the repository, environment and Git setup, 
 ```markdown
 # SafeOps Intelligence
 
-- The full project spec is in docs/MASTER_PROMPT.md. Read it before doing any work.
+- The full project spec is in docs/SPEC.md. Read it before doing any work.
 - Read PROGRESS.md first to see which phase we're in and what's done.
 - Work on one phase only. Stop at the end of the phase, give the phase report, and wait for my approval.
 - I'm a student learning AI engineering: explain decisions and follow the teaching rules in the spec.
