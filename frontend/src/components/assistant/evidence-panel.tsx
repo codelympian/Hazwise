@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatPages, type Source, viewerHref } from "@/lib/assistant";
+import { formatPages, scrollBehavior, type Source, viewerHref } from "@/lib/assistant";
 import { DOC_TYPE_LABELS, type DocType } from "@/lib/documents";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +25,7 @@ function SourceCard({ source, active, onSelect }: { source: Source; active: bool
   const ref = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
-    if (active) ref.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    if (active) ref.current?.scrollIntoView?.({ block: "nearest", behavior: scrollBehavior() });
   }, [active]);
 
   const pages = formatPages(source.page_start, source.page_end);
@@ -57,7 +57,13 @@ function SourceCard({ source, active, onSelect }: { source: Source; active: bool
       {open && (
         <div className="flex flex-col gap-2 border-t px-3 pt-2 pb-3">
           {source.available ? (
-            <p className="max-h-64 overflow-y-auto text-xs leading-relaxed whitespace-pre-wrap text-foreground/90">
+            <p
+              // Scrollable, so it must be reachable and readable by keyboard (WCAG 2.1.1).
+              tabIndex={0}
+              role="region"
+              aria-label={`Passage ${source.ref} text`}
+              className="max-h-64 overflow-y-auto rounded text-xs leading-relaxed whitespace-pre-wrap text-foreground/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
               {source.body}
             </p>
           ) : (
@@ -83,7 +89,7 @@ function SourceCard({ source, active, onSelect }: { source: Source; active: bool
 export function EvidencePanel({ sources, loading, activeRef, onSelect, streaming }: Props) {
   if (loading) {
     return (
-      <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading sources">
+      <div role="status" className="flex flex-col gap-2" aria-busy="true" aria-label="Loading sources">
         {Array.from({ length: 3 }, (_, i) => (
           <Skeleton key={i} className="h-16 w-full" />
         ))}

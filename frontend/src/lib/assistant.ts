@@ -211,3 +211,9 @@ export function viewerHref(documentId: string, chunkId: string, page: number | n
   if (page !== null) params.set("page", String(page));
   return `/documents/${documentId}/view?${params.toString()}`;
 }
+
+/** Smooth scrolling only for users who haven't asked for reduced motion. */
+export function scrollBehavior(): ScrollBehavior {
+  if (typeof window === "undefined" || !window.matchMedia) return "auto";
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}

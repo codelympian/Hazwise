@@ -30,7 +30,7 @@ export function Composer({ disabled, onSend }: Props) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-1">
-      <div className="flex items-end gap-2 rounded-xl border bg-card p-2 focus-within:ring-2 focus-within:ring-ring/40">
+      <div className="flex items-end gap-2 rounded-xl border bg-card p-2 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/60">
         <label htmlFor="assistant-question" className="sr-only">
           Ask a question about your documents
         </label>

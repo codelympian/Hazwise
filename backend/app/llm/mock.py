@@ -27,7 +27,7 @@ MOCK_MODEL = "mock"
 SOURCE_RE = re.compile(r'<source id="(S\d+)"[^>]*>\n?(.*?)\n?</source>', re.DOTALL)
 QUESTION_RE = re.compile(r"<question>\s*(.*?)\s*</question>", re.DOTALL)
 WORD_RE = re.compile(r"[a-z0-9]+")
-SENTENCE_RE = re.compile(r"(.+?[.!?])(\s|$)", re.DOTALL)
+SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 STOPWORDS = frozenset(
     {
         *("what", "which", "when", "where", "were", "does", "have", "with", "from", "that"),
@@ -45,14 +45,19 @@ def _content_words(text: str) -> set[str]:
     return {w for w in WORD_RE.findall(text.lower()) if len(w) >= 4 and w not in STOPWORDS}
 
 
-def _first_sentence(passage: str) -> str:
+def _best_sentence(passage: str, wanted: set[str]) -> str:
+    """The passage sentence sharing the most words with the question (earliest on ties)."""
     lines = [line.strip() for line in passage.strip().splitlines() if line.strip()]
     if lines and "›" in lines[0]:  # drop the chunk's "Title › Section" header line
         lines = lines[1:]
-    body = " ".join(lines)
-    match = SENTENCE_RE.match(body)
-    sentence = (match.group(1) if match else body).strip()
-    return sentence if len(sentence) <= 220 else sentence[:217].rstrip() + "..."
+    candidates = [
+        sentence.strip()
+        for line in lines
+        for sentence in SENTENCE_SPLIT_RE.split(line)
+        if len(sentence.split()) >= 4
+    ] or [" ".join(lines)]
+    best = max(candidates, key=lambda c: (len(wanted & _content_words(c)), -candidates.index(c)))
+    return best if len(best) <= 220 else best[:217].rstrip() + "..."
 
 
 def _last_user_text(request: LLMRequest) -> str:
@@ -82,11 +87,12 @@ def mock_answer(prompt: str) -> str:
         return (
             "INSUFFICIENT_EVIDENCE\n"
             "[MOCK] The retrieved passages don't answer this question. "
-            f"The closest passage was: {_first_sentence(sources[best_index][1])} [{ref}]"
+            f"The closest passage was: {_best_sentence(sources[best_index][1], wanted)} [{ref}]"
         )
     picked = [index for _, index in scored[:2]]
     claims = "\n".join(
-        f"- [MOCK] {_first_sentence(sources[i][1])} [{sources[i][0]}]" for i in sorted(picked)
+        f"- [MOCK] {_best_sentence(body, wanted)} [{ref}]"
+        for ref, body in (sources[i] for i in sorted(picked))
     )
     return (
         "## From your documents\n"

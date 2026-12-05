@@ -47,7 +47,7 @@ export function ConversationList({ activeId, onNew, onDeleted }: Props) {
         <MessageSquarePlus aria-hidden /> New conversation
       </Button>
       {isPending && (
-        <div className="flex flex-col gap-1.5" aria-busy="true" aria-label="Loading conversations">
+        <div role="status" className="flex flex-col gap-1.5" aria-busy="true" aria-label="Loading conversations">
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} className="h-9 w-full" />
           ))}

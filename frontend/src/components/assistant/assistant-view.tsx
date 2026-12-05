@@ -12,6 +12,7 @@ import {
   assistantKeys,
   type Message,
   type Source,
+  scrollBehavior,
   streamingDisplayText,
   streamMessage,
   SUGGESTED_QUESTIONS,
@@ -26,6 +27,12 @@ import { AssistantMessage } from "./assistant-message";
 import { Composer } from "./composer";
 import { ConversationList } from "./conversation-list";
 import { EvidencePanel } from "./evidence-panel";
+
+const ANNOUNCEMENTS: Record<NonNullable<Message["answer_status"]>, string> = {
+  answered: "Answer ready.",
+  insufficient_evidence: "Insufficient evidence to answer.",
+  error: "The answer failed.",
+};
 
 /** The answer currently streaming in (not yet saved/validated). */
 type Pending = {
@@ -54,7 +61,7 @@ function StreamingAnswer({ pending }: { pending: Pending }) {
           </>
         ) : (
           <>
-            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+            <Loader2 className="size-3.5 motion-safe:animate-spin" aria-hidden />
             {insufficient ? "Checking the evidence…" : `Writing an answer from ${pending.sources.length} passages…`}
           </>
         )}
@@ -103,6 +110,7 @@ export function AssistantView() {
   const feedback = useFeedback(conversationId ?? "");
 
   const [pending, setPending] = useState<Pending | null>(null);
+  const [announcement, setAnnouncement] = useState("");
   // The selected answer/source belongs to one conversation; switching resets it.
   const [selection, setSelection] = useState<{
     conversationId: string | null;
@@ -137,7 +145,7 @@ export function AssistantView() {
   useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
-    threadEndRef.current?.scrollIntoView?.({ block: "end", behavior: "smooth" });
+    threadEndRef.current?.scrollIntoView?.({ block: "end", behavior: scrollBehavior() });
   }, [messages.length, pending?.text, pending?.sources]);
 
   async function send(question: string) {
@@ -161,6 +169,7 @@ export function AssistantView() {
 
     let sources: Source[] = [];
     const finish = async (answer: Message | null) => {
+      setAnnouncement(answer ? ANNOUNCEMENTS[answer.answer_status ?? "answered"] : "The answer failed.");
       if (answer) {
         // Seed the evidence panel's cache with what the stream already sent.
         const cited = new Set(answer.citations.map((c) => c.chunk_id));
@@ -212,17 +221,28 @@ export function AssistantView() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_22rem]">
-      <aside className="lg:sticky lg:top-6 lg:max-h-[calc(100dvh-8rem)] lg:self-start lg:overflow-y-auto">
+      <div className="lg:sticky lg:top-6 lg:max-h-[calc(100dvh-8rem)] lg:self-start lg:overflow-y-auto">
         <ConversationList
           activeId={conversationId}
           onNew={() => router.push("/assistant")}
           onDeleted={(id) => id === conversationId && router.replace("/assistant")}
         />
-      </aside>
+      </div>
 
-      <section aria-label="Conversation" className="flex min-w-0 flex-col gap-4">
-        {conversationId && conversation.isPending && (
-          <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading conversation">
+      <section aria-labelledby="conversation-heading" className="flex min-w-0 flex-col gap-4">
+        <h2 id="conversation-heading" className="sr-only">
+          Conversation
+        </h2>
+        {/* Screen readers hear status changes, not every streamed word. */}
+        <p role="status" aria-live="polite" className="sr-only">
+          {streamingHere
+            ? pending.sources === null
+              ? "Searching your documents."
+              : "Writing an answer."
+            : announcement}
+        </p>
+        {conversationId && conversation.isPending && !streamingHere && (
+          <div role="status" className="flex flex-col gap-3" aria-busy="true" aria-label="Loading conversation">
             <Skeleton className="ml-auto h-10 w-2/3" />
             <Skeleton className="h-40 w-full" />
           </div>
