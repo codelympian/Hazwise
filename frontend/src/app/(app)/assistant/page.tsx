@@ -1,8 +1,9 @@
-import { MessageSquareText } from "lucide-react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { EmptyState } from "@/components/empty-state";
+import { AssistantView } from "@/components/assistant/assistant-view";
 import { PageHeader } from "@/components/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "HSE Assistant" };
 
@@ -11,14 +12,12 @@ export default function Page() {
     <>
       <PageHeader
         title="HSE Assistant"
-        description="Ask questions about your safety documents and get answers grounded in, and cited from, those documents."
+        description="Ask questions about your safety documents. Answers are grounded in, and cited from, those documents."
       />
-      <EmptyState
-        icon={MessageSquareText}
-        title="No conversations yet"
-        description="Ask about past incidents, procedures and controls. Answers will cite the exact passages they rely on, and say plainly when the evidence is insufficient."
-        phase={4}
-      />
+      {/* AssistantView reads the selected conversation from the URL (?c=…). */}
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <AssistantView />
+      </Suspense>
     </>
   );
 }

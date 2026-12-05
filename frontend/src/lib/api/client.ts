@@ -22,6 +22,11 @@ export function setCsrfToken(token: string | null): void {
   csrfToken = token;
 }
 
+/** For the few requests made with plain fetch (the SSE chat stream). */
+export function getCsrfToken(): string | null {
+  return csrfToken;
+}
+
 const csrfMiddleware: Middleware = {
   onRequest({ request }) {
     if (csrfToken && UNSAFE_METHODS.has(request.method)) {

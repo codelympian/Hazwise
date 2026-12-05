@@ -1,0 +1,28 @@
+# Estimated USD per million tokens, used for the cost estimate stored with every
+# LLM call (spec §5.1). This is data, not code: add a row when you configure a new
+# model. A model without a row is still usable; its cost is recorded as unknown.
+#
+# Source: Anthropic model pricing as of 2026-12. Cache writes are the 5-minute rate.
+# These are estimates for comparing configurations, not an invoice.
+models:
+  claude-opus-5-5:
+    input: 4.00
+    output: 20.00
+    cache_read: 0.20
+    cache_write: 5.00
+  claude-sonnet-5-5:
+    input: 2.00
+    output: 10.00
+    cache_read: 0.10
+    cache_write: 2.50
+  claude-haiku-5-5:
+    # Prompts of 100K tokens or fewer. Our prompts are far below that.
+    input: 0.10
+    output: 0.50
+    cache_read: 0.01
+    cache_write: 0.125
+  mock:
+    input: 0
+    output: 0
+    cache_read: 0
+    cache_write: 0

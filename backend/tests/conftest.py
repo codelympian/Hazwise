@@ -24,6 +24,10 @@ os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["APP_ENV"] = "test"
 os.environ["LOG_JSON"] = "false"
 os.environ["JWT_SECRET"] = "test-secret-not-for-production-use-0123456789"
+# Tests never call a paid LLM API, even if the developer's .env selects one.
+os.environ["LLM_PROVIDER"] = "mock"
+os.environ["ANTHROPIC_API_KEY"] = ""
+os.environ["OPENAI_API_KEY"] = ""
 # Uploaded files go to a throwaway folder, never the dev storage.
 os.environ["STORAGE_LOCAL_PATH"] = tempfile.mkdtemp(prefix="safeops-test-storage-")
 get_settings.cache_clear()

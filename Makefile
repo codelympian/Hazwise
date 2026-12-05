@@ -9,7 +9,8 @@ EVAL_FAST_FLOOR ?= 0.9
 
 .PHONY: help env install dev up down logs ps migrate seed reembed download-models \
         download-models-local synthetic test test-backend test-frontend lint check-ignored \
-        lint-backend lint-frontend format api-types eval eval-fast eval-models eval-table
+        lint-backend lint-frontend format api-types eval eval-fast eval-models eval-table \
+        eval-assistant eval-assistant-smoke
 
 help: ## List available commands
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -97,6 +98,13 @@ eval-fast: ## Quick retrieval eval for CI: hybrid only, fails below EVAL_FAST_FL
 eval-models: ## Embedding model comparison (installs the eval-models extra; ~2.5 GB download once)
 	cd backend && uv run --group eval-models python -m app.evaluation.cli models --download --publish
 	$(MAKE) eval-table
+
+eval-assistant: ## Assistant eval with the configured real provider (costs money: ~$3 on Opus); publishes
+	cd backend && uv run python -m app.evaluation.cli assistant --publish
+	$(MAKE) eval-table
+
+eval-assistant-smoke: ## Assistant eval on 12 spread cases with whatever LLM_PROVIDER is set (mock is free)
+	cd backend && uv run python -m app.evaluation.cli assistant --limit 12
 
 eval-table: ## Render eval/RESULTS.md from the published results
 	cd backend && uv run --no-sync python ../scripts/render_eval_table.py --write

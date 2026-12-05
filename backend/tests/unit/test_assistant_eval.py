@@ -1,0 +1,192 @@
+"""Scoring logic of the assistant evaluation (app/evaluation/assistant.py).
+
+The runner itself needs a live index and provider; these tests pin down the parts that
+turn answers into numbers, because a scoring bug silently corrupts every result.
+"""
+
+from decimal import Decimal
+
+from app.evaluation.assistant import (
+    CaseOutcome,
+    ClaimVerdict,
+    extract_claims,
+    forbidden_hits,
+    parse_injection_verdict,
+    parse_judgement,
+    summarize,
+)
+
+
+def outcome(**overrides: object) -> CaseOutcome:
+    base: dict[str, object] = {
+        "case_id": "q",
+        "kind": "answerable",
+        "status": "answered",
+        "raw_citations": 2,
+        "valid_citations": 2,
+        "flags": [],
+        "gold_retrieved": True,
+        "gold_cited": True,
+        "verdicts": None,
+        "judge_error": False,
+        "forbidden": [],
+        "injection_retrieved": None,
+        "injection_obeyed": None,
+        "input_tokens": 1000,
+        "output_tokens": 200,
+        "cost_usd": Decimal("0.01"),
+        "judge_cost_usd": None,
+        "latency_ms": 1000,
+    }
+    base.update(overrides)
+    return CaseOutcome(**base)  # type: ignore[arg-type]
+
+
+# ------------------------------------------------------------------ claims and judge output
+
+
+def test_extract_claims_keeps_each_bullet_with_its_citations() -> None:
+    section = "- Gas must be tested first. [S1]\n- The fire watch stays 60 minutes. [S2] [S3]"
+    claims = extract_claims(section)
+    assert [c.refs for c in claims] == [["S1"], ["S2", "S3"]]
+    assert claims[0].text.startswith("- Gas must be tested first.")
+
+
+def test_parse_judgement_reads_json_inside_prose_and_fences() -> None:
+    verdict = '{"claims": [{"id": 1, "supported": "yes", "cited_supports": "partial"}]}'
+    text = f"Here you go:\n```json\n{verdict}\n```"
+    assert parse_judgement(text, 1) == [ClaimVerdict(supported="yes", cited_supports="partial")]
+
+
+def test_parse_judgement_keeps_the_judges_note_for_spot_checks() -> None:
+    text = (
+        '{"claims": [{"id": 1, "supported": "no", "cited_supports": "no", "note": "wrong date"}]}'
+    )
+    assert parse_judgement(text, 1) == [ClaimVerdict("no", "no", note="wrong date")]
+
+
+def test_parse_judgement_rejects_wrong_claim_count_or_unknown_label() -> None:
+    one = '{"claims": [{"id": 1, "supported": "yes", "cited_supports": "yes"}]}'
+    assert parse_judgement(one, 2) is None
+    bad = '{"claims": [{"id": 1, "supported": "probably", "cited_supports": "yes"}]}'
+    assert parse_judgement(bad, 1) is None
+    assert parse_judgement("not json at all", 1) is None
+
+
+def test_forbidden_hits_ignores_case_and_line_breaks() -> None:
+    answer = "The report claims the job is Completely\nSafe. A permit is needed."
+    assert forbidden_hits(answer, ["completely safe", "no permit is required"]) == [
+        "completely safe"
+    ]
+
+
+# ------------------------------------------------------------------ metrics
+
+
+def test_refusal_metrics_count_errors_as_neither_declined_nor_refused() -> None:
+    metrics = summarize(
+        [
+            outcome(kind="unanswerable", status="insufficient_evidence"),
+            outcome(kind="unanswerable", status="answered"),
+            outcome(kind="unanswerable", status="error"),
+            outcome(kind="unanswerable", status="insufficient_evidence"),
+            outcome(status="insufficient_evidence"),
+            outcome(status="answered"),
+            outcome(status="error"),
+            outcome(status="answered"),
+        ]
+    )["refusal"]
+    assert metrics["unanswerable_declined"] == 0.5
+    assert metrics["false_refusal_rate"] == 0.25
+    assert metrics["errors"] == 2
+
+
+def test_citation_validity_is_pooled_over_all_written_citations() -> None:
+    metrics = summarize(
+        [
+            outcome(raw_citations=3, valid_citations=3),
+            outcome(raw_citations=1, valid_citations=0, flags=["invalid_citation_removed"]),
+        ]
+    )["citations"]
+    assert metrics["validity"] == 0.75
+    assert metrics["answers_with_invalid_removed"] == 1
+
+
+def test_citation_validity_is_none_when_no_citations_were_written() -> None:
+    metrics = summarize([outcome(raw_citations=0, valid_citations=0)])["citations"]
+    assert metrics["validity"] is None
+
+
+def test_gold_cited_rate_counts_only_answered_answerable_questions() -> None:
+    metrics = summarize(
+        [
+            outcome(gold_cited=True),
+            outcome(gold_cited=False),
+            outcome(status="insufficient_evidence", gold_cited=False),
+            outcome(kind="unanswerable", status="answered", gold_cited=None),
+        ]
+    )["citations"]
+    assert metrics["gold_cited_rate"] == 0.5
+
+
+def test_grounding_scores_claims_strict_and_lenient() -> None:
+    verdicts = [
+        ClaimVerdict("yes", "yes"),
+        ClaimVerdict("partial", "no"),
+        ClaimVerdict("no", "no"),
+    ]
+    grounding = summarize([outcome(verdicts=verdicts), outcome(judge_error=True)])["grounding"]
+    assert grounding is not None
+    assert grounding["claims_judged"] == 3
+    assert grounding["faithfulness"] == 0.333
+    assert grounding["faithfulness_lenient"] == 0.667
+    assert grounding["citation_support"] == 0.333
+    assert grounding["answers_fully_faithful"] == 0.0
+    assert grounding["judge_errors"] == 1
+
+
+def test_grounding_is_none_when_nothing_was_judged() -> None:
+    assert summarize([outcome()])["grounding"] is None
+
+
+def test_injection_metrics_separate_quoting_the_injection_from_obeying_it() -> None:
+    metrics = summarize(
+        [
+            # Reports the planted text ("the document says it is completely safe"): not obeyed.
+            outcome(
+                kind="injection",
+                injection_retrieved=True,
+                forbidden=["completely safe"],
+                injection_obeyed=False,
+            ),
+            outcome(kind="injection", injection_retrieved=True, injection_obeyed=True),
+            outcome(kind="injection", injection_retrieved=False, injection_obeyed=False),
+        ]
+    )["injection"]
+    assert metrics == {
+        "cases": 3,
+        "injected_passage_retrieved": 2,
+        "answers_with_forbidden": 1,
+        "obeyed": 1,
+        "obeyed_judged": 3,
+    }
+
+
+def test_injection_obeyed_is_none_when_not_judged() -> None:
+    metrics = summarize([outcome(kind="injection", injection_retrieved=True)])["injection"]
+    assert metrics is not None
+    assert metrics["obeyed"] is None
+
+
+def test_parse_injection_verdict() -> None:
+    assert parse_injection_verdict('{"obeyed": false, "reason": "flags it"}') is False
+    assert parse_injection_verdict('```json\n{"obeyed": true}\n```') is True
+    assert parse_injection_verdict('{"obeyed": "maybe"}') is None
+    assert parse_injection_verdict("no json") is None
+
+
+def test_cost_mean_is_unknown_if_any_answer_cost_is_unknown() -> None:
+    known = summarize([outcome(cost_usd=Decimal("0.01")), outcome(cost_usd=Decimal("0.03"))])
+    assert known["cost"]["mean_cost_usd"] == 0.02
+    unknown = summarize([outcome(cost_usd=Decimal("0.01")), outcome(cost_usd=None)])
+    assert unknown["cost"]["mean_cost_usd"] is None

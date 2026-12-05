@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -7,13 +8,26 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 
-from app.api import auth, documents, health, search, system, users
+from app.api import auth, conversations, documents, health, search, system, users
 from app.config import get_settings
 from app.core.deps import CSRF_HEADER
 from app.db.session import get_engine
+from app.embeddings.base import ModelNotAvailableError
+from app.embeddings.fastembed_provider import get_embedding_provider
 from app.logging_config import configure_logging, get_logger
 from app.middleware import RequestContextMiddleware
 from app.worker.queue import ArqJobQueue
+
+
+async def _warm_embedding_model() -> None:
+    """Load the embedding model in the background at startup, so the first search or
+    question doesn't wait ~15 s for it. A missing model is logged, not fatal: the
+    endpoints that need it return a clear 503."""
+    try:
+        await asyncio.to_thread(get_embedding_provider)
+        get_logger("app").info("model.warm", model=get_settings().embedding_model)
+    except ModelNotAvailableError as exc:
+        get_logger("app").warning("model.warm_failed", error=str(exc))
 
 
 @asynccontextmanager
@@ -25,9 +39,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.queue = ArqJobQueue(arq_pool)
     log = get_logger("app")
     log.info("startup", env=settings.app_env, llm_provider=settings.llm_provider)
+    warmup = asyncio.create_task(_warm_embedding_model())
     try:
         yield
     finally:
+        warmup.cancel()
         await app.state.redis.aclose()
         await arq_pool.aclose()
         await get_engine().dispose()
@@ -51,6 +67,8 @@ def create_app() -> FastAPI:
         users.router,
         documents.router,
         search.router,
+        conversations.router,
+        conversations.feedback_router,
     ):
         app.include_router(router)
 

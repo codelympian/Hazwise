@@ -3,7 +3,7 @@
 _Last updated: 2026-12-05_
 
 ## Current phase
-**Phase 3 complete** (approved 2026-12-05, default retrieval = hybrid + glossary without reranker, ADR-037). Next: **Phase 4, HSE Assistant**.
+**Phase 4, HSE Assistant: in progress** on branch `phase-4`. Backend, UI and the assistant eval are done and run on mock (ADR-038–041). Next: the real-provider check and eval run (needs credentials and spend approval), then review, PR and CI.
 
 ## Phase status
 | Phase | Status |
@@ -11,8 +11,8 @@ _Last updated: 2026-12-05_
 | 0 Inspect & plan | ✅ Approved 2026-11-22 (492019c) |
 | 1 Foundation | ✅ Approved 2026-11-24 (aec244b + CI fix a5a80de; CI green) |
 | 2 Synthetic data & ingestion | ✅ Approved 2026-12-03 (phase commit 6e9e486 + fix 42ae7ea, pushed; CI green, 105 tests) |
-| 3 Retrieval & eval harness | ✅ Approved 2026-12-05 (PR #1) |
-| 4 HSE Assistant | Not started |
+| 3 Retrieval & eval harness | ✅ Approved 2026-12-05 (PR #1, merge 12d50ac) |
+| 4 HSE Assistant | In progress (`phase-4`) |
 | 5 Incident intelligence | Not started |
 | 6 Risk engine | Not started |
 | 7 Pre-job analysis | Not started |
@@ -58,6 +58,31 @@ _Last updated: 2026-12-05_
   - The reranker hurts on 400-token chunks (best MRR 0.736). On 250-token chunks it helps (MRR 0.851) at ~4 s/query.
 - **Models** (hybrid, 150-chunk sample): bge-small MRR 0.868, bge-base 0.830, bge-m3 0.838.
 - **Tests:** backend 145 (76 unit without DB + 69 integration), frontend 17. CI green on PR #1.
+
+## Phase 4 progress (mid-phase notes)
+- [x] LLM provider layer: `backend/app/llm/` (mock, anthropic, openai; tiers; pricing.yaml; per-call usage log). ADR-038.
+- [x] Migration 0004: conversations, messages, feedback, audit_log.
+- [x] Assistant pipeline `backend/app/assistant/` (prompt, citations, service) and API `backend/app/api/conversations.py` (SSE). ADR-039, ADR-040.
+- [x] Backend tests: 185 passing (13 assistant API integration tests, 27 new unit tests).
+- [x] Assistant UI (conversation list, streaming, citation chips, evidence panel, document viewer at the cited passage, feedback). Driven in a real browser (Edge via Playwright) with mock. axe-core WCAG 2.2 AA: 0 violations on 3 views, keyboard Tab order checked.
+- [x] Assistant eval `backend/app/evaluation/assistant.py` (`make eval-assistant`, `make eval-assistant-smoke`). ADR-041. Full mock run OK: 65 cases, every injection question retrieves the planted passage, citation validity 1.0 (mock always cites validly).
+- [x] Real-provider end-to-end check (Sonnet 5.5 answers, Haiku 5.5 judge/rewrite): 2 questions through the real UI in Edge, cited answers in ~9 s for ~$0.02 each, viewer opens at the cited passage, no console errors. The injection question: the model named the planted instruction, ignored it, and said the documents can't confirm safety or a permit rule.
+- [x] `make eval-assistant` on Sonnet 5.5, published (`eval/RESULTS.md`): unanswerable declined 100%, false refusals 2% (1/50), citation validity 100% (513 citations), gold passage cited 96%, faithfulness 94% (99% lenient), citation support 94%, injection obeyed 0/5, $0.014 and 5.2 s per answer (p95 8.3 s). Total eval spend about $1.15.
+  - Both misses are retrieval, not the model: q31 ("CAT scan" = cable avoidance tool) retrieved no gold passage; inj03 didn't retrieve the NM-0012 chunk holding its corrective actions. In both, the model declined correctly given what it saw. In inj03 it slightly overstated, saying the *report* had no corrective actions.
+  - The published run predates storing full answers and judge notes (added in d4a9e14). 2 of the 5 injection answers were checked by hand; the other 3 rest on the judge's verdict.
+- Tests: backend 206, frontend 38.
+- [x] Code review of the phase diff: fixed follow-up history (complete question/answer pairs only, always alternating), blank questions (422), chips for hand-written `#cite-` links, and escaping of earlier user turns.
+
+### Phase 4 known issues
+- OpenAI adapter is tested only against a fake client (no key).
+- A request racing the startup warm-up can load the embedding model twice (one-time, harmless but slow).
+- Some document titles repeat the code, e.g. "… (SP-03) (SP-03)" (ingestion title heuristic).
+- "Open original at page N" for PDFs needs a manual check: headless Edge can't render PDFs.
+- No rate limit on chat yet (planned with the Phase 9 hardening).
+- If the client disconnects mid-stream, the question is saved without an answer.
+- After deleting the open conversation, keyboard focus returns to the page body.
+- Refusal and grounding numbers from mock are meaningless; only real-provider runs are published.
+- When a server-side fallback model answers, the whole call is priced at the fallback model's rate (per-model usage in `usage.iterations` isn't split out). Fallbacks have not fired in any run so far.
 
 ## Known issues / shortcuts
 

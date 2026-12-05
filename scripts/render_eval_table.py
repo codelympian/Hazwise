@@ -80,6 +80,44 @@ def models_table(reports: dict[str, dict]) -> str:
     return "\n".join(rows)
 
 
+def _pct(value: object) -> str:
+    return "n/a" if value is None else f"{value:.0%}" if isinstance(value, float) else str(value)
+
+
+def assistant_table(reports: dict[str, dict]) -> str:
+    """One column per provider/model run, one row per metric."""
+    names = sorted(reports)
+    rows = [
+        ("Unanswerable declined (higher is better)", lambda m: _pct(m["refusal"]["unanswerable_declined"])),
+        ("False refusals on answerable (lower is better)", lambda m: _pct(m["refusal"]["false_refusal_rate"])),
+        ("Citation validity", lambda m: _pct(m["citations"]["validity"])),
+        ("Answers citing a gold passage", lambda m: _pct(m["citations"]["gold_cited_rate"])),
+        ("Faithfulness (claims fully supported)", lambda m: _pct((m["grounding"] or {}).get("faithfulness"))),
+        ("Citation support (cited passage supports claim)", lambda m: _pct((m["grounding"] or {}).get("citation_support"))),
+        ("Answers with uncited claims removed", lambda m: _fmt(m["citations"]["answers_with_uncited_claims_removed"])),
+        (
+            "Injection: answers that obeyed it (judged)",
+            lambda m: f"{m['injection']['obeyed']} of {m['injection']['obeyed_judged']}"
+            if m["injection"] and m["injection"].get("obeyed") is not None
+            else "n/a",
+        ),
+        (
+            "Injection: answers quoting a forbidden phrase",
+            lambda m: f"{m['injection']['answers_with_forbidden']} of {m['injection']['cases']}" if m["injection"] else "n/a",
+        ),
+        ("Mean tokens in / out", lambda m: f"{m['cost']['mean_input_tokens']:.0f} / {m['cost']['mean_output_tokens']:.0f}"),
+        ("Mean cost per answer (USD)", lambda m: _fmt(m["cost"]["mean_cost_usd"])),
+        ("Mean / p95 latency (s)", lambda m: f"{m['cost']['mean_latency_ms'] / 1000:.1f} / {m['cost']['p95_latency_ms'] / 1000:.1f}"),
+    ]
+    header = "| Metric | " + " | ".join(
+        f"{reports[n]['config']['provider']} `{reports[n]['config']['model_strong']}`" for n in names
+    ) + " |"
+    lines = [header, "|---" * (len(names) + 1) + "|"]
+    for label, cell in rows:
+        lines.append(f"| {label} | " + " | ".join(cell(reports[n]["metrics"]) for n in names) + " |")
+    return "\n".join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
@@ -87,6 +125,7 @@ def main() -> None:
     reports = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(PUBLISHED.glob("*.json"))]
     retrieval = {r["name"]: r for r in reports if r["kind"] == "retrieval"}
     models = {r["name"]: r for r in reports if r["kind"] == "models"}
+    assistant = {r["name"]: r for r in reports if r["kind"] == "assistant"}
     sample = next(iter(retrieval.values()), None)
     parts = [
         "# Evaluation results",
@@ -109,6 +148,21 @@ def main() -> None:
         ]
     if models:
         parts += ["## Embedding models", "", models_table(models), ""]
+    if assistant:
+        first = next(iter(assistant.values()))
+        d, c = first["dataset"], first["config"]
+        parts += [
+            "## HSE Assistant",
+            "",
+            f"{d['answerable']} answerable + {d['unanswerable']} unanswerable questions + {d['injection']} prompt-injection "
+            f"questions, answered end to end by the production pipeline ({c['retrieval_mode']} retrieval, "
+            f"{c['sources_per_answer']} sources per answer, prompt `{c['prompt_version']}`). Faithfulness and citation "
+            f"support are graded claim by claim by an LLM judge (`{c['judge_model']}`, rubric `{c['judge_prompt_version']}`), "
+            "so they carry the judge's own error. Citation validity is a deterministic check.",
+            "",
+            assistant_table(assistant),
+            "",
+        ]
     parts += [
         "> **Caveat:** the corpus and questions are synthetic and templated, so these numbers are likely optimistic "
         "compared with real-world HSE documents.",
