@@ -1,7 +1,7 @@
 > This is the original build specification I wrote to guide development of SafeOps with Claude Code. It defines the scope, phase gates, decision points and evaluation targets. Changes to the plan since then are recorded in docs/DECISIONS.md.
 
 
-# — SAFEOPS INTELLIGENCE 
+# SafeOps Intelligence
 
 ## 0. Context — read this first
 
