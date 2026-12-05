@@ -3,7 +3,7 @@
 _Last updated: 2026-12-05_
 
 ## Current phase
-**Phase 4, HSE Assistant: in progress** on branch `phase-4`. Backend, UI and the assistant eval are done and run on mock (ADR-038–041). Next: the real-provider check and eval run (needs credentials and spend approval), then review, PR and CI.
+**Phase 5, Incident intelligence: awaiting approval.** All 9 steps done on branch `phase-5`, PR #3. ADR-042 to ADR-047.
 
 ## Phase status
 | Phase | Status |
@@ -12,8 +12,8 @@ _Last updated: 2026-12-05_
 | 1 Foundation | ✅ Approved 2026-11-24 (aec244b + CI fix a5a80de; CI green) |
 | 2 Synthetic data & ingestion | ✅ Approved 2026-12-03 (phase commit 6e9e486 + fix 42ae7ea, pushed; CI green, 105 tests) |
 | 3 Retrieval & eval harness | ✅ Approved 2026-12-05 (PR #1, merge 12d50ac) |
-| 4 HSE Assistant | In progress (`phase-4`) |
-| 5 Incident intelligence | Not started |
+| 4 HSE Assistant | ✅ Approved 2026-12-05 (PR #2, merge 55d5935; CI green, 206 + 38 tests) |
+| 5 Incident intelligence | Awaiting approval (PR #3; backend 375 + frontend 61 tests) |
 | 6 Risk engine | Not started |
 | 7 Pre-job analysis | Not started |
 | 8 Overview & analytics | Not started |
@@ -59,7 +59,49 @@ _Last updated: 2026-12-05_
 - **Models** (hybrid, 150-chunk sample): bge-small MRR 0.868, bge-base 0.830, bge-m3 0.838.
 - **Tests:** backend 145 (76 unit without DB + 69 integration), frontend 17. CI green on PR #1.
 
-## Phase 4 progress (mid-phase notes)
+## Phase 5 plan (tick as done)
+- [x] 1. LLM layer: structured JSON output (a JSON schema on the request) for Anthropic, OpenAI and mock.
+- [x] 2. Migration 0005: `sites`, `incidents`, `incident_sources`, `incident_extractions`, `corrective_actions` (ERD §2 + ADR-042). Sites seeded per org.
+- [x] 3. Extraction core `backend/app/incidents/`:
+  - Pydantic incident schema;
+  - prompt (fast tier) with schema validation and one repair retry;
+  - evidence spans located in chunks/pages, and computed confidence (high, medium or low);
+  - site normaliser;
+  - CSV importers for the incident log and the corrective-action log (deterministic, no LLM);
+  - merge by incident ref: later sources only fill blanks, disagreements are flagged, and reviewed incidents are never overwritten.
+- [x] 4. Worker job `extract_incidents`, queued after ingestion for incident documents and logs; `make extract` to backfill. Idempotent (ADR-044).
+  - Mock run over the dev corpus: 93 incidents (= ground truth), every site matched, no false conflict flags, 175 org A actions with no duplicates. The dev DB holds these **mock** extractions until the real Haiku run (`make extract ARGS=--force`).
+  - Corrective-action log import results (unmatched or invalid rows) are only in the worker log so far.
+- [x] 5. Similar incidents: per-incident summary embedding, structured overlap, explanations computed from the data.
+- [x] 6. API `backend/app/api/incidents.py`: list (search, filters, sort, pages), `/incidents/filters`, detail (sources, evidence and confidence per field, extraction history, corrective actions, review history), `PATCH` correct and `POST …/verify` (reviewer/admin, audit log, original kept, 409 on a stale view), `/similar`. ADR-045.
+  - Reviews lock the incident row, and so does the extraction job, so a re-extraction can't overwrite a correction being saved (regression test fails without the lock).
+- [x] 7. UI: Incident Library table and filters; detail with evidence and confidence, edit and verify, similar incidents. WCAG AA check.
+  - `/incidents`: search, 9 filters and sort kept in the URL (shareable, survives refresh); pages; previous rows stay dimmed with `aria-busy` while the next page loads. `/incidents/[id]`: every field with its value, quote, link to the source passage or log row, and confidence; corrected fields show the extracted value and its evidence; reviewers correct (only changed fields are sent, with a reason) and verify; similar incidents with reasons; sources, corrective actions, review and extraction history.
+  - Bug found in the browser and fixed with a regression test: cleared filters came back, because a debounced search wrote over the newer URL (the router updates the URL asynchronously).
+  - WCAG 2.2 AA (axe-core in headless Edge, keyboard walk, 320 px reflow): library, an open filter, detail, edit form and its error, after verify. Fixed: `--success` and `--info` lightness 0.55 → 0.50 (status badges were 4.0:1 on their tint; this also fixes the Documents badges); the date range wraps at 320 px; the table fits at 1400 px (the Review column was cut off). The shared `TableHead` now sets `scope="col"`, so the Documents table headers are announced as column headers too.
+  - Accepted: while a Radix select is open, axe reports `aria-hidden-focus`, a missing h1 and a landmark issue. Radix hides the rest of the page and keeps focus in the listbox (the modal listbox pattern), so the hidden controls can't be reached.
+  - Not exercised in the browser: the review-flags alert (the dev data has no flagged incidents; covered by component tests).
+- [x] 8. Extraction eval vs `ground_truth/incidents.jsonl`: per-field accuracy. LLM-extracted reports scored apart from CSV rows; messy cases reported. Published with the fast model (Haiku 5.5).
+  - `backend/app/evaluation/extraction.py`, `make eval-extraction` (publishes) / `make eval-extraction-smoke` (12 reports, messy first). Scores the LLM reports, the CSV importer rows and the stored incident after merge, apart (ADR-046). No database needed; model replies cached in `backend/.cache/eval-extractions/`.
+  - Published (Haiku 5.5, $0.071 for 63 reports, mean 5.6 s): facts 99.7% for reports (2 wrong, 0 missed, **0 invented**), 100% for CSV rows, 99.8% stored; 16 of 16 messy cases correct, including the planted injection; no failed or repaired extractions.
+  - **Bug found by the eval and fixed (ADR-047):** the structured-output schema had 39 nullable parameters and Anthropic allows 16, so every real extraction got a 400. Blank now means `""` (only severities stay nullable); prompt `extract-v2`. A unit test keeps the schema under the limit.
+  - Findings, not tuned away: the 2 wrong types (IR-0026, RW-0002) are documents labelled "injury incident" that say "No injury"; the model chose `other`. Summary F1 is 0.32 because the model copies the report's boilerplate "Summary" section while the reference is the description of the event.
+  - The dev DB still holds **mock** extractions (prompt v1). `make extract` (Haiku, about $0.07) would re-extract the reports at v2; not run yet.
+- [x] 9. Verification, code review, PR, CI. PR #3 (`phase-5` → `main`).
+  - Verified locally: ruff, mypy, `alembic upgrade head && alembic check` (no changes), pytest **375 passed**, retrieval fast eval hit@10 0.96; frontend lint, typecheck, **61 tests**, `next build`; OpenAPI schema and generated types up to date.
+  - Code review of the phase diff. Fixed (test first): the worker retried requests the provider rejects (400, bad credentials, unknown model) 3 times over about 3 minutes; now any 4xx except 408/409/429 is recorded as failed at once, and outages and rate limits are still retried.
+  - Review found the model call outside transactions, upserts throughout, every query org-scoped, reviewer/admin role on PATCH and verify, and a clean migration (new tables only, every FK indexed).
+
+### Phase 5 known issues
+- If a forced re-extraction reads a **different incident ref** from the same document, the document is linked to the new incident and the old link stays; the old incident isn't cleaned up. Rare (needs the model to change its reading, or an edited document). Fix needs a decision: unlink the source, then rebuild or remove the orphan.
+- The local embedding of an incident summary runs while the incident row is locked (extraction rebuild and correction). One short passage, so the lock is held a little longer, not blocked.
+- The dev DB holds **mock** extractions (prompt v1). `make extract ARGS=--force` (Haiku, about $0.07) re-extracts at v2; not run.
+- Corrective-action log import results (unmatched or invalid rows) are only in the worker log.
+- Trigram index for the library's text search deferred to Phase 6 (fine at 93 incidents).
+- The review-flags alert wasn't exercised in the browser (no flagged incidents in the dev data; covered by component tests).
+- Still open from Phase 4: "Open original at page N" for PDFs needs a manual check.
+
+## What works (Phase 4)
 - [x] LLM provider layer: `backend/app/llm/` (mock, anthropic, openai; tiers; pricing.yaml; per-call usage log). ADR-038.
 - [x] Migration 0004: conversations, messages, feedback, audit_log.
 - [x] Assistant pipeline `backend/app/assistant/` (prompt, citations, service) and API `backend/app/api/conversations.py` (SSE). ADR-039, ADR-040.
@@ -108,7 +150,5 @@ _Last updated: 2026-12-05_
 - The UI wasn't clicked through in a real browser (no browser tool in this session). It's covered by component tests, the production build and live API checks.
 
 ## Next
-- **Phase 4: HSE Assistant.** Chat API with SSE streaming, conversation persistence, grounded prompt, citation validation, insufficient-evidence path, feedback; assistant UI with evidence panel; faithfulness / citation / refusal evals.
-- **Retrieval default:** `hybrid` (ADR-037).
-- **Refusal:** retrieval scores don't separate unanswerable questions, so refusal must rely on the LLM's judgement plus citation validation.
-- **API key:** Phase 4 needs a real LLM provider key for the end-to-end check with a real provider. The mock provider covers tests and CI.
+- **Phase 5: Incident intelligence** (in progress, plan above).
+- **Phase 6: Risk knowledge engine.** Taxonomy, rules and matrix from YAML; deterministic detector; fills incident `activity_codes` / `hazard_codes` (ADR-043).

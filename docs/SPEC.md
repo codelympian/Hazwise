@@ -1,6 +1,7 @@
 > This is the original build specification I wrote to guide development of SafeOps with Claude Code. It defines the scope, phase gates, decision points and evaluation targets. Changes to the plan since then are recorded in docs/DECISIONS.md.
 
-# MASTER BUILD PROMPT — SAFEOPS INTELLIGENCE (Portfolio Edition)
+
+# SafeOps Intelligence
 
 ## 0. Context — read this first
 
@@ -348,6 +349,7 @@ Professional industrial software: calm, technical, information-dense but readabl
 Skeleton loading states, empty states, error states, toasts, confirmation dialogs for destructive actions. **No button that does nothing.** The disclaimer is visible on risk analysis screens.
 
 ---
+
 
 ## 11. Security (portfolio-appropriate, but real)
 

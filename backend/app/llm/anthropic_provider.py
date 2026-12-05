@@ -33,6 +33,7 @@ from app.llm.base import (
     Tier,
     Usage,
     configured_model,
+    provider_error,
 )
 from app.llm.pricing import estimate_cost
 from app.logging_config import get_logger
@@ -79,9 +80,14 @@ class AnthropicProvider:
             "system": request.system,
             "messages": [{"role": m.role, "content": m.content} for m in request.messages],
         }
+        output_config: dict[str, Any] = {}
         effort = s.llm_effort_strong if request.tier == "strong" else s.llm_effort_fast
         if effort:
-            kwargs["output_config"] = {"effort": effort}
+            output_config["effort"] = effort
+        if request.json_schema is not None:
+            output_config["format"] = {"type": "json_schema", "schema": dict(request.json_schema)}
+        if output_config:
+            kwargs["output_config"] = output_config
         fallbacks = s.llm_fallbacks_strong if request.tier == "strong" else s.llm_fallbacks_fast
         if fallbacks == "default":
             kwargs["betas"] = [FALLBACK_BETA]
@@ -159,4 +165,4 @@ class AnthropicProvider:
             request_id=getattr(exc, "request_id", None),
             detail=str(exc)[:500],
         )
-        return LLMError(message)
+        return provider_error(message, getattr(exc, "status_code", None))

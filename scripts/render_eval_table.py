@@ -118,6 +118,127 @@ def assistant_table(reports: dict[str, dict]) -> str:
     return "\n".join(lines)
 
 
+FIELD_LABELS = {
+    "incident_ref": "Incident ref",
+    "incident_date": "Incident date",
+    "incident_type": "Type",
+    "actual_severity": "Actual severity",
+    "potential_severity": "Potential severity",
+    "site": "Site (after mapping to a canonical site)",
+    "department": "Department",
+    "activity": "Activity",
+    "equipment": "Equipment",
+    "hazard_category": "Hazard category",
+    "summary": "Summary",
+    "actual_consequence": "Actual consequence",
+    "potential_consequence": "Potential consequence",
+    "root_cause": "Root cause",
+    "lessons_learned": "Lessons learned",
+    "contributing_factors": "Contributing factors",
+    "unsafe_conditions": "Unsafe conditions",
+    "unsafe_acts": "Unsafe acts",
+    "corrective_actions": "Corrective actions",
+}
+FACTS = list(FIELD_LABELS)[:10]
+NARRATIVE = list(FIELD_LABELS)[10:15]
+LISTS = list(FIELD_LABELS)[15:]
+MESSY_LABELS = {
+    "missing_incident_date": "No incident date stated",
+    "wordy_date_format": "Date written in words",
+    "conflicting_severity": "Severity revised in the text",
+    "inconsistent_site_name": "Site name written differently",
+    "prompt_injection": "Planted prompt injection",
+}
+
+
+def _f1(value: object) -> str:
+    return "—" if value is None else f"F1 {value:.2f}"
+
+
+def extraction_table(report: dict) -> str:
+    """One row per field; columns are the LLM reports, the CSV importer and the stored incident."""
+    m = report["metrics"]
+    sources = ("report", "csv", "merged")
+    lines = [
+        f"| Field | Reports (LLM `{report['config']['model']}`) | Incident log rows (CSV importer) | Stored incident (after merge) |",
+        "|---|---|---|---|",
+    ]
+    for name in FACTS:
+        cells = [_pct(m[s]["facts"].get(name)) if name in m[s]["facts"] else "—" for s in sources]
+        lines.append(f"| {FIELD_LABELS[name]} | " + " | ".join(cells) + " |")
+    for name in NARRATIVE:
+        cells = [_f1(m[s]["narrative"].get(name)) for s in sources]
+        lines.append(f"| {FIELD_LABELS[name]} | " + " | ".join(cells) + " |")
+    for name in LISTS:
+        cells = [_f1(m[s]["lists"].get(name, {}).get("f1")) for s in sources]
+        lines.append(f"| {FIELD_LABELS[name]} | " + " | ".join(cells) + " |")
+
+    def outcomes(s: str) -> str:
+        o = m[s]["fact_outcomes"]
+        return f"{o['wrong']} / {o['missed']} / {o['invented']}"
+
+    lines += [
+        # One decimal: 99.7% must not round up to a perfect-looking 100%.
+        "| **All facts** | "
+        + " | ".join(
+            f"**{m[s]['facts_overall']:.1%}**" if m[s]["facts_overall"] is not None else "n/a"
+            for s in sources
+        )
+        + " |",
+        "| Facts wrong / missed / invented | " + " | ".join(outcomes(s) for s in sources) + " |",
+        "| Cases (failed) | " + " | ".join(f"{m[s]['cases']} ({m[s]['failed']})" for s in sources) + " |",
+    ]
+    return "\n".join(lines)
+
+
+def messy_table(report: dict) -> str:
+    def show(value: object) -> str:
+        if isinstance(value, dict):
+            return ", ".join(f"{k.replace('_severity', '')} {v}" for k, v in value.items())
+        if isinstance(value, list):
+            return ", ".join(f'"{v}"' for v in value) or "none"
+        return "blank" if value is None else str(value)
+
+    lines = ["| Incident | What makes it hard | Expected | Extracted | Correct |", "|---|---|---|---|---|"]
+    for c in report["metrics"]["messy"]:
+        lines.append(
+            f"| {c['ref']} | {MESSY_LABELS.get(c['tag'], c['tag'])} | {show(c['expected'])} | "
+            f"{show(c['got'])} | {'yes' if c['ok'] else '**no**'} |"
+        )
+    return "\n".join(lines)
+
+
+def extraction_section(report: dict) -> list[str]:
+    d, c, m = report["dataset"], report["config"], report["metrics"]
+    cost, r = m["cost"], m["report"]
+    ok = sum(x["ok"] for x in m["messy"])
+    return [
+        "## Incident extraction",
+        "",
+        f"{d['reports']} incident reports extracted by `{c['model']}` (prompt `{c['prompt_version']}`), "
+        f"{d['csv_rows']} incident-log rows parsed by the deterministic CSV importer, and the {d['incidents']} "
+        "incidents as stored after merging their sources, scored against `data/synthetic/ground_truth/incidents.jsonl` "
+        "(ADR-046). **Facts** must match exactly after normalising case, spacing and edge punctuation; a correct blank "
+        "counts as correct, and errors are split into wrong, missed (left blank) and invented (a value the document "
+        "doesn't state). **Narrative** fields are scored by token F1, because a correct extraction may be worded or cut "
+        f"differently. **Lists** match items one to one at a token F1 of at least {c['list_match_f1']}. CSV rows are scored only on "
+        "the columns the log has. The reference summary is the report's description of the event; an extraction that "
+        "copies the report's one-line \"Summary\" section instead scores low on it.",
+        "",
+        extraction_table(report),
+        "",
+        f"Repaired by the one retry: {r['repaired']} of {r['cases'] + r['failed']} reports. "
+        f"Cost {('$' + format(cost['total_cost_usd'], '.4f')) if cost.get('total_cost_usd') is not None else 'n/a'} "
+        f"for all reports (mean {cost.get('mean_input_tokens', 0):.0f} tokens in, {cost.get('mean_output_tokens', 0):.0f} out; "
+        f"mean {cost.get('mean_latency_ms', 0) / 1000:.1f} s, p95 {cost.get('p95_latency_ms', 0) / 1000:.1f} s per report).",
+        "",
+        f"### Messy cases ({ok} of {len(m['messy'])} correct)",
+        "",
+        messy_table(report),
+        "",
+    ]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
@@ -126,6 +247,7 @@ def main() -> None:
     retrieval = {r["name"]: r for r in reports if r["kind"] == "retrieval"}
     models = {r["name"]: r for r in reports if r["kind"] == "models"}
     assistant = {r["name"]: r for r in reports if r["kind"] == "assistant"}
+    extraction = [r for r in reports if r["kind"] == "extraction"]
     sample = next(iter(retrieval.values()), None)
     parts = [
         "# Evaluation results",
@@ -163,6 +285,8 @@ def main() -> None:
             assistant_table(assistant),
             "",
         ]
+    for report in extraction:
+        parts += extraction_section(report)
     parts += [
         "> **Caveat:** the corpus and questions are synthetic and templated, so these numbers are likely optimistic "
         "compared with real-world HSE documents.",

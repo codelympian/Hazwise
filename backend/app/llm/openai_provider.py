@@ -23,6 +23,7 @@ from app.llm.base import (
     Tier,
     Usage,
     configured_model,
+    provider_error,
 )
 from app.llm.pricing import estimate_cost
 from app.logging_config import get_logger
@@ -68,12 +69,23 @@ class OpenAIProvider:
         served_model = model
         raw_usage: Any = None
         try:
+            extra: dict[str, Any] = {}
+            if request.json_schema is not None:
+                extra["response_format"] = {
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": request.purpose,
+                        "schema": dict(request.json_schema),
+                        "strict": True,
+                    },
+                }
             stream = await self._client.chat.completions.create(
                 model=model,
                 messages=messages,
                 max_completion_tokens=request.max_tokens,
                 stream=True,
                 stream_options={"include_usage": True},
+                **extra,
             )
             async for chunk in stream:
                 served_model = chunk.model or served_model
@@ -134,4 +146,4 @@ class OpenAIProvider:
             status_code=getattr(exc, "status_code", None),
             detail=str(exc)[:500],
         )
-        return LLMError(message)
+        return provider_error(message, getattr(exc, "status_code", None))

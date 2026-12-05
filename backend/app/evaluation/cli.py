@@ -5,6 +5,8 @@ uv run python -m app.evaluation.cli retrieval --suite fast --min-hit10 0.8   # m
 uv run --group eval-models python -m app.evaluation.cli models --download --publish
 uv run python -m app.evaluation.cli assistant --limit 12      # make eval-assistant-smoke
 uv run python -m app.evaluation.cli assistant --publish       # make eval-assistant (real provider)
+uv run python -m app.evaluation.cli extraction --limit 12     # make eval-extraction-smoke
+uv run python -m app.evaluation.cli extraction --publish      # make eval-extraction (real provider)
 """
 
 import argparse
@@ -47,6 +49,19 @@ def main() -> None:
         "--limit", type=int, default=None, help="run a spread sample of this many cases"
     )
 
+    extraction = sub.add_parser(
+        "extraction", help="incident extraction vs ground truth: reports, CSV rows, merged"
+    )
+    extraction.add_argument(
+        "--publish", action="store_true", help="also write to eval/results/published/"
+    )
+    extraction.add_argument(
+        "--limit", type=int, default=None, help="extract only this many reports (messy first)"
+    )
+    extraction.add_argument(
+        "--fresh", action="store_true", help="ignore cached model replies and call the model again"
+    )
+
     args = parser.parse_args()
     configure_logging("WARNING", json=False)
 
@@ -66,6 +81,8 @@ def main() -> None:
             print(f"OK: hit@10 {worst} >= floor {args.min_hit10}")
     elif args.command == "assistant":
         run_assistant(args.publish, args.limit)
+    elif args.command == "extraction":
+        run_extraction(args.publish, args.limit, fresh=args.fresh)
     else:
         from app.evaluation.models import run_models
 
@@ -99,6 +116,34 @@ def run_assistant(publish: bool, limit: int | None) -> None:
     )
     report = asyncio.run(run_assistant_eval(provider, embedder, reranker, publish, limit))
     print(json.dumps(report["metrics"], indent=2))
+
+
+def run_extraction(publish: bool, limit: int | None, *, fresh: bool) -> None:
+    from app.evaluation.extraction import run_extraction_eval
+    from app.llm.base import LLMConfigError
+    from app.llm.factory import get_llm_provider
+
+    try:
+        provider = get_llm_provider()
+    except LLMConfigError as exc:
+        print(f"FAIL: {exc}", file=sys.stderr)
+        raise SystemExit(2) from None
+    if publish and (provider.name == "mock" or limit is not None):
+        print("FAIL: --publish needs a real provider and every report.", file=sys.stderr)
+        raise SystemExit(2)
+    print(f"Extraction eval with {provider.name} (fast={provider.model_for('fast')}) ...")
+    report = asyncio.run(
+        run_extraction_eval(provider, publish=publish, limit=limit, use_cache=not fresh)
+    )
+    m = report["metrics"]
+    for source in ("report", "csv", "merged"):
+        s = m[source]
+        print(
+            f"{source:<7} cases={s['cases']} failed={s['failed']} facts={s['facts_overall']} "
+            f"narrative_f1={s['narrative_mean']} outcomes={s['fact_outcomes']}"
+        )
+    print("messy:", sum(c["ok"] for c in m["messy"]), "of", len(m["messy"]), "ok")
+    print("cost:", json.dumps(m["cost"]))
 
 
 if __name__ == "__main__":

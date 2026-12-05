@@ -1,6 +1,6 @@
-"""Seed two fictional demo organizations and their demo logins: `make seed`.
+"""Seed two fictional demo organizations, their demo logins and sites: `make seed`.
 
-Idempotent: running it twice leaves one copy of each org and user. Demo logins
+Idempotent: running it twice leaves one copy of each org, user and site. Demo logins
 are documented in the README and are for local demos only.
 
 Then it loads the SYNTHETIC corpus: org A gets the full dataset and org B a small
@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.core.roles import Role
 from app.core.security import hash_password
-from app.db.models import Organization, User
+from app.db.models import Organization, Site, User
 from app.db.session import get_engine, get_sessionmaker
 from app.logging_config import configure_logging, get_logger
 
@@ -30,10 +30,19 @@ class DemoUser:
 
 
 @dataclass(frozen=True)
+class DemoSite:
+    """A canonical site; aliases are what the documents also call it (ADR-042)."""
+
+    name: str
+    aliases: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class DemoOrg:
     slug: str
     name: str
     users: tuple[DemoUser, ...]
+    sites: tuple[DemoSite, ...]
 
 
 DEMO_ORGS = (
@@ -45,6 +54,11 @@ DEMO_ORGS = (
             DemoUser("reviewer@kestrel.example", "Ravi Menon (demo)", Role.REVIEWER),
             DemoUser("engineer@kestrel.example", "Elena Petrova (demo)", Role.ENGINEER),
         ),
+        sites=(
+            DemoSite("Kestrel Bay Refinery (fictional)", ("KBR",)),
+            DemoSite("Northmoor Gas Terminal (fictional)", ("NGT",)),
+            DemoSite("Halden Chemical Works (fictional)", ("HCW",)),
+        ),
     ),
     DemoOrg(
         slug="harrow-petrochem-demo",
@@ -53,6 +67,7 @@ DEMO_ORGS = (
             DemoUser("admin@harrow.example", "Ben Adeyemi (demo)", Role.ADMIN),
             DemoUser("engineer@harrow.example", "Grace Lin (demo)", Role.ENGINEER),
         ),
+        sites=(DemoSite("Ridgeway Polymer Plant (fictional)"),),
     ),
 )
 
@@ -83,6 +98,15 @@ async def seed_orgs(session: AsyncSession, password: str) -> dict[str, Organizat
                         password_hash=password_hash,
                         role=demo_user.role.value,
                     )
+                )
+
+        existing_sites = set(
+            (await session.execute(select(Site.name).where(Site.org_id == org.id))).scalars()
+        )
+        for demo_site in demo.sites:
+            if demo_site.name not in existing_sites:
+                session.add(
+                    Site(org_id=org.id, name=demo_site.name, aliases=list(demo_site.aliases))
                 )
     await session.commit()
     return orgs
