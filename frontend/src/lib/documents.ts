@@ -127,3 +127,23 @@ export function useReprocessDocument(id: string) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: documentKeys.all }),
   });
 }
+
+/** Every chunk of a document, in order (the API pages at 100). Used by the viewer. */
+export function useAllChunks(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["documents", "all-chunks", id] as const,
+    queryFn: async () => {
+      const items: Chunk[] = [];
+      for (let offset = 0; ; offset += 100) {
+        const page = unwrap(
+          await api.GET("/documents/{document_id}/chunks", {
+            params: { path: { document_id: id }, query: { offset, limit: 100 } },
+          }),
+        );
+        items.push(...page.items);
+        if (items.length >= page.total || page.items.length === 0) return items;
+      }
+    },
+    enabled,
+  });
+}
