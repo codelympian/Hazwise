@@ -6,7 +6,8 @@ They live as YAML in `seed/` and are copied into each org's tables by `make seed
 Two layers of checks, so a broken seed fails loudly before it reaches a database:
 - Pydantic: shapes, the 1-5 scale, code formats, no unknown keys (a typo like
   `same_zon` would otherwise silently drop a condition).
-- `_problems`: what one field can't see on its own. References between files exist,
+- `_problems` (with `rule_problems` and `matrix_problems`, which the API reuses for
+  admin edits): what one field can't see on its own. References between files exist,
   codes are unique, each rule is a real interaction or a missing safeguard
   (ADR-048), and every score the matrix can produce lands in exactly one band.
 """
@@ -162,7 +163,7 @@ def _shared_phrases(kind: str, entries: Iterable[Activity | Hazard]) -> list[str
     ]
 
 
-def _rule_problems(
+def rule_problems(
     rule: Rule, activities: set[str], hazards: set[str], controls: set[str]
 ) -> list[str]:
     when = rule.when
@@ -181,7 +182,7 @@ def _rule_problems(
     return problems
 
 
-def _matrix_problems(matrix: Matrix) -> list[str]:
+def matrix_problems(matrix: Matrix) -> list[str]:
     problems = []
     for name, levels in (("severity", matrix.severity), ("likelihood", matrix.likelihood)):
         if sorted(item.level for item in levels) != list(SCALE):
@@ -215,8 +216,8 @@ def _problems(seeds: RiskSeeds) -> list[str]:
     for activity in seeds.activities:
         problems += _unknown(activity.code, "hazard", (h.hazard for h in activity.hazards), hazards)
     for rule in seeds.rules:
-        problems += _rule_problems(rule, activities, hazards, controls)
-    return problems + _matrix_problems(seeds.matrix)
+        problems += rule_problems(rule, activities, hazards, controls)
+    return problems + matrix_problems(seeds.matrix)
 
 
 def _report(problems: list[str]) -> SeedError:

@@ -10,6 +10,79 @@
         "title": "ActionStatus",
         "type": "string"
       },
+      "ActivityOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "hazards": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedHazardOut"
+            },
+            "title": "Hazards",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "synonyms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Synonyms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "description",
+          "synonyms",
+          "hazards"
+        ],
+        "title": "ActivityOut",
+        "type": "object"
+      },
+      "Band": {
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "enum": [
+              "Low",
+              "Medium",
+              "High",
+              "Critical"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "max": {
+            "maximum": 25.0,
+            "minimum": 1.0,
+            "title": "Max",
+            "type": "integer"
+          },
+          "min": {
+            "maximum": 25.0,
+            "minimum": 1.0,
+            "title": "Min",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "min",
+          "max"
+        ],
+        "title": "Band",
+        "type": "object"
+      },
       "Body_upload_document_documents_post": {
         "properties": {
           "file": {
@@ -176,6 +249,46 @@
           "page_end"
         ],
         "title": "CitationOut",
+        "type": "object"
+      },
+      "Conditions": {
+        "additionalProperties": false,
+        "properties": {
+          "same_zone": {
+            "default": false,
+            "title": "Same Zone",
+            "type": "boolean"
+          },
+          "time_overlap": {
+            "default": false,
+            "title": "Time Overlap",
+            "type": "boolean"
+          }
+        },
+        "title": "Conditions",
+        "type": "object"
+      },
+      "ControlOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "description"
+        ],
+        "title": "ControlOut",
         "type": "object"
       },
       "ConversationCreate": {
@@ -1218,6 +1331,55 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HazardOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "synonyms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Synonyms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "description",
+          "synonyms"
+        ],
+        "title": "HazardOut",
+        "type": "object"
+      },
+      "HazardRefOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "HazardRefOut",
+        "type": "object"
+      },
       "HealthOut": {
         "properties": {
           "checks": {
@@ -2131,6 +2293,59 @@
         "title": "IncidentType",
         "type": "string"
       },
+      "LikelihoodLevel": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "level": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Level",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "label",
+          "description"
+        ],
+        "title": "LikelihoodLevel",
+        "type": "object"
+      },
+      "LinkedHazardOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rationale": {
+            "title": "Rationale",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "rationale"
+        ],
+        "title": "LinkedHazardOut",
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -2151,6 +2366,143 @@
           "password"
         ],
         "title": "LoginRequest",
+        "type": "object"
+      },
+      "MatrixCellOut": {
+        "properties": {
+          "level": {
+            "enum": [
+              "Low",
+              "Medium",
+              "High",
+              "Critical"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "likelihood": {
+            "title": "Likelihood",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "severity",
+          "likelihood",
+          "score",
+          "level"
+        ],
+        "title": "MatrixCellOut",
+        "type": "object"
+      },
+      "MatrixOut": {
+        "properties": {
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/Band"
+            },
+            "title": "Bands",
+            "type": "array"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixCellOut"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "likelihood": {
+            "items": {
+              "$ref": "#/components/schemas/LikelihoodLevel"
+            },
+            "title": "Likelihood",
+            "type": "array"
+          },
+          "severity": {
+            "items": {
+              "$ref": "#/components/schemas/SeverityLevel"
+            },
+            "title": "Severity",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "severity",
+          "likelihood",
+          "bands",
+          "cells",
+          "version",
+          "updated_at"
+        ],
+        "title": "MatrixOut",
+        "type": "object"
+      },
+      "MatrixUpdate": {
+        "additionalProperties": false,
+        "description": "The whole matrix: definitions and bands. Every possible score must land in\nexactly one band.",
+        "properties": {
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/Band"
+            },
+            "title": "Bands",
+            "type": "array"
+          },
+          "expected_version": {
+            "minimum": 1.0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "likelihood": {
+            "items": {
+              "$ref": "#/components/schemas/LikelihoodLevel"
+            },
+            "title": "Likelihood",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "severity": {
+            "items": {
+              "$ref": "#/components/schemas/SeverityLevel"
+            },
+            "title": "Severity",
+            "type": "array"
+          }
+        },
+        "required": [
+          "expected_version",
+          "severity",
+          "likelihood",
+          "bands"
+        ],
+        "title": "MatrixUpdate",
         "type": "object"
       },
       "MessageCreate": {
@@ -2552,6 +2904,377 @@
         "title": "Role",
         "type": "string"
       },
+      "RuleCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "base_likelihood": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Base Likelihood",
+            "type": "integer"
+          },
+          "base_severity": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Base Severity",
+            "type": "integer"
+          },
+          "code": {
+            "maxLength": 40,
+            "pattern": "^R-[A-Z0-9]+(-[A-Z0-9]+)*$",
+            "title": "Code",
+            "type": "string"
+          },
+          "hazard": {
+            "maxLength": 60,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Hazard",
+            "type": "string"
+          },
+          "is_active": {
+            "default": true,
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rationale": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Rationale",
+            "type": "string"
+          },
+          "suggested_controls": {
+            "items": {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Suggested Controls",
+            "type": "array"
+          },
+          "when": {
+            "$ref": "#/components/schemas/RuleWhen"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "hazard",
+          "when",
+          "base_severity",
+          "base_likelihood",
+          "rationale",
+          "suggested_controls"
+        ],
+        "title": "RuleCreate",
+        "type": "object"
+      },
+      "RuleListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "RuleListOut",
+        "type": "object"
+      },
+      "RuleOut": {
+        "properties": {
+          "base_level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Low",
+                  "Medium",
+                  "High",
+                  "Critical"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Level"
+          },
+          "base_likelihood": {
+            "title": "Base Likelihood",
+            "type": "integer"
+          },
+          "base_score": {
+            "title": "Base Score",
+            "type": "integer"
+          },
+          "base_severity": {
+            "title": "Base Severity",
+            "type": "integer"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "hazard": {
+            "$ref": "#/components/schemas/HazardRefOut"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rationale": {
+            "title": "Rationale",
+            "type": "string"
+          },
+          "suggested_controls": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Suggested Controls",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "when": {
+            "$ref": "#/components/schemas/RuleWhen"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "hazard",
+          "when",
+          "base_severity",
+          "base_likelihood",
+          "base_score",
+          "base_level",
+          "rationale",
+          "suggested_controls",
+          "is_active",
+          "version",
+          "updated_at"
+        ],
+        "title": "RuleOut",
+        "type": "object"
+      },
+      "RuleUpdate": {
+        "additionalProperties": false,
+        "description": "Only the fields sent change. `is_active: false` switches the rule off; rules are\nnever deleted, because findings will point at them (ADR-050).",
+        "properties": {
+          "base_likelihood": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Likelihood"
+          },
+          "base_severity": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Severity"
+          },
+          "expected_version": {
+            "minimum": 1.0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "hazard": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hazard"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "suggested_controls": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Controls"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "expected_version"
+        ],
+        "title": "RuleUpdate",
+        "type": "object"
+      },
+      "RuleWhen": {
+        "additionalProperties": false,
+        "properties": {
+          "activities_all": {
+            "items": {
+              "maxLength": 60,
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Activities All",
+            "type": "array"
+          },
+          "activities_any": {
+            "default": [],
+            "items": {
+              "maxLength": 60,
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            "title": "Activities Any",
+            "type": "array"
+          },
+          "any_other_activity": {
+            "default": false,
+            "title": "Any Other Activity",
+            "type": "boolean"
+          },
+          "conditions": {
+            "$ref": "#/components/schemas/Conditions",
+            "default": {
+              "same_zone": false,
+              "time_overlap": false
+            }
+          },
+          "controls_missing_any": {
+            "default": [],
+            "items": {
+              "maxLength": 60,
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            "title": "Controls Missing Any",
+            "type": "array"
+          }
+        },
+        "required": [
+          "activities_all"
+        ],
+        "title": "RuleWhen",
+        "type": "object"
+      },
       "SearchHitOut": {
         "properties": {
           "body": {
@@ -2738,6 +3461,50 @@
           "csrf_token"
         ],
         "title": "SessionOut",
+        "type": "object"
+      },
+      "SeverityLevel": {
+        "additionalProperties": false,
+        "properties": {
+          "asset": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Asset",
+            "type": "string"
+          },
+          "environment": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Environment",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "level": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Level",
+            "type": "integer"
+          },
+          "people": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "People",
+            "type": "string"
+          }
+        },
+        "required": [
+          "level",
+          "label",
+          "people",
+          "environment",
+          "asset"
+        ],
+        "title": "SeverityLevel",
         "type": "object"
       },
       "SimilarIncidentOut": {
@@ -3036,6 +3803,39 @@
           "embedding_model"
         ],
         "title": "SystemInfoOut",
+        "type": "object"
+      },
+      "TaxonomyOut": {
+        "description": "Read-only in the UI; changed in the YAML seeds (ADR-050).",
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityOut"
+            },
+            "title": "Activities",
+            "type": "array"
+          },
+          "controls": {
+            "items": {
+              "$ref": "#/components/schemas/ControlOut"
+            },
+            "title": "Controls",
+            "type": "array"
+          },
+          "hazards": {
+            "items": {
+              "$ref": "#/components/schemas/HazardOut"
+            },
+            "title": "Hazards",
+            "type": "array"
+          }
+        },
+        "required": [
+          "activities",
+          "hazards",
+          "controls"
+        ],
+        "title": "TaxonomyOut",
         "type": "object"
       },
       "UserOut": {
@@ -5038,6 +5838,485 @@
         "summary": "Set Feedback",
         "tags": [
           "assistant"
+        ]
+      }
+    },
+    "/risk/matrix": {
+      "get": {
+        "operationId": "get_matrix_risk_matrix_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatrixOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden (missing CSRF token or insufficient role)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not found"
+          }
+        },
+        "summary": "Get Matrix",
+        "tags": [
+          "risk"
+        ]
+      },
+      "put": {
+        "description": "Replace the matrix definitions and bands (admin). Every possible score must land\nin exactly one band; rules' levels follow at once.",
+        "operationId": "update_matrix_risk_matrix_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatrixUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatrixOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden (missing CSRF token or insufficient role)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Matrix",
+        "tags": [
+          "risk"
+        ]
+      }
+    },
+    "/risk/rules": {
+      "get": {
+        "operationId": "list_rules_risk_rules_get",
+        "parameters": [
+          {
+            "description": "Only switched-on (true) or off (false) rules",
+            "in": "query",
+            "name": "active",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only switched-on (true) or off (false) rules",
+              "title": "Active"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden (missing CSRF token or insufficient role)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Rules",
+        "tags": [
+          "risk"
+        ]
+      },
+      "post": {
+        "description": "Add a rule (admin). Its codes must exist in this org's taxonomy.",
+        "operationId": "create_rule_risk_rules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden (missing CSRF token or insufficient role)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Rule",
+        "tags": [
+          "risk"
+        ]
+      }
+    },
+    "/risk/rules/{rule_id}": {
+      "get": {
+        "operationId": "get_rule_risk_rules__rule_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden (missing CSRF token or insufficient role)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Rule",
+        "tags": [
+          "risk"
+        ]
+      },
+      "patch": {
+        "description": "Edit a rule (admin). Only the fields sent change; the code never does.",
+        "operationId": "update_rule_risk_rules__rule_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden (missing CSRF token or insufficient role)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Rule",
+        "tags": [
+          "risk"
+        ]
+      }
+    },
+    "/risk/taxonomy": {
+      "get": {
+        "description": "Activities (with the hazards each can cause, and why), hazards and safeguard checks.",
+        "operationId": "get_taxonomy_risk_taxonomy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxonomyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden (missing CSRF token or insufficient role)"
+          }
+        },
+        "summary": "Get Taxonomy",
+        "tags": [
+          "risk"
         ]
       }
     },
