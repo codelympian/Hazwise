@@ -508,3 +508,18 @@ No rule lists the generator's exact variants. An ambiguous or unknown site is ke
 **Decision:** No `pg_trgm` extension or trigram index now. Revisit when library search p95 exceeds 100 ms, or when one org has about 10,000 incidents. Then test trigram (likely one GIN index on a combined ref/title/summary expression, with the query rewritten to match) on real, varied data before adding it.
 **Alternatives:** add it now (an extension, a migration and write cost for a benefit we couldn't show).
 **Consequences:** Nothing to maintain until it's needed. Search time grows with the org's incident count; the threshold says when that matters.
+
+## ADR-055 — Risk knowledge API: optimistic versions, the seed checks reused, admin-only writes
+**Status:** Accepted · Phase 6
+**Context:** Admins edit rules and the matrix in the UI (ADR-050). Two admins can have the same rule open; a careless edit can create a rule that can never fire, or a matrix where some score has no level. Every edit has to be traceable.
+**Decision:**
+- Each edit sends `expected_version`, the version the admin saw. The server locks the row (`SELECT ... FOR UPDATE`) and answers 409 if the version has moved on. A second editor waits for the lock, then gets the 409 instead of overwriting the first edit silently.
+- Edits run the **same checks as the YAML seeds** (`rule_problems`, `matrix_problems`), against the org's own taxonomy. A failure is a 422 listing every problem. There is one definition of a valid rule.
+- Request models forbid unknown keys, so `code`, `version`, `org_id` and `id` can't be sent at all, which rules out mass assignment.
+- Reads are open to every role in the org; writes need the admin role (403 otherwise). Another org's rule is a 404, never a 403, so IDs don't leak (the `org_id` filter is in the SQL).
+- A change writes an audit entry (`risk_rule.created`, `risk_rule.updated`, `risk_matrix.updated`) with before/after values of only the changed fields and an optional reason, in the same transaction. An edit that changes nothing writes no audit entry and keeps the version.
+- No DELETE. `is_active: false` switches a rule off; findings (Phase 7) will point at rules, so rules stay.
+- The taxonomy is read-only over the API (ADR-050).
+- Every rule response carries `base_score` and `base_level` from the org's matrix, so the UI never re-implements the banding.
+**Alternatives:** last write wins (silent lost edits); an `If-Match` header with ETags (the same idea, but harder to see in the UI code and the OpenAPI types); separate API validation (two definitions of "valid" that would drift).
+**Consequences:** The UI must send the version it loaded and handle a 409 by reloading. Creating two rules with the same code at the same moment gives one 201 and one 409 (the unique constraint backs up the check).

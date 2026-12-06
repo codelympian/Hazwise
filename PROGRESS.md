@@ -82,7 +82,7 @@ Decisions: ADR-048 control checklist for missing safeguards, ADR-049 detector se
   - `make eval-codes` (CI floors on the incident set): incidents, activity precision 0.92 / recall 0.86, hazard 0.94 / 0.82. Held-out phrases, activity 0.94 / 0.55, hazard 0.89 / 0.22: right when it gives a code, misses new wording. Dev DB: 87 of 93 incidents have activity codes (the other 6 are "Process operations"), 62 have hazard codes.
   - Similar incidents: shared codes earn part of the activity/hazard weight when the text differs ("shared activity: Hot work"); candidates also found by code overlap.
   - Trigram index: deferred with a threshold (ADR-054, chosen by the project owner): 2 ms now, 48 ms at ~1,900 incidents in one org; trigram indexes weren't used on templated test data.
-- [ ] 6. API `/risk`: taxonomy (read), rules (list, detail, create, edit, switch off: admin, versioned, audit log, 409 on a stale view), matrix (read, admin edit). Conditions validated against the taxonomy.
+- [x] 6. API `/risk`: taxonomy (read), rules (list, detail, create, edit, switch off: admin, versioned, audit log, 409 on a stale view), matrix (read, admin edit). Conditions validated against the taxonomy. Done: 23 integration tests; ADR-055.
 - [ ] 7. UI: Risk knowledge pages: taxonomy browser, rules list and detail, admin rule editor (conditions picked from the taxonomy), matrix view and editor. WCAG AA check.
 - [ ] 8. Verification, code review, PR, CI.
 
