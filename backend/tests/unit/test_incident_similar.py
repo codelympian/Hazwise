@@ -131,3 +131,62 @@ def test_aggregate_statements_are_counted_from_the_matches() -> None:
     assert "2 of 3 involved fatigue" in [s.lower() for s in statements]
     assert "3 of 3 had the same hazard: Fire and explosion" in statements
     assert aggregate_statements([]) == []
+
+
+# ------------------------------------------------------------------ taxonomy codes (ADR-053)
+
+NAMES = {"hot_work": "Hot work", "fuel_transfer": "Fuel transfer", "fire": "Fire"}
+
+
+def test_shared_activity_codes_give_partial_credit_when_the_text_differs() -> None:
+    target = _facts(activity_codes=("hot_work",), contributing_factors=[])
+    simops = _facts(
+        activity="Simultaneous operations (hot work and fuel transfer)",
+        activity_codes=("fuel_transfer", "hot_work"),
+        hazard_category=None,
+        equipment=None,
+        incident_type="near_miss",
+        contributing_factors=[],
+    )
+    match = score_match(target, simops, NAMES)
+    # 1 shared of 2 distinct codes: half the activity weight.
+    assert match.components == {"activity_codes": pytest.approx(0.10)}
+    assert match.reasons == ["shared activity: Hot work"]
+
+
+def test_the_same_activity_text_is_not_counted_twice() -> None:
+    target = _facts(activity_codes=("hot_work",))
+    match = score_match(target, _facts(activity_codes=("hot_work",)), NAMES)
+    assert match.components["activity"] == pytest.approx(0.20)
+    assert "activity_codes" not in match.components
+
+
+def test_shared_hazard_codes_count_when_the_category_is_missing() -> None:
+    target = _facts(hazard_codes=("fire", "flammable_atmosphere"), contributing_factors=[])
+    log_row = _facts(
+        activity="Other",
+        hazard_category=None,  # incident logs often leave it blank
+        hazard_codes=("fire",),  # found in the summary instead
+        equipment=None,
+        incident_type="injury",
+        contributing_factors=[],
+    )
+    match = score_match(target, log_row, NAMES)
+    assert match.components == {"hazard_codes": pytest.approx(0.075)}
+    assert match.reasons == ["shared hazard: Fire"]
+
+
+def test_a_code_without_a_name_is_shown_as_the_code() -> None:
+    target = _facts(activity_codes=("radiography",), activity="A", contributing_factors=[])
+    other = _facts(activity_codes=("radiography",), activity="B", contributing_factors=[])
+    assert "shared activity: radiography" in score_match(target, other).reasons
+
+
+def test_statements_count_only_the_same_activity_text() -> None:
+    target = _facts(activity_codes=("hot_work",))
+    others = [
+        _facts(activity="Simultaneous operations", activity_codes=("hot_work",), cosine=0.9)
+        for _ in range(2)
+    ]
+    matches = rank_similar(target, others, names=NAMES)
+    assert not any("same activity" in s for s in aggregate_statements(matches))
