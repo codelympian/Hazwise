@@ -76,7 +76,12 @@ Decisions: ADR-048 control checklist for missing safeguards, ADR-049 detector se
 - [x] 4. Risk eval: `eval/risk_cases.jsonl` (20 job scenarios with expected rule IDs, including traps), `make eval-risk`: precision and recall per rule, trap false positives. Deterministic, so it runs in CI; results in `eval/RESULTS.md`.
   - `backend/app/evaluation/risk.py`, `cli risk --publish --gate`, CI step "Risk detection eval". ADR-052.
   - Result: precision 1.0 (22/22), recall 0.957 (22/23), 0 trap false positives in 9 trap cases, 19/20 cases right, 1 firing on an assumed zone (rc17, as intended). The one miss is rc20, kept as the known zone-naming limitation. Caveat: the same author wrote the rules and the cases.
-- [ ] 5. Incident codes: synonym matcher, codes filled on rebuild plus a backfill command; scored against expected codes per incident and a held-out phrase set. Code overlap added to similar incidents (ADR-043 follow-up). Decide the deferred trigram index with EXPLAIN.
+- [x] 5. Incident codes: synonym matcher, codes filled on rebuild plus a backfill command; scored against expected codes per incident and a held-out phrase set. Code overlap added to similar incidents (ADR-043 follow-up). Decide the deferred trigram index with EXPLAIN.
+  - `backend/app/risk/codes.py` (matcher: whole words, longest match wins; activity codes from activity, equipment, summary; hazard codes from hazard category, summary) and `coding.py` (DB). Codes fill on rebuild, follow a reviewer's correction, and are backfilled by `make recode` and `make seed` (only changed rows written). ADR-053.
+  - Synonym fixes from mistakes seen on the incidents, each with a regression test: area names (`solvent`, `acid`), `maintenance` crew, `slipped` (screwdriver, sling), `lift` (scaffold level), `scaffold` (a place), `hazardous atmosphere` (ambiguous); "explosion" added so "Fire and explosion" gives both codes. A seed check stops one phrase belonging to two codes.
+  - `make eval-codes` (CI floors on the incident set): incidents, activity precision 0.92 / recall 0.86, hazard 0.94 / 0.82. Held-out phrases, activity 0.94 / 0.55, hazard 0.89 / 0.22: right when it gives a code, misses new wording. Dev DB: 87 of 93 incidents have activity codes (the other 6 are "Process operations"), 62 have hazard codes.
+  - Similar incidents: shared codes earn part of the activity/hazard weight when the text differs ("shared activity: Hot work"); candidates also found by code overlap.
+  - Trigram index: deferred with a threshold (ADR-054, chosen by the project owner): 2 ms now, 48 ms at ~1,900 incidents in one org; trigram indexes weren't used on templated test data.
 - [ ] 6. API `/risk`: taxonomy (read), rules (list, detail, create, edit, switch off: admin, versioned, audit log, 409 on a stale view), matrix (read, admin edit). Conditions validated against the taxonomy.
 - [ ] 7. UI: Risk knowledge pages: taxonomy browser, rules list and detail, admin rule editor (conditions picked from the taxonomy), matrix view and editor. WCAG AA check.
 - [ ] 8. Verification, code review, PR, CI.
@@ -119,7 +124,7 @@ Decisions: ADR-048 control checklist for missing safeguards, ADR-049 detector se
 - The local embedding of an incident summary runs while the incident row is locked (extraction rebuild and correction). One short passage, so the lock is held a little longer, not blocked.
 - The dev DB holds **mock** extractions (prompt v1). `make extract ARGS=--force` (Haiku, about $0.07) re-extracts at v2; not run.
 - Corrective-action log import results (unmatched or invalid rows) are only in the worker log.
-- Trigram index for the library's text search deferred to Phase 6 (fine at 93 incidents).
+- Trigram index for the library's text search deferred to Phase 6 (fine at 93 incidents). Decided in Phase 6: deferred again with a threshold (ADR-054).
 - The review-flags alert wasn't exercised in the browser (no flagged incidents in the dev data; covered by component tests).
 - Still open from Phase 4: "Open original at page N" for PDFs needs a manual check.
 

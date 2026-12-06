@@ -496,3 +496,15 @@ No rule lists the generator's exact variants. An ambiguous or unknown site is ke
 - **CI floors** on the incident set (precision ≥ 0.85, recall ≥ 0.75), a little under the first result. There's no spec target. The floors catch a synonym change that breaks matching.
 **Alternatives:** stemming or fuzzy matching (more recall, but "lifting" and "lift" mean different things here, and it would be tuned on the held-out misses); a stop-phrase list for "fire watch" or "Fuel/chemical transfer" (a further concept and table; left until the misses justify it).
 **Consequences:** First run: incidents, activity precision 0.92 and recall 0.86, hazard 0.94 and 0.82. Held-out phrases, activity 0.94 and 0.55, hazard 0.89 and 0.22. When the matcher gives a code it's usually right, but it misses new wording: word forms ("collapsed", "scaffolders") and paraphrases ("caved in"). Known wrong codes: the combined label "Fuel/chemical transfer" reads as chemical transfer; "Electrical cabinet" in a summary gives electric shock. Phase 7 shouldn't rely on string matching alone for free-text job lines (spec §7.4 has later steps).
+
+## ADR-054 — No trigram index for library search yet; revisit at a measured threshold
+**Status:** Accepted · Phase 6 (chosen by the project owner)
+**Context:** Phase 5 deferred a trigram index for the Incident Library's text search (`ILIKE '%term%'` on ref, title and summary, scoped to the org). Phase 6 was to decide it with EXPLAIN.
+**Measurements** (dev database, this laptop):
+- 93 incidents: sequential scan, 2 ms.
+- A temporary copy at 200× (18,000 rows, about 1,900 in one org): 48 ms for one org's search. The whole table takes 0.47 s.
+- Trigram GIN indexes built on that copy weren't used: the planner kept the sequential scan, and it ran slower (0.60 s). The copy is 200 duplicates of templated mock summaries, so the indexes look unselective. This data can't show what trigram would buy.
+- The code-overlap GIN indexes from migration 0006 weren't chosen either: each code covers about 10% of rows, and a sequential scan with `LIMIT 100` takes 8 to 35 ms. They're kept: they cost little on write and serve a rare code on a large table.
+**Decision:** No `pg_trgm` extension or trigram index now. Revisit when library search p95 exceeds 100 ms, or when one org has about 10,000 incidents. Then test trigram (likely one GIN index on a combined ref/title/summary expression, with the query rewritten to match) on real, varied data before adding it.
+**Alternatives:** add it now (an extension, a migration and write cost for a benefit we couldn't show).
+**Consequences:** Nothing to maintain until it's needed. Search time grows with the org's incident count; the threshold says when that matters.
