@@ -112,6 +112,7 @@ async def seed_risk_knowledge(
                     "base_likelihood": rule.base_likelihood,
                     "rationale": rule.rationale,
                     "suggested_controls": list(rule.suggested_controls),
+                    "is_active": rule.is_active,
                 }
                 for rule in seeds.rules
             ]

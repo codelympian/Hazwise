@@ -98,6 +98,7 @@ class Rule(_Seed):
     base_likelihood: Scale
     rationale: Text
     suggested_controls: list[Text] = Field(min_length=1)
+    is_active: bool = True  # admins switch rules off rather than delete them (ADR-050)
 
 
 class SeverityLevel(_Seed):

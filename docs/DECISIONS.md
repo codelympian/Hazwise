@@ -453,6 +453,8 @@ No rule lists the generator's exact variants. An ambiguous or unknown site is ke
 - **Time windows** are half-open: a job ending at 10:00 doesn't overlap one starting at 10:00.
 - **Pairing:** `activities_all` and `activities_any` must be met by *different* job activities, so a single line can't satisfy both. `any_other_activity: true` means any other activity at all (for "personnel below a lift" or "in a pressure-test exclusion zone"). Zone and time conditions apply between the paired activities.
 - **One finding per rule**, listing every pair that met the conditions, so a rule never appears twice in a briefing.
+- **`activities_all` with several codes:** each must be present; zone and time are checked between the first code's activities (the anchor) and the partner.
+- **Inherent hazards are not scored** (chosen by the project owner). The taxonomy's activity → hazard links have a rationale but no severity or likelihood, so they're listed per activity, unscored, below the scored rule findings, and a reviewer can score one in Phase 7. One that a fired rule already covers (same hazard, same activity) is marked `covered_by` that rule. The alternatives were 84 more judgement calls in the YAML, or a single default score that would look like an assessment.
 **Consequences:** The detector is a pure function of (activities, zones, windows, controls, rules), unit-tested per rule. Blank fields can produce extra findings, and each is labelled as assumed so a reviewer can see why.
 
 ## ADR-050 — Admins edit rules and the matrix in the UI; the taxonomy changes through YAML
