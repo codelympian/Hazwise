@@ -20,6 +20,7 @@ from app.core.security import hash_password
 from app.db.models import Organization, Site, User
 from app.db.session import get_engine, get_sessionmaker
 from app.logging_config import configure_logging, get_logger
+from app.risk.coding import recode_incidents
 from app.risk.seeding import backfill_risk_knowledge
 
 
@@ -123,8 +124,10 @@ async def main() -> None:
         # Every org, demo or registered: new orgs get the knowledge, and existing ones
         # pick up YAML additions without losing admin edits (ADR-050).
         gained = await backfill_risk_knowledge(session)
+        # The taxonomy may have changed: incident codes follow it (ADR-053).
+        recoded = await recode_incidents(session)
         await session.commit()
-        log.info("risk_knowledge_seeded", orgs_gaining_rules=gained)
+        log.info("risk_knowledge_seeded", orgs_gaining_rules=gained, incidents_recoded=recoded)
         if "--no-documents" not in sys.argv:
             from app.seed_documents import seed_documents
 

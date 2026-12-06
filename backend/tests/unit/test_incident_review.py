@@ -140,6 +140,15 @@ def test_title_follows_type_and_activity_and_the_embedding_is_refreshed() -> Non
     assert lessons.reembed is False
 
 
+def test_codes_are_recomputed_only_when_a_matched_field_changes() -> None:
+    # Codes come from activity, hazard category, equipment and summary (ADR-053).
+    for name, value in (("equipment", "Fuel bowser"), ("hazard_category", "Toxic gas release")):
+        outcome = correct(_state(), {name: value}, actor_id=ACTOR, at=AT)
+        assert outcome is not None and outcome.recode is True
+    severity = correct(_state(), {"actual_severity": 5}, actor_id=ACTOR, at=AT)
+    assert severity is not None and severity.recode is False
+
+
 def test_dates_are_json_safe_in_the_audit_and_the_evidence() -> None:
     outcome = correct(_state(), {"incident_date": date(2024, 3, 2)}, actor_id=ACTOR, at=AT)
     assert outcome is not None

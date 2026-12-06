@@ -7,7 +7,7 @@ COMPOSE := docker compose
 # eval-fast fails CI if hit@10 for hybrid retrieval drops below this (baseline minus a margin).
 EVAL_FAST_FLOOR ?= 0.9
 
-.PHONY: help env install dev up down logs ps migrate seed reembed download-models \
+.PHONY: help env install dev up down logs ps migrate seed reembed recode download-models \
         download-models-local synthetic test test-backend test-frontend lint check-ignored \
         lint-backend lint-frontend format api-types eval eval-fast eval-models eval-table \
         eval-assistant eval-assistant-smoke eval-extraction eval-extraction-smoke eval-risk eval-codes
@@ -53,6 +53,9 @@ download-models-local: ## Fetch the pinned models into backend/.cache (for host-
 
 reembed: ## Re-chunk and re-embed every document (after changing the embedding model)
 	$(COMPOSE) exec api python -m app.reembed
+
+recode: ## Recompute incident activity/hazard codes from the taxonomy (free; after a taxonomy change)
+	$(COMPOSE) exec api python -m app.risk.recode
 
 extract: ## Queue incident extraction for sources not yet extracted (ARGS="--dry-run" / "--force" / "--org slug")
 	$(COMPOSE) exec api python -m app.incidents.cli $(ARGS)

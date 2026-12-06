@@ -28,6 +28,8 @@ REEMBED_FIELDS = frozenset(
     | {"contributing_factors", "incident_type"}
 )
 TITLE_FIELDS = frozenset({"incident_type", "activity", "incident_ref"})
+# Fields the taxonomy codes are matched against (ADR-053): a change recomputes them.
+RECODE_FIELDS = frozenset({"activity", "hazard_category", "equipment", "summary"})
 # Values that travel with another field rather than being corrected on their own.
 COMPANIONS = {"site_id": "site"}
 
@@ -49,6 +51,7 @@ class ReviewOutcome:
     before: dict[str, Any]  # for the audit log
     after: dict[str, Any]
     reembed: bool = False
+    recode: bool = False
 
 
 def _differs(current: Any, new: Any) -> bool:
@@ -110,6 +113,7 @@ def correct(
         before=before,
         after=after,
         reembed=bool(REEMBED_FIELDS & changed.keys()),
+        recode=bool(RECODE_FIELDS & changed.keys()),
     )
 
 

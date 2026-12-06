@@ -28,6 +28,7 @@ from app.incidents.merge import MERGE_FIELDS, embedding_text
 from app.incidents.review import ReviewOutcome, ReviewState, correct, verify
 from app.incidents.similar import DEFAULT_LIMIT, MAX_LIMIT, find_similar
 from app.logging_config import get_logger
+from app.risk.coding import apply_codes, load_coder
 from app.schemas.errors import error_responses
 from app.schemas.incidents import (
     CorrectiveActionOut,
@@ -303,6 +304,8 @@ async def correct_incident(
         return await _detail(repo, incident_id)
 
     _apply(incident, outcome, ctx, now)
+    if outcome.recode:
+        apply_codes(incident, await load_coder(session, ctx.org_id))
     if outcome.reembed:
         await _refresh_embedding(incident, embedder)
     after = outcome.after | ({"reason": body.reason} if body.reason else {})
