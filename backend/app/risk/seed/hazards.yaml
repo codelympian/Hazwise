@@ -5,7 +5,7 @@
 - code: flammable_atmosphere
   name: Flammable atmosphere
   description: Flammable gas or vapour in the air at a concentration that can ignite.
-  synonyms: [flammable vapour, flammable gas, explosive atmosphere, LEL, vapour cloud, fire and explosion]
+  synonyms: [flammable vapour, flammable gas, explosive atmosphere, LEL, vapour cloud, explosion]
 
 - code: toxic_gas
   name: Toxic gas (H2S and others)
@@ -15,7 +15,7 @@
 - code: oxygen_deficiency
   name: Oxygen deficiency
   description: Too little oxygen to breathe safely, often in enclosed spaces or after nitrogen purging.
-  synonyms: [oxygen deficient, low oxygen, nitrogen purge, asphyxiation, hazardous atmosphere]
+  synonyms: [oxygen deficient, low oxygen, nitrogen purge, asphyxiation]
 
 - code: stored_energy
   name: Stored energy
@@ -50,7 +50,7 @@
 - code: chemical_exposure
   name: Chemical exposure
   description: Skin, eye or inhalation contact with harmful chemicals.
-  synonyms: [chemical exposure, chemical burn, splash, corrosive, caustic, acid]
+  synonyms: [chemical exposure, chemical burn, splash, corrosive, caustic]
 
 - code: engulfment
   name: Engulfment
@@ -120,7 +120,7 @@
 - code: slips_trips
   name: Slips and trips
   description: Slipping or tripping on wet surfaces, hoses, cables or uneven ground.
-  synonyms: [slip, trip, slipped, tripped]
+  synonyms: [slip, trip, tripped]
 
 - code: heat_stress
   name: Heat stress

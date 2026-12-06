@@ -142,4 +142,50 @@ Most rules are exercised by one or two scenarios, so per-rule numbers are thin.
 
 </details>
 
+## Incident codes
+
+Activity and hazard codes given to incidents by synonym matching against the taxonomy (ADR-051). Scored on the 93 ground-truth incidents (activity, hazard category, equipment and description; `eval/incident_codes.jsonl`) and on 41 held-out phrases worded differently from the synonyms (`eval/code_phrases.jsonl`). No model is involved; CI fails if the incident set drops below its floors. **Caveat:** the same author wrote the synonyms and the incident expectations, and tuned the synonyms on the incident set, so its numbers are optimistic. The held-out phrases show how the matcher copes with new wording: it is usually right when it gives a code and often gives none (ADR-053).
+
+| Set | Codes | Precision | Recall | Cases exactly right |
+|---|---|---|---|---|
+| Incidents (tuning set) | activity | **0.92** (92 of 100) | **0.86** (92 of 107) | 78 of 93 |
+| Incidents (tuning set) | hazard | **0.94** (80 of 85) | **0.82** (80 of 97) | 72 of 93 |
+| Held-out phrases | activity | **0.94** (17 of 18) | **0.55** (17 of 31) | 27 of 41 |
+| Held-out phrases | hazard | **0.89** (8 of 9) | **0.22** (8 of 36) | 14 of 41 |
+
+<details><summary>Incidents not exactly right (30)</summary>
+
+- **IL-0004**: missed fuel_transfer; extra chemical_transfer: 'chemical transfer'; missed environmental_release
+- **IL-0005**: missed falling_objects
+- **IL-0006**: missed electrical_work; missed arc_flash
+- **IL-0007**: missed fuel_transfer; extra chemical_transfer: 'chemical transfer'; missed environmental_release
+- **IL-0011**: missed fire
+- **IL-0025**: extra burns: 'hot surface'
+- **IL-0027**: missed falling_objects
+- **IL-0029**: missed fuel_transfer; extra chemical_transfer: 'chemical transfer'; missed environmental_release
+- **IL-0030**: missed falling_objects
+- **IR-0002**: missed flammable_atmosphere
+- **IR-0004**: missed electrical_work
+- **IR-0006**: missed falling_objects
+- **IR-0011**: missed flammable_atmosphere
+- **IR-0014**: missed caught_between
+- **IR-0020**: missed caught_between
+- **IR-0022**: extra burns: 'hot surface', electrocution: 'electrical'
+- **IR-0026**: missed electrical_work
+- **IR-0028**: missed energy_isolation
+- **IR-0030**: extra electrocution: 'electrical'
+- **IR-0032**: missed fuel_transfer; extra chemical_transfer: 'chemical transfer'
+- **IR-0037**: missed energy_isolation
+- **IR-0039**: extra burns: 'hot surface'
+- **IR-0041**: missed fuel_transfer; extra chemical_transfer: 'chemical transfer'
+- **NM-0002**: missed fuel_transfer; extra chemical_transfer: 'chemical transfer'
+- **NM-0003**: missed mechanical_maintenance; missed caught_between
+- **NM-0004**: missed falling_objects
+- **NM-0005**: missed fuel_transfer; extra chemical_transfer: 'chemical transfer'
+- **NM-0010**: missed fuel_transfer; extra chemical_transfer: 'chemical transfer'
+- **NM-0016**: missed mechanical_maintenance; missed caught_between
+- **RW-0001**: missed burns
+
+</details>
+
 > **Caveat:** the corpus and questions are synthetic and templated, so these numbers are likely optimistic compared with real-world HSE documents.

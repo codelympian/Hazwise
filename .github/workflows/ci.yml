@@ -94,6 +94,9 @@ jobs:
       - name: Risk detection eval (spec targets)
         run: uv run python -m app.evaluation.cli risk --gate
 
+      - name: Incident code eval (floors)
+        run: uv run python -m app.evaluation.cli codes --gate
+
       - name: OpenAPI spec is up to date with the frontend copy
         run: |
           uv run python -m app.export_openapi > ../frontend/openapi.json

@@ -20,6 +20,8 @@ from typing import Annotated, Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
+from app.risk.text import normalise
+
 SEED_DIR = Path(__file__).with_name("seed")
 SEED_FILES = ("activities", "hazards", "controls", "rules", "matrix")
 
@@ -146,6 +148,20 @@ def _unknown(where: str, kind: str, codes: Iterable[str], known: set[str]) -> li
     return [f"{where}: unknown {kind} '{code}'" for code in codes if code not in known]
 
 
+def _shared_phrases(kind: str, entries: Iterable[Activity | Hazard]) -> list[str]:
+    """A phrase (name or synonym, once normalised) that two codes claim would give both
+    codes wherever it appears (ADR-051)."""
+    owners: dict[str, set[str]] = {}
+    for entry in entries:
+        for phrase in {normalise(p) for p in (entry.name, *entry.synonyms)}:
+            owners.setdefault(phrase, set()).add(entry.code)
+    return [
+        f"{kind} phrase '{phrase}' belongs to {' and '.join(sorted(codes))}"
+        for phrase, codes in sorted(owners.items())
+        if len(codes) > 1
+    ]
+
+
 def _rule_problems(
     rule: Rule, activities: set[str], hazards: set[str], controls: set[str]
 ) -> list[str]:
@@ -193,6 +209,8 @@ def _problems(seeds: RiskSeeds) -> list[str]:
         *_duplicates("hazard code", (h.code for h in seeds.hazards)),
         *_duplicates("safeguard check code", (c.code for c in seeds.controls)),
         *_duplicates("rule id", (r.id for r in seeds.rules)),
+        *_shared_phrases("activity", seeds.activities),
+        *_shared_phrases("hazard", seeds.hazards),
     ]
     for activity in seeds.activities:
         problems += _unknown(activity.code, "hazard", (h.hazard for h in activity.hazards), hazards)

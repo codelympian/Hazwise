@@ -66,7 +66,7 @@
 - code: lifting
   name: Lifting operations
   description: Lifting loads with cranes, hoists, chain blocks or other lifting equipment.
-  synonyms: [lifting, lift, crane, hoist, chain block, rigging, slinging, suspended load]
+  synonyms: [lifting, crane, hoist, chain block, rigging, slinging, suspended load]
   hazards:
     - hazard: falling_objects
       rationale: A failed sling, hook or rigging can drop the load.
@@ -90,7 +90,7 @@
 - code: chemical_handling
   name: Chemical handling
   description: Using, decanting or mixing chemicals, such as acids, caustics and solvents.
-  synonyms: [chemical handling, handling chemicals, decanting, caustic, acid dosing, solvent]
+  synonyms: [chemical handling, handling chemicals, decanting, caustic, acid dosing]
   hazards:
     - hazard: chemical_exposure
       rationale: Splashes and vapours can harm skin, eyes and lungs.
@@ -132,7 +132,7 @@
 - code: mechanical_maintenance
   name: Mechanical maintenance
   description: Repairing or servicing pumps, valves, compressors and other mechanical equipment.
-  synonyms: [mechanical maintenance, pump repair, valve repair, overhaul, bearing replacement, maintenance]
+  synonyms: [mechanical maintenance, pump repair, valve repair, overhaul, bearing replacement]
   hazards:
     - hazard: stored_energy
       rationale: Springs, pressure and gravity can release energy during dismantling.
@@ -144,7 +144,7 @@
 - code: scaffolding
   name: Scaffolding
   description: Erecting, altering or dismantling scaffolds.
-  synonyms: [scaffolding, scaffold, scaffolder, scaffold erection, scaffold dismantling]
+  synonyms: [scaffolding, scaffolder, scaffold erection, scaffold dismantling]
   hazards:
     - hazard: falls_from_height
       rationale: Scaffolders work at the unprotected edge while building.

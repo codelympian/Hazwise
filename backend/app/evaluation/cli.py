@@ -8,6 +8,7 @@ uv run python -m app.evaluation.cli assistant --publish       # make eval-assist
 uv run python -m app.evaluation.cli extraction --limit 12     # make eval-extraction-smoke
 uv run python -m app.evaluation.cli extraction --publish      # make eval-extraction (real provider)
 uv run python -m app.evaluation.cli risk --publish --gate     # make eval-risk (also in CI)
+uv run python -m app.evaluation.cli codes --publish --gate    # make eval-codes (also in CI)
 """
 
 import argparse
@@ -73,10 +74,21 @@ def main() -> None:
         help="exit non-zero below the spec targets (recall >= 0.90, no trap false positives)",
     )
 
+    codes = sub.add_parser("codes", help="incident activity/hazard codes vs expected codes")
+    codes.add_argument(
+        "--publish", action="store_true", help="also write to eval/results/published/"
+    )
+    codes.add_argument(
+        "--gate", action="store_true", help="exit non-zero below the incident-set floors"
+    )
+
     args = parser.parse_args()
     configure_logging("WARNING", json=False)
     if args.command == "risk":  # no models, no database: skip the embedder import cost
         run_risk(args.publish, gate=args.gate)
+        return
+    if args.command == "codes":
+        run_codes(args.publish, gate=args.gate)
         return
 
     if args.command == "retrieval":
@@ -183,6 +195,31 @@ def run_risk(publish: bool, *, gate: bool) -> None:
             )
             raise SystemExit(1)
         print(f"OK: recall {recall} >= {CI_MIN_RECALL}, no trap false positives")
+
+
+def run_codes(publish: bool, *, gate: bool) -> None:
+    from app.evaluation.codes import CI_FLOORS, KINDS, run_codes_eval
+
+    report = run_codes_eval(publish=publish)
+    failures = []
+    for part in ("incidents", "phrases"):
+        for kind in KINDS:
+            m = report[part][kind]
+            print(
+                f"{part:<9} {kind:<8} precision={m['precision']} recall={m['recall']} "
+                f"exact={m['exact']}/{report[part]['cases']}"
+            )
+            if part == "incidents":
+                failures += [
+                    f"{kind} {name} {m[name]} < {floor}"
+                    for name, floor in CI_FLOORS.items()
+                    if (m[name] or 0.0) < floor
+                ]
+    if gate:
+        if failures:
+            print("FAIL: " + "; ".join(failures), file=sys.stderr)
+            raise SystemExit(1)
+        print(f"OK: incident codes at or above {CI_FLOORS}")
 
 
 if __name__ == "__main__":
