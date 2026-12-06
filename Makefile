@@ -10,7 +10,7 @@ EVAL_FAST_FLOOR ?= 0.9
 .PHONY: help env install dev up down logs ps migrate seed reembed download-models \
         download-models-local synthetic test test-backend test-frontend lint check-ignored \
         lint-backend lint-frontend format api-types eval eval-fast eval-models eval-table \
-        eval-assistant eval-assistant-smoke
+        eval-assistant eval-assistant-smoke eval-extraction eval-extraction-smoke eval-risk
 
 help: ## List available commands
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -115,6 +115,10 @@ eval-extraction: ## Incident extraction eval with the configured real provider (
 
 eval-extraction-smoke: ## Extraction eval on 12 reports (messy first) with whatever LLM_PROVIDER is set (mock is free)
 	cd backend && uv run python -m app.evaluation.cli extraction --limit 12
+
+eval-risk: ## Risk rules vs 20 job scenarios (free, deterministic; CI gate); publishes
+	cd backend && uv run python -m app.evaluation.cli risk --publish --gate
+	$(MAKE) eval-table
 
 eval-table: ## Render eval/RESULTS.md from the published results
 	cd backend && uv run --no-sync python ../scripts/render_eval_table.py --write

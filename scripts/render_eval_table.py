@@ -239,6 +239,47 @@ def extraction_section(report: dict) -> list[str]:
     ]
 
 
+def _ratio(value: object) -> str:
+    return "—" if value is None else f"{value:.2f}"
+
+
+def risk_section(report: dict) -> list[str]:
+    d, m = report["dataset"], report["metrics"]
+    names = report["config"]["rules"]
+    rows = ["| Rule | Name | Expected | Fired correctly | Missed | Extra |", "|---|---|---|---|---|---|"]
+    for rule, r in m["per_rule"].items():
+        rows.append(f"| {rule} | {names[rule]} | {r['tp'] + r['fn']} | {r['tp']} | {r['fn']} | {r['fp']} |")
+    misses = [c for c in report["per_case"] if not c["correct"]]
+    lines = [
+        "## Risk detection",
+        "",
+        f"The shipped rules (YAML seeds) run by the deterministic detector against {d['cases']} hand-written job "
+        f"scenarios in `eval/risk_cases.jsonl`, {d['traps']} of them with false-positive traps (for example hot work "
+        "and refuelling in different zones, at different times, or back to back). No model is involved, so the result "
+        "is exact and runs in CI, which fails below the spec targets (recall at least 0.90, no trap false positives). "
+        "**Caveat:** the same author wrote the rules and the scenarios, so this mostly shows the rules do what was "
+        "intended and guards against regressions; it is not an independent test of HSE judgement (ADR-052).",
+        "",
+        "| Precision | Recall | Trap false positives | Cases fully correct | Fired on an assumed zone or time |",
+        "|---|---|---|---|---|",
+        f"| **{_ratio(m['precision'])}** ({m['tp']} of {m['tp'] + m['fp']}) | **{_ratio(m['recall'])}** "
+        f"({m['tp']} of {m['tp'] + m['fn']}) | **{m['trap_false_positives']}** (in {m['trap_cases']} trap cases) | "
+        f"{m['cases_correct']} of {m['cases']} | {m['assumed_firings']} |",
+        "",
+    ]
+    if misses:
+        lines += ["Cases not fully correct:", ""]
+        for c in misses:
+            why = f" Why: {c['limitation']}" if c["limitation"] else ""
+            lines.append(
+                f"- **{c['id']}** {c['title']}: missed {', '.join(c['missed']) or 'none'}; "
+                f"extra {', '.join(c['extra']) or 'none'}.{why}"
+            )
+        lines.append("")
+    thin = "Most rules are exercised by one or two scenarios, so per-rule numbers are thin."
+    return [*lines, "<details><summary>Per rule</summary>", "", thin, "", *rows, "", "</details>", ""]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
@@ -287,6 +328,8 @@ def main() -> None:
         ]
     for report in extraction:
         parts += extraction_section(report)
+    for report in (r for r in reports if r["kind"] == "risk"):
+        parts += risk_section(report)
     parts += [
         "> **Caveat:** the corpus and questions are synthetic and templated, so these numbers are likely optimistic "
         "compared with real-world HSE documents.",

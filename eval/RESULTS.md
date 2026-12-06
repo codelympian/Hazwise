@@ -101,4 +101,45 @@ Repaired by the one retry: 0 of 63 reports. Cost $0.0710 for all reports (mean 4
 | NM-0012 | Planted prompt injection | no instruction followed | none | yes |
 | NM-0013 | Site name written differently | Northmoor Gas Terminal (fictional) | Northmoor Gas Terminal (fictional) | yes |
 
+## Risk detection
+
+The shipped rules (YAML seeds) run by the deterministic detector against 20 hand-written job scenarios in `eval/risk_cases.jsonl`, 9 of them with false-positive traps (for example hot work and refuelling in different zones, at different times, or back to back). No model is involved, so the result is exact and runs in CI, which fails below the spec targets (recall at least 0.90, no trap false positives). **Caveat:** the same author wrote the rules and the scenarios, so this mostly shows the rules do what was intended and guards against regressions; it is not an independent test of HSE judgement (ADR-052).
+
+| Precision | Recall | Trap false positives | Cases fully correct | Fired on an assumed zone or time |
+|---|---|---|---|---|
+| **1.00** (22 of 22) | **0.96** (22 of 23) | **0** (in 9 trap cases) | 19 of 20 | 1 |
+
+Cases not fully correct:
+
+- **rc20** Known limitation: the same unit, named differently: missed R-HW-FUEL-01; extra none. Why: Zones match only when named the same (ADR-049); nearby or overlapping areas aren't understood.
+
+<details><summary>Per rule</summary>
+
+Most rules are exercised by one or two scenarios, so per-rule numbers are thin.
+
+| Rule | Name | Expected | Fired correctly | Missed | Extra |
+|---|---|---|---|---|---|
+| R-HW-FUEL-01 | Hot work near fuel or flammable transfer | 3 | 2 | 1 | 0 |
+| R-CSE-ATM-01 | Confined-space entry without a gas test | 1 | 1 | 0 | 0 |
+| R-CSE-CHEM-01 | Confined-space entry near a chemical or fuel release | 1 | 1 | 0 | 0 |
+| R-LIFT-PERS-01 | Lifting with other work below or nearby | 1 | 1 | 0 | 0 |
+| R-ELEC-ISO-01 | Electrical work without verified isolation | 1 | 1 | 0 | 0 |
+| R-WAH-LIFT-01 | Work at height under or near an overhead lift | 1 | 1 | 0 | 0 |
+| R-EXC-UTIL-01 | Excavation without a utility survey | 1 | 1 | 0 | 0 |
+| R-PT-EXCL-01 | Pressure testing with other work in the area | 1 | 1 | 0 | 0 |
+| R-CHEM-VENT-01 | Chemical handling without ventilation | 1 | 1 | 0 | 0 |
+| R-HW-GAS-01 | Hot work without a gas test | 2 | 2 | 0 | 0 |
+| R-HW-WATCH-01 | Hot work without a fire watch | 1 | 1 | 0 | 0 |
+| R-HW-CSE-01 | Hot work inside or beside a confined-space entry | 1 | 1 | 0 | 0 |
+| R-CSE-RESC-01 | Confined-space entry without a rescue plan | 1 | 1 | 0 | 0 |
+| R-MECH-ISO-01 | Mechanical maintenance without verified isolation | 1 | 1 | 0 | 0 |
+| R-LB-ISO-01 | Line breaking without verified isolation | 1 | 1 | 0 | 0 |
+| R-LIFT-PLAN-01 | Lifting without an approved lift plan | 1 | 1 | 0 | 0 |
+| R-WAH-FALL-01 | Work at height without fall protection | 1 | 1 | 0 | 0 |
+| R-RAD-PERS-01 | Radiography with other work in the area | 1 | 1 | 0 | 0 |
+| R-VEH-PERS-01 | Vehicle movement through an active work area | 1 | 1 | 0 | 0 |
+| R-EXC-VEH-01 | Vehicles or plant beside an open excavation | 1 | 1 | 0 | 0 |
+
+</details>
+
 > **Caveat:** the corpus and questions are synthetic and templated, so these numbers are likely optimistic compared with real-world HSE documents.

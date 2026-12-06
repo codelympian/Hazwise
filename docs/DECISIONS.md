@@ -472,3 +472,15 @@ No rule lists the generator's exact variants. An ambiguous or unknown site is ke
 **Decision:** Match each taxonomy entry's name and synonyms, as whole words after normalising, against the incident's extracted activity, hazard category, equipment and summary. Codes are recomputed when an incident is rebuilt, and by a backfill command after a taxonomy change. The same matcher serves Phase 7's string-match step (spec §7.4 step 1). Quality is scored against expected codes per incident and against a set of differently worded phrases that weren't used to write the synonyms.
 **Alternatives:** LLM classification during extraction (every incident re-extracted on each taxonomy change, at a cost); synonyms with an LLM fallback (more moving parts).
 **Consequences:** Free, instant and reproducible. Wording that no synonym covers is missed; the phrase set measures how often, and a missed synonym is fixed in YAML.
+
+## ADR-052 — How the risk detector is evaluated
+**Status:** Accepted · Phase 6
+**Context:** Spec §9 asks for risk recall ≥ 0.90 and zero false positives on trap cases. The detector is deterministic, so the eval has no model noise; its weak point is the cases themselves.
+**Decision:**
+- **20 hand-written job scenarios** in `eval/risk_cases.jsonl`, each with the rule IDs that should fire and, for traps, the IDs that must not. Expectations are written from the job description, never copied from the detector's output. A disagreement is investigated; the expectation is not edited to make the score go up.
+- **9 traps** cover each way a rule should stay quiet: another zone, another time, back-to-back windows, the safeguard in place, a lone activity, a checklist left blank with the crews apart.
+- **One known-limitation case stays in** (rc20: "Unit 3 east" vs "Unit 3"). It's reported as a miss with its reason, so the published recall carries a real failure mode rather than hiding it.
+- **Scoring:** per rule and overall, precision = right firings / all firings, recall = right firings / expected firings. A rule never expected and never fired has no score, not a perfect one. Firings on an assumed zone or time are counted and shown.
+- **CI gate:** `cli risk --gate` runs on every push, with no database or model, and fails below recall 0.90 or on any trap false positive. A loader check fails on a case naming an unknown rule, activity or safeguard check.
+**Alternatives:** generated cases (cheap, but they'd test the generator's idea of the rules); scoring the detector only through unit tests (they check each rule's mechanics, not whether the rule set catches what a planner expects).
+**Consequences:** First run: precision 1.0, recall 0.957 (22/23), no trap false positives, 19/20 cases right. **Caveat:** the same author wrote the rules and the cases, so the cases share the rules' blind spots. The numbers show the rules do what they were written to do; they don't show the rule set is complete. Each case has one or two expected rules, so per-rule figures are thin.
