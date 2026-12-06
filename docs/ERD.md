@@ -184,6 +184,7 @@ erDiagram
     activities ||--o{ activity_hazards : "can cause"
     hazards ||--o{ activity_hazards : ""
     hazards ||--o{ risk_rules : "rule hazard"
+    organizations ||--o{ safety_controls : has
     organizations ||--|| risk_matrix_config : has
     job_assessments ||--o{ job_activities : includes
     activities |o--o{ job_activities : "mapped to"
@@ -208,6 +209,7 @@ erDiagram
         text code "e.g. flammable_atmosphere, unique per org"
         text name
         text description
+        text_array synonyms "for matching incident text (ADR-051)"
     }
     activity_hazards {
         uuid activity_id PK,FK
@@ -215,13 +217,20 @@ erDiagram
         uuid org_id FK
         text rationale
     }
+    safety_controls {
+        uuid id PK
+        uuid org_id FK
+        text code "e.g. isolation_verified, unique per org (ADR-048)"
+        text name
+        text description
+    }
     risk_rules {
         uuid id PK
         uuid org_id FK
         text code "e.g. R-HW-FUEL-01, unique per org"
         text name
         uuid hazard_id FK
-        jsonb conditions "activities_all, activities_any, same_zone, time_overlap"
+        jsonb conditions "activities_all, activities_any, any_other_activity, controls_missing_any, same_zone, time_overlap"
         smallint base_severity
         smallint base_likelihood
         text rationale
@@ -247,6 +256,7 @@ erDiagram
         timestamptz planned_start
         timestamptz planned_end
         text existing_controls
+        text_array controls_in_place "safeguard check codes ticked (ADR-048)"
         jsonb permits
         text status "draft | in_review | reviewed"
         uuid reviewer_id FK
@@ -312,7 +322,8 @@ erDiagram
 
 **Choices to note**
 - **Taxonomy, rules and matrix are per organization** (copied from the YAML seeds when an org is created). The spec lets admins edit rules and the matrix, so an edit in org A must not change org B. A global taxonomy would be simpler, but it would make admin edits a cross-tenant problem.
-- **Rule conditions are JSONB data** that mirror the spec's YAML (`activities_all`, `activities_any`, `same_zone`, `time_overlap`). Changing a rule never needs a code change (spec §7.2).
+- **Rule conditions are JSONB data** that mirror the spec's YAML (`activities_all`, `activities_any`, `same_zone`, `time_overlap`). Changing a rule never needs a code change (spec §7.2). Phase 6 added `any_other_activity` (ADR-049) and `controls_missing_any` (ADR-048).
+- **`safety_controls`** (added in Phase 6, ADR-048): the safeguard checks a job can confirm. Rules fire when a listed check is missing; a job stores the ticked checks as `controls_in_place`.
 - **`source` gains a third value, `taxonomy`,** for single-activity hazards (spec §7.4 step 2). These are deterministic, but they don't come from an interaction rule. The spec lists only `rule | ai_suggested`. Tell me if you'd rather fold these into `rule`.
 - **Residual risk columns are reviewer-only.** The API refuses to let the LLM path write them (spec §7.3).
 - **`finding_evidence`** points at exactly one of an incident or a chunk (`CHECK` that exactly one is non-null).
@@ -386,7 +397,7 @@ erDiagram
 | 2 | `documents`, `document_chunks` (vector(384) + HNSW, tsvector + GIN) |
 | 4 | `conversations`, `messages`, `feedback`, `audit_log` |
 | 5 | `sites`, `incidents`, `incident_sources`, `incident_extractions`, `corrective_actions` |
-| 6 | `activities`, `hazards`, `activity_hazards`, `risk_rules`, `risk_matrix_config` |
+| 6 | `activities`, `hazards`, `activity_hazards`, `safety_controls`, `risk_rules`, `risk_matrix_config`; GIN indexes on incident codes |
 | 7 | `job_assessments`, `job_activities`, `risk_findings`, `finding_evidence` |
 
 One migration per phase keeps each one small and reviewable.
