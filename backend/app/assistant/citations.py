@@ -50,17 +50,38 @@ class ValidatedAnswer:
     analysis_section: str = ""
 
 
-def _strip_invalid(text: str, allowed: set[str], raw: list[str], removed: list[str]) -> str:
-    """Rewrite citation groups to one marker per valid ref; drop invalid refs."""
+def _citation_patterns(prefix: str) -> tuple[re.Pattern[str], re.Pattern[str]]:
+    ref = rf"{re.escape(prefix)}\d+"
+    return re.compile(rf"[ \t]*\[({ref}(?:\s*[,;]\s*{ref})*)\]"), re.compile(ref)
+
+
+def strip_citations(
+    text: str, allowed: set[str], prefix: str = "S"
+) -> tuple[str, list[str], list[str]]:
+    """Rewrite citation groups (`[S1, S2]`) to one marker per valid ref; drop invalid refs.
+
+    Returns the text, every ref the model wrote, and the refs that were removed. Also
+    used for risk-finding explanations, whose evidence refs are `E1`, `E2` (ADR-059).
+    """
+    group, single = (CITATION_GROUP, REF) if prefix == "S" else _citation_patterns(prefix)
+    raw: list[str] = []
+    removed: list[str] = []
 
     def replace(match: re.Match[str]) -> str:
-        refs = REF.findall(match.group(1))
+        refs = single.findall(match.group(1))
         raw.extend(refs)
         kept = [r for r in refs if r in allowed]
         removed.extend(r for r in refs if r not in allowed)
         return (" " + "".join(f"[{r}]" for r in kept)) if kept else ""
 
-    return CITATION_GROUP.sub(replace, text)
+    return group.sub(replace, text), raw, removed
+
+
+def _strip_invalid(text: str, allowed: set[str], raw: list[str], removed: list[str]) -> str:
+    stripped, seen, dropped = strip_citations(text, allowed)
+    raw.extend(seen)
+    removed.extend(dropped)
+    return stripped
 
 
 def _split_sections(text: str) -> tuple[str | None, str, str]:
