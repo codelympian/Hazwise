@@ -148,7 +148,7 @@ Each entry: **Context → Decision → Consequences.** Status is `Accepted`, `Pr
 - Cool neutral surfaces with a steel-blue primary. Colour is used only through semantic tokens (`risk-low|medium|high|critical`, `warning`, `success`, `info`).
 - No gradients or decorative effects.
 - Empty sections show an honest empty state with no buttons, because the spec forbids controls that do nothing.
-**Consequences:** Phases 2–8 use the tokens for risk levels and statuses. Dark mode tokens exist, but there is no theme toggle yet.
+**Consequences:** Phases 2–8 use the tokens for risk levels and statuses. Dark mode tokens exist, but there is no theme toggle yet (added in ADR-057).
 
 ---
 
@@ -536,4 +536,16 @@ No rule lists the generator's exact variants. An ambiguous or unknown site is ke
 - Edit controls appear for admins only; the API enforces it anyway (403).
 - Accessibility (WCAG 2.2 AA): the matrix is a real table with row and column headers and a word in every cell; risk colour is a swatch or a light tint beside the level's name; focus moves into an editor when it opens and back to its button when it closes; `scroll-padding-top` keeps a focused control clear of the sticky top bar (2.4.11). The audit raised the shared tab component's inactive text to 4.5:1 and gave tab panels a focus ring.
 **Alternatives:** separate pages per section (more navigation for a small amount of data); free-text codes in the editor (typos, rules that never fire); repeating the seed checks in TypeScript (two definitions that drift).
-**Consequences:** A new taxonomy code appears in the editor as soon as the seeds are reloaded. Dark-mode tokens exist but the app has no theme switch yet, so only light mode is reachable and audited.
+**Consequences:** A new taxonomy code appears in the editor as soon as the seeds are reloaded. Dark-mode tokens exist but the app has no theme switch yet, so only light mode is reachable and audited (resolved by ADR-057).
+
+## ADR-057 — Theme switch: light, dark or the device's setting, applied before the first paint
+**Status:** Accepted · Phase 6 (requested at review)
+**Context:** The design tokens have had dark values since Phase 1 (ADR-020), but nothing set the `dark` class, so dark mode was unreachable and never audited. Toasts already read `next-themes` and followed the device, so on a dark-mode device they were dark on a light page.
+**Decision:**
+- `next-themes` (already a dependency through the shadcn toaster) with `attribute="class"`, `defaultTheme="system"` and `enableSystem`. Three choices in a top-bar menu: Light, Dark, System (the default). The choice is stored in `localStorage` (`theme`); it's a display preference, so it isn't saved on the server and doesn't follow the user across devices.
+- next-themes puts a small inline script at the top of `<body>` that sets the class before any visible element is parsed, so there's no flash of the wrong theme. `<html>` gets `suppressHydrationWarning`, since that one element differs from the server's markup by design.
+- The trigger's icon (sun or moon) swaps by CSS on the `dark` class, not by reading the theme in React, so the server and client render the same markup.
+- Accessibility: a Radix radio-item menu (arrow keys, Enter, the current choice checked and announced), named "Theme". The full axe pass (WCAG 2.2 AA) ran on every page and editor in dark mode.
+- The dark audit found loading placeholders that put `aria-label` on a plain `div`, which screen readers ignore (WCAG 4.1.2). This was true in light mode too, since Phase 2. All 11 now use `role="status"` with `aria-busy`, covered by one test per placeholder.
+**Alternatives:** a two-state toggle (loses "follow my device", the right default); a theme saved per user on the server (a migration and an endpoint for a display preference, and a flash until the session loads); `prefers-color-scheme` only, without a choice (no way to pick light on a dark device).
+**Consequences:** Both themes are now reachable and audited. A new colour must be checked in both themes. The login page follows the stored choice or the device, but has no switch of its own.

@@ -1,9 +1,9 @@
 # PROGRESS
 
-_Last updated: 2026-12-05_
+_Last updated: 2026-12-07_
 
 ## Current phase
-**Phase 6, Risk knowledge engine: awaiting review.** PR #4 from `phase-6`, CI green (540 backend + 101 frontend tests).
+**Phase 6, Risk knowledge engine: awaiting review.** PR #4 from `phase-6` (540 backend + 114 frontend tests), with the theme switch added at review.
 
 ## Phase status
 | Phase | Status |
@@ -14,7 +14,7 @@ _Last updated: 2026-12-05_
 | 3 Retrieval & eval harness | ✅ Approved 2026-12-05 (PR #1, merge 12d50ac) |
 | 4 HSE Assistant | ✅ Approved 2026-12-05 (PR #2, merge 55d5935; CI green, 206 + 38 tests) |
 | 5 Incident intelligence | ✅ Approved 2026-12-05 (PR #3, merge 3d8a8ef; CI green, 375 + 61 tests) |
-| 6 Risk engine | Awaiting review (PR #4; CI green, 540 + 101 tests) |
+| 6 Risk engine | Awaiting review (PR #4; 540 + 114 tests) |
 | 7 Pre-job analysis | Not started |
 | 8 Overview & analytics | Not started |
 | 9 Final eval & packaging | Not started |
@@ -89,6 +89,11 @@ Decisions: ADR-048 control checklist for missing safeguards, ADR-049 detector se
   - Code review of the phase diff found a 500 on saving an unchanged matrix (the reply was built after the rollback expired the row; the same slip fixed for rules in step 6) and unbounded matrix lists; both fixed with tests shown to fail first.
   - Known flake: `test_small_org_still_gets_its_results_when_another_org_dominates` failed once in a full run while the CPU was busy (2 errors in that run weren't captured); it passes alone and in an idle full run.
   - PR #4, CI green on 2ff9001.
+- [x] 9. Theme switch (asked for at review): Light, Dark or System (the default) in the top bar, stored in the browser, applied before the first paint. ADR-057.
+  - axe (WCAG 2.2 AA) on every page, both editors, the alert and login in dark mode: clean. No flash in any of the six device/stored combinations. Toasts now follow the app's theme, not only the device's.
+  - The dark audit found 11 loading placeholders, from Phase 2 on, that screen readers ignored (`aria-label` on a plain `div`). Fixed with `role="status"`, with a test per placeholder shown to fail first.
+  - Accepted, as in Phase 5: while a menu is open, axe reports `aria-hidden-focus`. Radix hides the page behind the menu and keeps focus in it (Tab checked three times).
+  - Fresh run: eslint, tsc, 114 frontend tests, `next build`. No backend change.
 
 ## Phase 5 plan (tick as done)
 - [x] 1. LLM layer: structured JSON output (a JSON schema on the request) for Anthropic, OpenAI and mock.
