@@ -59,6 +59,16 @@ _Last updated: 2026-12-07_
 - **Models** (hybrid, 150-chunk sample): bge-small MRR 0.868, bge-base 0.830, bge-m3 0.838.
 - **Tests:** backend 145 (76 unit without DB + 69 integration), frontend 17. CI green on PR #1.
 
+## Phase 7 plan (tick as done)
+Decisions (chosen by the project owner): ADR-058 runs are worker jobs with polling, ADR-059 one structured LLM call per run, ADR-060 four-eyes sign-off, ADR-061 the e2e test runs in CI with the mock LLM. Everything is built and tested with the mock provider; a real-model run needs a cost estimate and approval first.
+- [ ] 1. Migration 0007: `job_assessments` (with run status, failure reason, version for 409 on stale edits, token and cost totals), `job_activities`, `risk_findings`, `finding_evidence` (ERD §3). Review-migration and migration-safety first.
+- [ ] 2. Activity mapping: free text → taxonomy code by exact name, then synonyms (the Phase 6 matcher), then an LLM fallback (fast tier, the answer restricted to the org's codes). The method is recorded, and the user confirms or changes each mapping before a run.
+- [ ] 3. Analysis pipeline (`backend/app/assessments/`), in spec §7.4 order: confirmed mapping → inherent hazards and rule findings (the Phase 6 detector) → evidence per finding (similar incidents by activity and hazard codes, and procedures, permits and JSAs by hybrid retrieval) with a computed evidence strength → the one LLM call (ADR-059) → matrix scores → saved findings. Worker job `analyse_assessment`, claimed atomically, with stale-run recovery and token and cost totals.
+- [ ] 4. API `/assessments`: create, history list, detail, edit while draft, activities, run, submit for review, review each finding (accept, edit, reject; residual severity and likelihood only with a reason), sign off. Org-scoped (404 across orgs), four-eyes (403), 409 on a stale view, audit log.
+- [ ] 5. UI: Job Risk Analysis stepper (details → activities with zone and time → existing controls and permits → run → findings sorted by level, with a matrix view → evidence → review and sign off), assessment history, disclaimer on every screen. WCAG 2.2 AA check.
+- [ ] 6. Playwright end-to-end test (engineer creates and runs, reviewer reviews and signs off, the audit log shows the review) and its CI job.
+- [ ] 7. Verification, code review, PR, CI.
+
 ## Phase 6 plan (tick as done)
 Decisions: ADR-048 control checklist for missing safeguards, ADR-049 detector semantics (blank zone or time = assumed match), ADR-050 admins edit rules and matrix, taxonomy via YAML, ADR-051 incident codes by synonym matching.
 - [x] 1. Seeds in `backend/app/risk/seed/` (YAML): ~15 activities with synonyms, ~25 hazards, activity → hazard mapping with rationale, safeguard checks, ~20 rules (every rule the spec requires), the 5×5 matrix. Pydantic models check the seeds: every code a rule names exists, scores in range, every possible score in exactly one band.

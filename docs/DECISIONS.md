@@ -549,3 +549,31 @@ No rule lists the generator's exact variants. An ambiguous or unknown site is ke
 - The dark audit found loading placeholders that put `aria-label` on a plain `div`, which screen readers ignore (WCAG 4.1.2). This was true in light mode too, since Phase 2. All 11 now use `role="status"` with `aria-busy`, covered by one test per placeholder.
 **Alternatives:** a two-state toggle (loses "follow my device", the right default); a theme saved per user on the server (a migration and an endpoint for a display preference, and a flash until the session loads); `prefers-color-scheme` only, without a choice (no way to pick light on a dark device).
 **Consequences:** Both themes are now reachable and audited. A new colour must be checked in both themes. The login page follows the stored choice or the device, but has no switch of its own.
+
+## ADR-058 — An analysis runs as a worker job; the page polls its status
+**Status:** Accepted · Phase 7 (chosen by the project owner)
+**Context:** One run maps activities, runs the detector, retrieves evidence for each finding and calls the LLM. With a real model that takes about 10–40 seconds.
+**Decision:** `POST /assessments/{id}/run` queues an Arq job and returns at once. The assessment records the run's status (`queued → running → done | failed`, with the failure reason), and the page polls it, like document ingestion (ADR-024) and incident extraction (ADR-044). The job claims the run atomically, so a duplicate or retried job does nothing.
+**Alternatives:** doing the work inside the request (least code, but a 40-second request, lost on a reload or proxy timeout); streaming progress over SSE like the assistant (best feedback, most code, and an interrupted stream still needs saving somewhere).
+**Consequences:** Leaving the page doesn't lose a run. The run status needs columns, a polling hook and a stale-run recovery like ingestion's. The worker must be restarted after backend edits.
+
+## ADR-059 — One structured LLM call explains every finding and proposes AI-suggested risks
+**Status:** Accepted · Phase 7 (chosen by the project owner)
+**Context:** Spec §7.4 step 5: the LLM explains each rule finding using only its rationale and evidence, with citations, and may propose extra risks that start at low confidence.
+**Decision:** One strong-tier request per run carries every finding's rule rationale and its own numbered evidence, marked as data, never instructions. A JSON schema returns one explanation per finding and a list of AI-suggested risks. Each explanation's citations are checked against *that finding's* evidence, reusing the Phase 4 validator. An invalid citation is removed, and an explanation left with no valid citation falls back to the rule's rationale. AI-suggested risks are saved with source `ai_suggested`, confidence `low` and review status `pending`, and need a reviewer's acceptance. The LLM never sets scores: they come from the rule and the matrix.
+**Alternatives:** one call per finding (smaller prompts, isolated failures, but N times the cost and a separate call for suggestions).
+**Consequences:** About one call per run, and one prompt version to evaluate. If the call fails, the run still saves the deterministic findings with their rule rationale, and the page says the explanations are missing.
+
+## ADR-060 — Four eyes: a reviewer or admin who didn't create the assessment signs it off
+**Status:** Accepted · Phase 7 (chosen by the project owner)
+**Context:** Spec §7.4 step 8: a reviewer accepts, edits or rejects each finding and signs off; only a reviewer can lower residual risk, with a reason (§7.3).
+**Decision:** Review actions and sign-off need the `reviewer` or `admin` role and a user other than the assessment's creator. The API enforces both (403) and tests both. Every review action and the sign-off are written to the audit log with before and after values.
+**Alternatives:** any reviewer or admin, including the creator (simpler to demo with one login, but someone could approve their own assessment).
+**Consequences:** The demo needs two logins to sign off (engineer creates, reviewer reviews). Both already exist.
+
+## ADR-061 — The end-to-end test runs in CI against the full stack with the mock LLM
+**Status:** Accepted · Phase 7 (chosen by the project owner)
+**Context:** The spec asks for one Playwright test: log in → create job → run analysis → review → save.
+**Decision:** A third CI job starts Postgres, Redis, the API, the worker and the built frontend, seeds the demo org with the mock LLM provider, and runs the test on every PR.
+**Alternatives:** run it locally only with `make e2e` (no CI time, but nothing stops it going stale).
+**Consequences:** About 5–8 more CI minutes per push, and a job to maintain. The test needs no API key and costs nothing.
