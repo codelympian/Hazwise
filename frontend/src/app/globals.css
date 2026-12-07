@@ -153,5 +153,7 @@
   }
   html {
     @apply font-sans;
+    /* Keep a focused control clear of the sticky top bar (WCAG 2.4.11 Focus Not Obscured). */
+    scroll-padding-top: 4rem;
   }
 }
