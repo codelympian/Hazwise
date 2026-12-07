@@ -37,7 +37,7 @@ export function RuleDetail({ id }: { id: string }) {
 
   if (rule.isPending || taxonomy.isPending) {
     return (
-      <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading rule">
+      <div role="status" className="flex flex-col gap-4" aria-busy="true" aria-label="Loading rule">
         <Skeleton className="h-8 w-96" />
         <Skeleton className="h-96 w-full" />
       </div>

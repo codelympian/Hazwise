@@ -16,7 +16,7 @@ import { RiskLevelBadge } from "./risk-level-badge";
 
 export function MatrixPanel({ editable }: { editable: boolean }) {
   const { data: matrix, isPending, error } = useMatrix();
-  if (isPending) return <Skeleton className="h-96 w-full" aria-label="Loading the risk matrix" />;
+  if (isPending) return <Skeleton role="status" className="h-96 w-full" aria-busy="true" aria-label="Loading the risk matrix" />;
   if (error || !matrix) return <p className="text-sm text-muted-foreground">Couldn&apos;t load the risk matrix.</p>;
   return <MatrixView matrix={matrix} editable={editable} />;
 }

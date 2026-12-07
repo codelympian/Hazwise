@@ -112,7 +112,7 @@ function RulesPanel({ editable }: { editable: boolean }) {
       </div>
 
       {isPending ? (
-        <Skeleton className="h-96 w-full" aria-label="Loading rules" />
+        <Skeleton role="status" className="h-96 w-full" aria-busy="true" aria-label="Loading rules" />
       ) : isError ? (
         <p className="text-sm text-muted-foreground">Couldn&apos;t load the rules.</p>
       ) : (
@@ -130,7 +130,7 @@ function RulesPanel({ editable }: { editable: boolean }) {
 
 function TaxonomyPanel() {
   const { data, isPending, isError } = useTaxonomy();
-  if (isPending) return <Skeleton className="h-96 w-full" aria-label="Loading the taxonomy" />;
+  if (isPending) return <Skeleton role="status" className="h-96 w-full" aria-busy="true" aria-label="Loading the taxonomy" />;
   if (isError || !data) return <p className="text-sm text-muted-foreground">Couldn&apos;t load the taxonomy.</p>;
   return <TaxonomyView taxonomy={data} />;
 }

@@ -54,7 +54,7 @@ export function IncidentDetail({ id }: { id: string }) {
 
   if (isPending) {
     return (
-      <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading incident">
+      <div role="status" className="flex flex-col gap-4" aria-busy="true" aria-label="Loading incident">
         <Skeleton className="h-8 w-96" />
         <Skeleton className="h-96 w-full" />
       </div>

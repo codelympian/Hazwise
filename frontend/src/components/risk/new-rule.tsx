@@ -29,7 +29,7 @@ export function NewRule() {
   );
 
   if (session.isPending || taxonomy.isPending) {
-    return <Skeleton className="h-96 w-full" aria-label="Loading" />;
+    return <Skeleton role="status" className="h-96 w-full" aria-busy="true" aria-label="Loading the rule form" />;
   }
   if (!canEditRisk(session.data?.user.role)) {
     return (

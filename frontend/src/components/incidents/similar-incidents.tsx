@@ -55,7 +55,7 @@ export function SimilarList({ data }: { data: SimilarIncidents }) {
 
 export function SimilarIncidents({ id }: { id: string }) {
   const { data, isPending, isError, refetch } = useSimilarIncidents(id);
-  if (isPending) return <Skeleton className="h-32 w-full" aria-label="Loading similar incidents" />;
+  if (isPending) return <Skeleton role="status" className="h-32 w-full" aria-busy="true" aria-label="Loading similar incidents" />;
   if (isError) {
     return (
       <p className="text-sm text-destructive">
