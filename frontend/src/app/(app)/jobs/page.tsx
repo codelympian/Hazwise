@@ -1,7 +1,7 @@
-import { ClipboardCheck } from "lucide-react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { EmptyState } from "@/components/empty-state";
+import { AssessmentsList } from "@/components/jobs/assessments-list";
 import { PageHeader } from "@/components/page-header";
 import { RiskDisclaimer } from "@/components/risk-disclaimer";
 
@@ -12,15 +12,13 @@ export default function Page() {
     <>
       <PageHeader
         title="Job Risk Analysis"
-        description="Describe a planned job and get a risk briefing: flagged activity interactions, why they were flagged, and similar past incidents."
+        description="Describe a planned job and get a risk briefing: flagged activity interactions, why they were flagged, and similar past incidents. Deterministic rules find the risks; AI only explains them and suggests candidates for a reviewer."
       />
       <RiskDisclaimer />
-      <EmptyState
-        icon={ClipboardCheck}
-        title="No assessments yet"
-        description="Deterministic rules detect dangerous combinations of activities by zone and time. AI only explains findings and suggests candidates for a reviewer to accept or reject."
-        phase={7}
-      />
+      {/* useSearchParams needs a Suspense boundary for static rendering. */}
+      <Suspense>
+        <AssessmentsList />
+      </Suspense>
     </>
   );
 }
