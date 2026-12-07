@@ -20,6 +20,7 @@ import type { Session } from "@/lib/api/client";
 import { useLogout } from "@/lib/session";
 
 import { NavLinks } from "./nav-links";
+import { ThemeSwitch } from "./theme-switch";
 
 function initials(name: string): string {
   return name
@@ -64,7 +65,8 @@ export function Topbar({ session }: { session: Session }) {
           {organization.name}
         </span>
 
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-1">
+          <ThemeSwitch />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="gap-2" aria-label="Account menu">
