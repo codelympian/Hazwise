@@ -3,7 +3,7 @@
 _Last updated: 2026-12-07_
 
 ## Current phase
-**Phase 6, Risk knowledge engine: awaiting review.** PR #4 from `phase-6` (540 backend + 114 frontend tests), with the theme switch added at review.
+**Phase 7, Pre-job risk analysis: planning.** Branch `phase-7`.
 
 ## Phase status
 | Phase | Status |
@@ -14,8 +14,8 @@ _Last updated: 2026-12-07_
 | 3 Retrieval & eval harness | ✅ Approved 2026-12-05 (PR #1, merge 12d50ac) |
 | 4 HSE Assistant | ✅ Approved 2026-12-05 (PR #2, merge 55d5935; CI green, 206 + 38 tests) |
 | 5 Incident intelligence | ✅ Approved 2026-12-05 (PR #3, merge 3d8a8ef; CI green, 375 + 61 tests) |
-| 6 Risk engine | Awaiting review (PR #4; 540 + 114 tests) |
-| 7 Pre-job analysis | Not started |
+| 6 Risk engine | ✅ Approved 2026-12-07 (PR #4, merge 9e15137; CI green, 540 + 114 tests) |
+| 7 Pre-job analysis | In progress (`phase-7`) |
 | 8 Overview & analytics | Not started |
 | 9 Final eval & packaging | Not started |
 
