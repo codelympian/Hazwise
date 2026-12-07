@@ -1,7 +1,6 @@
 """The extraction run: one call, at most one repair retry, failures recorded with a reason."""
 
 import json
-from collections.abc import AsyncIterator
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -12,8 +11,8 @@ from app.db.models.document import FileType
 from app.incidents.extract import PROMPT_VERSION, run_extraction
 from app.incidents.schema import LIST_FIELDS, SCALAR_FIELDS
 from app.incidents.source import document_text
-from app.llm.base import Completed, LLMRequest, LLMResult, StopReason, StreamEvent, Tier, Usage
 from app.llm.mock import MockProvider
+from tests.fakes import Scripted
 
 CORPUS = Path(__file__).resolve().parents[3] / "data" / "synthetic" / "org_a" / "reports"
 
@@ -25,35 +24,6 @@ def _valid(**overrides: Any) -> str:
     data["incident_ref"] = {"value": "IR-0030", "quote": "Report No: IR-0030"}
     data.update(overrides)
     return json.dumps(data)
-
-
-class Scripted:
-    """Replies with the scripted texts in order and records each request."""
-
-    name = "scripted"
-
-    def __init__(self, *replies: str | tuple[str, StopReason]) -> None:
-        self.replies = list(replies)
-        self.requests: list[LLMRequest] = []
-
-    def model_for(self, tier: Tier) -> str:
-        return f"model-{tier}"
-
-    async def stream(self, request: LLMRequest) -> AsyncIterator[StreamEvent]:
-        self.requests.append(request)
-        reply = self.replies.pop(0)
-        text, stop = reply if isinstance(reply, tuple) else (reply, "end")
-        yield Completed(
-            LLMResult(
-                text=text,
-                provider=self.name,
-                model="model-fast",
-                usage=Usage(input_tokens=1000, output_tokens=200),
-                cost_usd=Decimal("0.002"),
-                stop_reason=stop,
-                latency_ms=900,
-            )
-        )
 
 
 async def test_valid_first_reply_succeeds_in_one_attempt() -> None:

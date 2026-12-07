@@ -8,6 +8,7 @@ streaming, UI) can be exercised without a key. Its "insufficient evidence" decis
 is a crude word-overlap rule, so refusal numbers measured on mock mean nothing.
 """
 
+import json
 import re
 import time
 from collections.abc import AsyncIterator
@@ -120,6 +121,13 @@ class MockProvider:
             text = mock_answer(prompt)
         elif request.purpose == "judge":
             text = '{"mock": true}'
+        elif request.purpose == "map_activities":
+            # No guessing: the string matcher already took what it could; the mock maps
+            # nothing else, so a mapping shown on mock always came from the taxonomy.
+            lines = len(re.findall(r'<line n="\d+">', prompt))
+            text = json.dumps(
+                {"mappings": [{"line": i, "code": "none"} for i in range(1, lines + 1)]}
+            )
         elif request.purpose == "extract":
             # The document is in the first user turn (later turns are repair requests).
             from app.incidents.mock_extract import mock_extraction
