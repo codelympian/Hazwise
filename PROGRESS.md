@@ -3,7 +3,7 @@
 _Last updated: 2026-12-05_
 
 ## Current phase
-**Phase 6, Risk knowledge engine: in progress** on branch `phase-6`. Planning: design decisions first.
+**Phase 6, Risk knowledge engine: awaiting review.** PR #4 from `phase-6`, CI green (540 backend + 101 frontend tests).
 
 ## Phase status
 | Phase | Status |
@@ -14,7 +14,7 @@ _Last updated: 2026-12-05_
 | 3 Retrieval & eval harness | ✅ Approved 2026-12-05 (PR #1, merge 12d50ac) |
 | 4 HSE Assistant | ✅ Approved 2026-12-05 (PR #2, merge 55d5935; CI green, 206 + 38 tests) |
 | 5 Incident intelligence | ✅ Approved 2026-12-05 (PR #3, merge 3d8a8ef; CI green, 375 + 61 tests) |
-| 6 Risk engine | In progress (`phase-6`) |
+| 6 Risk engine | Awaiting review (PR #4; CI green, 540 + 101 tests) |
 | 7 Pre-job analysis | Not started |
 | 8 Overview & analytics | Not started |
 | 9 Final eval & packaging | Not started |
@@ -84,7 +84,11 @@ Decisions: ADR-048 control checklist for missing safeguards, ADR-049 detector se
   - Trigram index: deferred with a threshold (ADR-054, chosen by the project owner): 2 ms now, 48 ms at ~1,900 incidents in one org; trigram indexes weren't used on templated test data.
 - [x] 6. API `/risk`: taxonomy (read), rules (list, detail, create, edit, switch off: admin, versioned, audit log, 409 on a stale view), matrix (read, admin edit). Conditions validated against the taxonomy. Done: 23 integration tests; ADR-055.
 - [x] 7. UI: Risk knowledge pages: taxonomy browser, rules list and detail, admin rule editor (conditions picked from the taxonomy), matrix view and editor. WCAG AA check. Done: 40 new frontend tests; axe clean on every state; ADR-056.
-- [ ] 8. Verification, code review, PR, CI.
+- [x] 8. Verification, code review, PR, CI.
+  - Fresh run: ruff, mypy, `alembic check`, 540 backend tests (8 min on an idle laptop), retrieval/risk/codes eval gates, 101 frontend tests, eslint, tsc, `next build`.
+  - Code review of the phase diff found a 500 on saving an unchanged matrix (the reply was built after the rollback expired the row; the same slip fixed for rules in step 6) and unbounded matrix lists; both fixed with tests shown to fail first.
+  - Known flake: `test_small_org_still_gets_its_results_when_another_org_dominates` failed once in a full run while the CPU was busy (2 errors in that run weren't captured); it passes alone and in an idle full run.
+  - PR #4, CI green on 2ff9001.
 
 ## Phase 5 plan (tick as done)
 - [x] 1. LLM layer: structured JSON output (a JSON schema on the request) for Anthropic, OpenAI and mock.
