@@ -2461,6 +2461,7 @@
             "items": {
               "$ref": "#/components/schemas/Band"
             },
+            "maxItems": 4,
             "title": "Bands",
             "type": "array"
           },
@@ -2473,6 +2474,7 @@
             "items": {
               "$ref": "#/components/schemas/LikelihoodLevel"
             },
+            "maxItems": 5,
             "title": "Likelihood",
             "type": "array"
           },
@@ -2492,6 +2494,7 @@
             "items": {
               "$ref": "#/components/schemas/SeverityLevel"
             },
+            "maxItems": 5,
             "title": "Severity",
             "type": "array"
           }

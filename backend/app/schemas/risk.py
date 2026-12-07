@@ -156,6 +156,7 @@ class MatrixUpdate(BaseModel):
 
     expected_version: int = Field(ge=1)
     reason: Reason = None
-    severity: list[SeverityLevel]
-    likelihood: list[LikelihoodLevel]
-    bands: list[Band]
+    # Bounded here, so an oversized body is refused before any checking.
+    severity: Annotated[list[SeverityLevel], Field(max_length=5)]
+    likelihood: Annotated[list[LikelihoodLevel], Field(max_length=5)]
+    bands: Annotated[list[Band], Field(max_length=4)]

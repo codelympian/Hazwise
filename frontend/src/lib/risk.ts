@@ -346,7 +346,7 @@ function useRiskMutation<TInput, TOutput>(
     mutationFn: call,
     onSuccess: (saved) => {
       queryClient.setQueryData(savedKey(saved), saved);
-      void queryClient.invalidateQueries({ queryKey: riskKeys.all, predicate: (q) => q.state.data !== saved });
+      void queryClient.invalidateQueries({ queryKey: riskKeys.all });
     },
     onError: (error: Error & { status?: number }) => {
       // 409: another admin saved first. Load their version so this admin sees it.

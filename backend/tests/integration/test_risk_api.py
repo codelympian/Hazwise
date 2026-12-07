@@ -347,6 +347,48 @@ async def test_admin_edits_the_matrix_bands_and_rules_follow(
     assert stale.status_code == 409
 
 
+async def test_saving_an_unchanged_matrix_keeps_its_version(
+    client: AsyncClient, session: AsyncSession
+) -> None:
+    # The editor always sends the whole matrix, so "Save" with no edit is a normal request.
+    csrf = await login(client, ADMIN, PASSWORD)
+    matrix = (await client.get("/risk/matrix")).json()
+    response = await client.put(
+        "/risk/matrix",
+        headers={"X-CSRF-Token": csrf},
+        json={
+            "expected_version": 1,
+            "severity": matrix["severity"],
+            "likelihood": matrix["likelihood"],
+            "bands": matrix["bands"],
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["version"] == 1
+    assert response.json()["cells"] == matrix["cells"]
+    assert await _audits(session, "risk_matrix.updated") == []
+
+
+async def test_an_oversized_matrix_is_refused_by_its_schema(client: AsyncClient) -> None:
+    # Bounded at the boundary: thousands of levels are refused before any checking.
+    csrf = await login(client, ADMIN, PASSWORD)
+    matrix = (await client.get("/risk/matrix")).json()
+    response = await client.put(
+        "/risk/matrix",
+        headers={"X-CSRF-Token": csrf},
+        json={
+            "expected_version": 1,
+            "severity": matrix["severity"] * 400,
+            "likelihood": matrix["likelihood"],
+            "bands": matrix["bands"],
+        },
+    )
+    assert response.status_code == 422
+    detail = response.json()["detail"]
+    # A list of field errors from the schema, not the checks' single message.
+    assert isinstance(detail, list) and detail[0]["loc"][-1] == "severity"
+
+
 async def test_bands_must_cover_every_score_once(client: AsyncClient) -> None:
     csrf = await login(client, ADMIN, PASSWORD)
     matrix = (await client.get("/risk/matrix")).json()

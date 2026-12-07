@@ -378,9 +378,10 @@ async def update_matrix(
         "bands": [b.model_dump() for b in matrix.bands],
     }
     changed = [name for name in new if new[name] != current[name]]
-    if not changed:
-        await session.rollback()
-        return _matrix_out(row)
+    if not changed:  # nothing changes: no new version, no audit entry
+        unchanged = _matrix_out(row)  # before the rollback, which expires the row
+        await session.rollback()  # releases the row lock
+        return unchanged
     row.severity_definitions = new["severity"]
     row.likelihood_definitions = new["likelihood"]
     row.bands = new["bands"]
