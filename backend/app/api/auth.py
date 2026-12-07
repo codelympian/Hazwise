@@ -19,6 +19,7 @@ from app.db.models import Organization, User
 from app.db.repositories.users import find_user_by_email_for_login
 from app.db.session import get_session
 from app.logging_config import get_logger
+from app.risk.seeding import seed_risk_knowledge
 from app.schemas.auth import LoginRequest, OrgOut, RegisterRequest, SessionOut, UserOut
 from app.schemas.errors import error_responses
 
@@ -76,6 +77,9 @@ async def register(
     )
     session.add(user)
     try:
+        # Inside the try: seeding flushes the user first, so a duplicate email can
+        # surface here rather than at commit.
+        await seed_risk_knowledge(session, org.id)
         await session.commit()
     except IntegrityError:
         await session.rollback()

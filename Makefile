@@ -7,10 +7,10 @@ COMPOSE := docker compose
 # eval-fast fails CI if hit@10 for hybrid retrieval drops below this (baseline minus a margin).
 EVAL_FAST_FLOOR ?= 0.9
 
-.PHONY: help env install dev up down logs ps migrate seed reembed download-models \
+.PHONY: help env install dev up down logs ps migrate seed reembed recode download-models \
         download-models-local synthetic test test-backend test-frontend lint check-ignored \
         lint-backend lint-frontend format api-types eval eval-fast eval-models eval-table \
-        eval-assistant eval-assistant-smoke
+        eval-assistant eval-assistant-smoke eval-extraction eval-extraction-smoke eval-risk eval-codes
 
 help: ## List available commands
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -53,6 +53,9 @@ download-models-local: ## Fetch the pinned models into backend/.cache (for host-
 
 reembed: ## Re-chunk and re-embed every document (after changing the embedding model)
 	$(COMPOSE) exec api python -m app.reembed
+
+recode: ## Recompute incident activity/hazard codes from the taxonomy (free; after a taxonomy change)
+	$(COMPOSE) exec api python -m app.risk.recode
 
 extract: ## Queue incident extraction for sources not yet extracted (ARGS="--dry-run" / "--force" / "--org slug")
 	$(COMPOSE) exec api python -m app.incidents.cli $(ARGS)
@@ -115,6 +118,14 @@ eval-extraction: ## Incident extraction eval with the configured real provider (
 
 eval-extraction-smoke: ## Extraction eval on 12 reports (messy first) with whatever LLM_PROVIDER is set (mock is free)
 	cd backend && uv run python -m app.evaluation.cli extraction --limit 12
+
+eval-risk: ## Risk rules vs 20 job scenarios (free, deterministic; CI gate); publishes
+	cd backend && uv run python -m app.evaluation.cli risk --publish --gate
+	$(MAKE) eval-table
+
+eval-codes: ## Incident activity/hazard codes vs expected codes and held-out phrases (free; CI gate); publishes
+	cd backend && uv run python -m app.evaluation.cli codes --publish --gate
+	$(MAKE) eval-table
 
 eval-table: ## Render eval/RESULTS.md from the published results
 	cd backend && uv run --no-sync python ../scripts/render_eval_table.py --write

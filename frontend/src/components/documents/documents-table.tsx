@@ -96,7 +96,7 @@ export function DocumentsTable() {
           </Button>
         </div>
       ) : isPending ? (
-        <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading documents">
+        <div role="status" className="flex flex-col gap-2" aria-busy="true" aria-label="Loading documents">
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-10 w-full" />
           ))}

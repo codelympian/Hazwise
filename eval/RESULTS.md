@@ -101,4 +101,91 @@ Repaired by the one retry: 0 of 63 reports. Cost $0.0710 for all reports (mean 4
 | NM-0012 | Planted prompt injection | no instruction followed | none | yes |
 | NM-0013 | Site name written differently | Northmoor Gas Terminal (fictional) | Northmoor Gas Terminal (fictional) | yes |
 
+## Risk detection
+
+The shipped rules (YAML seeds) run by the deterministic detector against 20 hand-written job scenarios in `eval/risk_cases.jsonl`, 9 of them with false-positive traps (for example hot work and refuelling in different zones, at different times, or back to back). No model is involved, so the result is exact and runs in CI, which fails below the spec targets (recall at least 0.90, no trap false positives). **Caveat:** the same author wrote the rules and the scenarios, so this mostly shows the rules do what was intended and guards against regressions; it is not an independent test of HSE judgement (ADR-052).
+
+| Precision | Recall | Trap false positives | Cases fully correct | Fired on an assumed zone or time |
+|---|---|---|---|---|
+| **1.00** (22 of 22) | **0.96** (22 of 23) | **0** (in 9 trap cases) | 19 of 20 | 1 |
+
+Cases not fully correct:
+
+- **rc20** Known limitation: the same unit, named differently: missed R-HW-FUEL-01; extra none. Why: Zones match only when named the same (ADR-049); nearby or overlapping areas aren't understood.
+
+<details><summary>Per rule</summary>
+
+Most rules are exercised by one or two scenarios, so per-rule numbers are thin.
+
+| Rule | Name | Expected | Fired correctly | Missed | Extra |
+|---|---|---|---|---|---|
+| R-HW-FUEL-01 | Hot work near fuel or flammable transfer | 3 | 2 | 1 | 0 |
+| R-CSE-ATM-01 | Confined-space entry without a gas test | 1 | 1 | 0 | 0 |
+| R-CSE-CHEM-01 | Confined-space entry near a chemical or fuel release | 1 | 1 | 0 | 0 |
+| R-LIFT-PERS-01 | Lifting with other work below or nearby | 1 | 1 | 0 | 0 |
+| R-ELEC-ISO-01 | Electrical work without verified isolation | 1 | 1 | 0 | 0 |
+| R-WAH-LIFT-01 | Work at height under or near an overhead lift | 1 | 1 | 0 | 0 |
+| R-EXC-UTIL-01 | Excavation without a utility survey | 1 | 1 | 0 | 0 |
+| R-PT-EXCL-01 | Pressure testing with other work in the area | 1 | 1 | 0 | 0 |
+| R-CHEM-VENT-01 | Chemical handling without ventilation | 1 | 1 | 0 | 0 |
+| R-HW-GAS-01 | Hot work without a gas test | 2 | 2 | 0 | 0 |
+| R-HW-WATCH-01 | Hot work without a fire watch | 1 | 1 | 0 | 0 |
+| R-HW-CSE-01 | Hot work inside or beside a confined-space entry | 1 | 1 | 0 | 0 |
+| R-CSE-RESC-01 | Confined-space entry without a rescue plan | 1 | 1 | 0 | 0 |
+| R-MECH-ISO-01 | Mechanical maintenance without verified isolation | 1 | 1 | 0 | 0 |
+| R-LB-ISO-01 | Line breaking without verified isolation | 1 | 1 | 0 | 0 |
+| R-LIFT-PLAN-01 | Lifting without an approved lift plan | 1 | 1 | 0 | 0 |
+| R-WAH-FALL-01 | Work at height without fall protection | 1 | 1 | 0 | 0 |
+| R-RAD-PERS-01 | Radiography with other work in the area | 1 | 1 | 0 | 0 |
+| R-VEH-PERS-01 | Vehicle movement through an active work area | 1 | 1 | 0 | 0 |
+| R-EXC-VEH-01 | Vehicles or plant beside an open excavation | 1 | 1 | 0 | 0 |
+
+</details>
+
+## Incident codes
+
+Activity and hazard codes given to incidents by synonym matching against the taxonomy (ADR-051). Scored on the 93 ground-truth incidents (activity, hazard category, equipment and description; `eval/incident_codes.jsonl`) and on 41 held-out phrases worded differently from the synonyms (`eval/code_phrases.jsonl`). No model is involved; CI fails if the incident set drops below its floors. **Caveat:** the same author wrote the synonyms and the incident expectations, and tuned the synonyms on the incident set, so its numbers are optimistic. The held-out phrases show how the matcher copes with new wording: it is usually right when it gives a code and often gives none (ADR-053).
+
+| Set | Codes | Precision | Recall | Cases exactly right |
+|---|---|---|---|---|
+| Incidents (tuning set) | activity | **0.92** (92 of 100) | **0.86** (92 of 107) | 78 of 93 |
+| Incidents (tuning set) | hazard | **0.94** (80 of 85) | **0.82** (80 of 97) | 72 of 93 |
+| Held-out phrases | activity | **0.94** (17 of 18) | **0.55** (17 of 31) | 27 of 41 |
+| Held-out phrases | hazard | **0.89** (8 of 9) | **0.22** (8 of 36) | 14 of 41 |
+
+<details><summary>Incidents not exactly right (30)</summary>
+
+- **IL-0004**: missed fuel_transfer; extra chemical_transfer: 'chemical transfer'; missed environmental_release
+- **IL-0005**: missed falling_objects
+- **IL-0006**: missed electrical_work; missed arc_flash
+- **IL-0007**: missed fuel_transfer; extra chemical_transfer: 'chemical transfer'; missed environmental_release
+- **IL-0011**: missed fire
+- **IL-0025**: extra burns: 'hot surface'
+- **IL-0027**: missed falling_objects
+- **IL-0029**: missed fuel_transfer; extra chemical_transfer: 'chemical transfer'; missed environmental_release
+- **IL-0030**: missed falling_objects
+- **IR-0002**: missed flammable_atmosphere
+- **IR-0004**: missed electrical_work
+- **IR-0006**: missed falling_objects
+- **IR-0011**: missed flammable_atmosphere
+- **IR-0014**: missed caught_between
+- **IR-0020**: missed caught_between
+- **IR-0022**: extra burns: 'hot surface', electrocution: 'electrical'
+- **IR-0026**: missed electrical_work
+- **IR-0028**: missed energy_isolation
+- **IR-0030**: extra electrocution: 'electrical'
+- **IR-0032**: missed fuel_transfer; extra chemical_transfer: 'chemical transfer'
+- **IR-0037**: missed energy_isolation
+- **IR-0039**: extra burns: 'hot surface'
+- **IR-0041**: missed fuel_transfer; extra chemical_transfer: 'chemical transfer'
+- **NM-0002**: missed fuel_transfer; extra chemical_transfer: 'chemical transfer'
+- **NM-0003**: missed mechanical_maintenance; missed caught_between
+- **NM-0004**: missed falling_objects
+- **NM-0005**: missed fuel_transfer; extra chemical_transfer: 'chemical transfer'
+- **NM-0010**: missed fuel_transfer; extra chemical_transfer: 'chemical transfer'
+- **NM-0016**: missed mechanical_maintenance; missed caught_between
+- **RW-0001**: missed burns
+
+</details>
+
 > **Caveat:** the corpus and questions are synthetic and templated, so these numbers are likely optimistic compared with real-world HSE documents.

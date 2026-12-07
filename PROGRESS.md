@@ -1,9 +1,9 @@
 # PROGRESS
 
-_Last updated: 2026-12-05_
+_Last updated: 2026-12-07_
 
 ## Current phase
-**Phase 5, Incident intelligence: awaiting approval.** All 9 steps done on branch `phase-5`, PR #3. ADR-042 to ADR-047.
+**Phase 6, Risk knowledge engine: awaiting review.** PR #4 from `phase-6` (540 backend + 114 frontend tests), with the theme switch added at review.
 
 ## Phase status
 | Phase | Status |
@@ -13,8 +13,8 @@ _Last updated: 2026-12-05_
 | 2 Synthetic data & ingestion | ✅ Approved 2026-12-03 (phase commit 6e9e486 + fix 42ae7ea, pushed; CI green, 105 tests) |
 | 3 Retrieval & eval harness | ✅ Approved 2026-12-05 (PR #1, merge 12d50ac) |
 | 4 HSE Assistant | ✅ Approved 2026-12-05 (PR #2, merge 55d5935; CI green, 206 + 38 tests) |
-| 5 Incident intelligence | Awaiting approval (PR #3; backend 375 + frontend 61 tests) |
-| 6 Risk engine | Not started |
+| 5 Incident intelligence | ✅ Approved 2026-12-05 (PR #3, merge 3d8a8ef; CI green, 375 + 61 tests) |
+| 6 Risk engine | Awaiting review (PR #4; 540 + 114 tests) |
 | 7 Pre-job analysis | Not started |
 | 8 Overview & analytics | Not started |
 | 9 Final eval & packaging | Not started |
@@ -59,6 +59,42 @@ _Last updated: 2026-12-05_
 - **Models** (hybrid, 150-chunk sample): bge-small MRR 0.868, bge-base 0.830, bge-m3 0.838.
 - **Tests:** backend 145 (76 unit without DB + 69 integration), frontend 17. CI green on PR #1.
 
+## Phase 6 plan (tick as done)
+Decisions: ADR-048 control checklist for missing safeguards, ADR-049 detector semantics (blank zone or time = assumed match), ADR-050 admins edit rules and matrix, taxonomy via YAML, ADR-051 incident codes by synonym matching.
+- [x] 1. Seeds in `backend/app/risk/seed/` (YAML): ~15 activities with synonyms, ~25 hazards, activity → hazard mapping with rationale, safeguard checks, ~20 rules (every rule the spec requires), the 5×5 matrix. Pydantic models check the seeds: every code a rule names exists, scores in range, every possible score in exactly one band.
+  - 16 activities (the spec's "fuel/chemical transfer" split in two, as its own example rule uses both codes), 25 hazards, 10 safeguard checks, 20 rules (the 9 the spec requires plus 11 more), the matrix with the spec's bands. `backend/app/risk/seeds.py` parses and checks them; a broken seed lists every problem, naming the rule or activity.
+  - The bands may skip 17–19: no severity × likelihood gives those scores, so the check covers the 15 scores that can occur, not every number from 1 to 25.
+  - 27 unit tests, including one per spec-required rule. Synonyms are a first draft; step 5 measures and tunes them.
+- [x] 2. Migration 0006: `activities`, `hazards`, `activity_hazards`, `safety_controls`, `risk_rules`, `risk_matrix_config`; GIN indexes on incident `activity_codes` / `hazard_codes`. ERD updated. `make seed` copies the seeds into each org, inserting only what's missing.
+  - Migration reviewed (review-migration, migration-safety): new tables only; the GIN indexes on `incidents` use a plain CREATE INDEX (about 100 rows, milliseconds, keeps the migration atomic; CONCURRENTLY in its own migration at scale). Up, down and up again on the dev DB; `alembic check` clean.
+  - `backend/app/risk/seeding.py`: taxonomy upserted from the YAML; rules and matrix inserted only if missing, so admin edits survive re-seeding (ADR-050, clarified). Runs on registration (same transaction as the new org) and in `make seed` for every org, so orgs registered before Phase 6 get it too. Dev DB: 3 orgs, 20 rules, 16 activities, 42 activity-hazard links each.
+  - Bug avoided in registration: seeding flushes the new user, so a duplicate email could have raised outside the `try` (a 500, not a 409); seeding sits inside it.
+  - Full suite 408 passed, but in 17.6 min against 5.7: the laptop's CPU was at 100% (VS Code and dllhost), and seeding inside `seed_orgs` cost every test that seeds demo orgs. `make seed` already seeds every org, so that call was removed.
+- [x] 3. Matrix scoring and the deterministic detector (`backend/app/risk/`): single-activity hazards from the taxonomy, interaction rules with zone, time and safeguard conditions, `why_flagged` with each condition met or assumed. Unit tests for every rule, plus traps (other zone, other time, back-to-back windows, safeguard in place, rule switched off).
+  - `matrix.py` (score from the org's bands) and `detector.py`, a pure function: job (activities, zones, windows, ticked checks) + knowledge → rule findings sorted by score, unscored inherent hazards (marked `covered_by` a fired rule; owner's choice, ADR-049), and job lines outside the taxonomy.
+  - 66 tests: 10 matrix, 16 hand-written scenarios, and for each of the 20 rules one "fires when its conditions hold" and one "stays quiet when any single condition is broken". Checked the traps can fail: breaking zone checking fails 11 tests, breaking time checking fails 12.
+- [x] 4. Risk eval: `eval/risk_cases.jsonl` (20 job scenarios with expected rule IDs, including traps), `make eval-risk`: precision and recall per rule, trap false positives. Deterministic, so it runs in CI; results in `eval/RESULTS.md`.
+  - `backend/app/evaluation/risk.py`, `cli risk --publish --gate`, CI step "Risk detection eval". ADR-052.
+  - Result: precision 1.0 (22/22), recall 0.957 (22/23), 0 trap false positives in 9 trap cases, 19/20 cases right, 1 firing on an assumed zone (rc17, as intended). The one miss is rc20, kept as the known zone-naming limitation. Caveat: the same author wrote the rules and the cases.
+- [x] 5. Incident codes: synonym matcher, codes filled on rebuild plus a backfill command; scored against expected codes per incident and a held-out phrase set. Code overlap added to similar incidents (ADR-043 follow-up). Decide the deferred trigram index with EXPLAIN.
+  - `backend/app/risk/codes.py` (matcher: whole words, longest match wins; activity codes from activity, equipment, summary; hazard codes from hazard category, summary) and `coding.py` (DB). Codes fill on rebuild, follow a reviewer's correction, and are backfilled by `make recode` and `make seed` (only changed rows written). ADR-053.
+  - Synonym fixes from mistakes seen on the incidents, each with a regression test: area names (`solvent`, `acid`), `maintenance` crew, `slipped` (screwdriver, sling), `lift` (scaffold level), `scaffold` (a place), `hazardous atmosphere` (ambiguous); "explosion" added so "Fire and explosion" gives both codes. A seed check stops one phrase belonging to two codes.
+  - `make eval-codes` (CI floors on the incident set): incidents, activity precision 0.92 / recall 0.86, hazard 0.94 / 0.82. Held-out phrases, activity 0.94 / 0.55, hazard 0.89 / 0.22: right when it gives a code, misses new wording. Dev DB: 87 of 93 incidents have activity codes (the other 6 are "Process operations"), 62 have hazard codes.
+  - Similar incidents: shared codes earn part of the activity/hazard weight when the text differs ("shared activity: Hot work"); candidates also found by code overlap.
+  - Trigram index: deferred with a threshold (ADR-054, chosen by the project owner): 2 ms now, 48 ms at ~1,900 incidents in one org; trigram indexes weren't used on templated test data.
+- [x] 6. API `/risk`: taxonomy (read), rules (list, detail, create, edit, switch off: admin, versioned, audit log, 409 on a stale view), matrix (read, admin edit). Conditions validated against the taxonomy. Done: 23 integration tests; ADR-055.
+- [x] 7. UI: Risk knowledge pages: taxonomy browser, rules list and detail, admin rule editor (conditions picked from the taxonomy), matrix view and editor. WCAG AA check. Done: 40 new frontend tests; axe clean on every state; ADR-056.
+- [x] 8. Verification, code review, PR, CI.
+  - Fresh run: ruff, mypy, `alembic check`, 540 backend tests (8 min on an idle laptop), retrieval/risk/codes eval gates, 101 frontend tests, eslint, tsc, `next build`.
+  - Code review of the phase diff found a 500 on saving an unchanged matrix (the reply was built after the rollback expired the row; the same slip fixed for rules in step 6) and unbounded matrix lists; both fixed with tests shown to fail first.
+  - Known flake: `test_small_org_still_gets_its_results_when_another_org_dominates` failed once in a full run while the CPU was busy (2 errors in that run weren't captured); it passes alone and in an idle full run.
+  - PR #4, CI green on 2ff9001.
+- [x] 9. Theme switch (asked for at review): Light, Dark or System (the default) in the top bar, stored in the browser, applied before the first paint. ADR-057.
+  - axe (WCAG 2.2 AA) on every page, both editors, the alert and login in dark mode: clean. No flash in any of the six device/stored combinations. Toasts now follow the app's theme, not only the device's.
+  - The dark audit found 11 loading placeholders, from Phase 2 on, that screen readers ignored (`aria-label` on a plain `div`). Fixed with `role="status"`, with a test per placeholder shown to fail first.
+  - Accepted, as in Phase 5: while a menu is open, axe reports `aria-hidden-focus`. Radix hides the page behind the menu and keeps focus in it (Tab checked three times).
+  - Fresh run: eslint, tsc, 114 frontend tests, `next build`. No backend change.
+
 ## Phase 5 plan (tick as done)
 - [x] 1. LLM layer: structured JSON output (a JSON schema on the request) for Anthropic, OpenAI and mock.
 - [x] 2. Migration 0005: `sites`, `incidents`, `incident_sources`, `incident_extractions`, `corrective_actions` (ERD §2 + ADR-042). Sites seeded per org.
@@ -97,7 +133,7 @@ _Last updated: 2026-12-05_
 - The local embedding of an incident summary runs while the incident row is locked (extraction rebuild and correction). One short passage, so the lock is held a little longer, not blocked.
 - The dev DB holds **mock** extractions (prompt v1). `make extract ARGS=--force` (Haiku, about $0.07) re-extracts at v2; not run.
 - Corrective-action log import results (unmatched or invalid rows) are only in the worker log.
-- Trigram index for the library's text search deferred to Phase 6 (fine at 93 incidents).
+- Trigram index for the library's text search deferred to Phase 6 (fine at 93 incidents). Decided in Phase 6: deferred again with a threshold (ADR-054).
 - The review-flags alert wasn't exercised in the browser (no flagged incidents in the dev data; covered by component tests).
 - Still open from Phase 4: "Open original at page N" for PDFs needs a manual check.
 
@@ -150,5 +186,4 @@ _Last updated: 2026-12-05_
 - The UI wasn't clicked through in a real browser (no browser tool in this session). It's covered by component tests, the production build and live API checks.
 
 ## Next
-- **Phase 5: Incident intelligence** (in progress, plan above).
-- **Phase 6: Risk knowledge engine.** Taxonomy, rules and matrix from YAML; deterministic detector; fills incident `activity_codes` / `hazard_codes` (ADR-043).
+- **Phase 6: Risk knowledge engine** (in progress). Taxonomy, rules and matrix from YAML; deterministic detector; fills incident `activity_codes` / `hazard_codes` (ADR-043).

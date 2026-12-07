@@ -112,3 +112,43 @@ async def test_incident_without_embedding_still_matches_on_facts(session: AsyncS
     (match,) = result.matches
     assert match.incident.incident_ref == "IL-0002"
     assert "semantic" not in match.components
+
+
+async def test_an_incident_sharing_only_taxonomy_codes_is_found_and_named(
+    session: AsyncSession,
+) -> None:
+    from app.risk.seeding import seed_risk_knowledge
+
+    org_a, _ = await _orgs(session)
+    await seed_risk_knowledge(session, org_a)  # for the code names
+    target = _incident(
+        org_a,
+        "IR-0001",
+        activity="Hot work (welding and grinding)",
+        hazard_category="Fire and explosion",
+        activity_codes=["hot_work"],
+        hazard_codes=["fire"],
+        contributing_factors=[],
+    )
+    # Different wording everywhere and no embedding: only the codes connect them.
+    log_row = _incident(
+        org_a,
+        "IL-0009",
+        activity="Welding repair",
+        hazard_category=None,
+        activity_codes=["hot_work"],
+        hazard_codes=["fire"],
+        contributing_factors=[],
+    )
+    session.add_all([target, log_row])
+    await session.commit()
+
+    result = await find_similar(session, org_a, target.id)
+    assert result is not None
+    (match,) = result.matches
+    assert match.incident.incident_ref == "IL-0009"
+    assert match.reasons == [
+        "shared activity: Hot work",
+        "shared hazard: Fire",
+        "same type: Near miss",
+    ]

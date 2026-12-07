@@ -33,7 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (!session.data) {
     return (
-      <div className="flex min-h-screen" aria-busy="true" aria-label="Loading">
+      <div role="status" className="flex min-h-screen" aria-busy="true" aria-label="Loading">
         <div className="hidden w-60 border-r bg-sidebar p-4 md:block">
           <Skeleton className="mb-6 h-7 w-40" />
           {Array.from({ length: 8 }, (_, i) => (

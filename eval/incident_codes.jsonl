@@ -1,0 +1,93 @@
+{"incident_ref": "IL-0001", "activity_codes": ["lifting"], "hazard_codes": []}
+{"incident_ref": "IL-0002", "activity_codes": ["fuel_transfer", "hot_work"], "hazard_codes": []}
+{"incident_ref": "IL-0003", "activity_codes": ["lifting"], "hazard_codes": []}
+{"incident_ref": "IL-0004", "activity_codes": ["fuel_transfer"], "hazard_codes": ["environmental_release"], "note": "diesel spilled"}
+{"incident_ref": "IL-0005", "activity_codes": ["lifting"], "hazard_codes": ["falling_objects"], "note": "sling slipped and the load tilted"}
+{"incident_ref": "IL-0006", "activity_codes": ["electrical_work", "energy_isolation"], "hazard_codes": ["arc_flash"], "note": "screwdriver caused a short circuit"}
+{"incident_ref": "IL-0007", "activity_codes": ["fuel_transfer"], "hazard_codes": ["environmental_release"], "note": "diesel spilled"}
+{"incident_ref": "IL-0008", "activity_codes": ["confined_space_entry"], "hazard_codes": []}
+{"incident_ref": "IL-0009", "activity_codes": ["chemical_handling"], "hazard_codes": []}
+{"incident_ref": "IL-0010", "activity_codes": ["confined_space_entry"], "hazard_codes": []}
+{"incident_ref": "IL-0011", "activity_codes": ["hot_work"], "hazard_codes": ["fire"], "note": "molten slag fell onto insulation"}
+{"incident_ref": "IL-0012", "activity_codes": ["work_at_height"], "hazard_codes": []}
+{"incident_ref": "IL-0013", "activity_codes": ["confined_space_entry"], "hazard_codes": []}
+{"incident_ref": "IL-0014", "activity_codes": ["lifting"], "hazard_codes": []}
+{"incident_ref": "IL-0015", "activity_codes": ["fuel_transfer", "hot_work"], "hazard_codes": []}
+{"incident_ref": "IL-0016", "activity_codes": ["mechanical_maintenance"], "hazard_codes": []}
+{"incident_ref": "IL-0017", "activity_codes": ["chemical_handling"], "hazard_codes": []}
+{"incident_ref": "IL-0018", "activity_codes": ["confined_space_entry"], "hazard_codes": []}
+{"incident_ref": "IL-0019", "activity_codes": ["work_at_height"], "hazard_codes": []}
+{"incident_ref": "IL-0020", "activity_codes": ["hot_work"], "hazard_codes": []}
+{"incident_ref": "IL-0021", "activity_codes": ["hot_work"], "hazard_codes": ["flammable_atmosphere"], "note": "gas detector alarmed at 12% LEL"}
+{"incident_ref": "IL-0022", "activity_codes": ["mechanical_maintenance"], "hazard_codes": []}
+{"incident_ref": "IL-0023", "activity_codes": ["lifting"], "hazard_codes": []}
+{"incident_ref": "IL-0024", "activity_codes": ["work_at_height"], "hazard_codes": []}
+{"incident_ref": "IL-0025", "activity_codes": [], "hazard_codes": ["fire"], "note": "a small fire started"}
+{"incident_ref": "IL-0026", "activity_codes": ["fuel_transfer", "hot_work"], "hazard_codes": []}
+{"incident_ref": "IL-0027", "activity_codes": ["lifting"], "hazard_codes": ["falling_objects"], "note": "sling slipped and the load tilted"}
+{"incident_ref": "IL-0028", "activity_codes": ["fuel_transfer", "hot_work"], "hazard_codes": []}
+{"incident_ref": "IL-0029", "activity_codes": ["fuel_transfer"], "hazard_codes": ["environmental_release"], "note": "diesel spilled"}
+{"incident_ref": "IL-0030", "activity_codes": ["lifting"], "hazard_codes": ["falling_objects"], "note": "sling slipped and the load tilted"}
+{"incident_ref": "IR-0001", "activity_codes": ["hot_work"], "hazard_codes": ["fire", "flammable_atmosphere"]}
+{"incident_ref": "IR-0002", "activity_codes": ["confined_space_entry"], "hazard_codes": ["flammable_atmosphere"], "note": "product vapour entered the space"}
+{"incident_ref": "IR-0003", "activity_codes": ["chemical_handling"], "hazard_codes": ["chemical_exposure"]}
+{"incident_ref": "IR-0004", "activity_codes": ["electrical_work", "energy_isolation"], "hazard_codes": ["arc_flash", "electrocution"], "note": "an arc flash occurred"}
+{"incident_ref": "IR-0005", "activity_codes": ["lifting"], "hazard_codes": ["falling_objects"]}
+{"incident_ref": "IR-0006", "activity_codes": ["work_at_height"], "hazard_codes": ["falling_objects", "falls_from_height"], "note": "a spanner dropped from the platform"}
+{"incident_ref": "IR-0007", "activity_codes": ["mechanical_maintenance"], "hazard_codes": ["stored_energy"]}
+{"incident_ref": "IR-0008", "activity_codes": [], "hazard_codes": ["fire", "flammable_atmosphere"]}
+{"incident_ref": "IR-0009", "activity_codes": ["line_breaking"], "hazard_codes": ["toxic_gas"]}
+{"incident_ref": "IR-0010", "activity_codes": ["hot_work"], "hazard_codes": ["fire", "flammable_atmosphere"]}
+{"incident_ref": "IR-0011", "activity_codes": ["confined_space_entry"], "hazard_codes": ["flammable_atmosphere"], "note": "product vapour entered the space"}
+{"incident_ref": "IR-0012", "activity_codes": ["chemical_handling"], "hazard_codes": ["chemical_exposure"]}
+{"incident_ref": "IR-0013", "activity_codes": ["lifting"], "hazard_codes": ["falling_objects"]}
+{"incident_ref": "IR-0014", "activity_codes": ["mechanical_maintenance"], "hazard_codes": ["caught_between", "stored_energy"], "note": "glove caught by the coasting shaft"}
+{"incident_ref": "IR-0015", "activity_codes": ["fuel_transfer", "hot_work"], "hazard_codes": ["fire", "flammable_atmosphere"]}
+{"incident_ref": "IR-0016", "activity_codes": [], "hazard_codes": ["fire", "flammable_atmosphere"]}
+{"incident_ref": "IR-0017", "activity_codes": ["line_breaking"], "hazard_codes": ["toxic_gas"]}
+{"incident_ref": "IR-0018", "activity_codes": ["hot_work"], "hazard_codes": ["fire", "flammable_atmosphere"]}
+{"incident_ref": "IR-0019", "activity_codes": ["chemical_handling"], "hazard_codes": ["chemical_exposure"]}
+{"incident_ref": "IR-0020", "activity_codes": ["mechanical_maintenance"], "hazard_codes": ["caught_between", "stored_energy"], "note": "glove caught by the coasting shaft"}
+{"incident_ref": "IR-0021", "activity_codes": ["fuel_transfer", "hot_work"], "hazard_codes": ["fire", "flammable_atmosphere"]}
+{"incident_ref": "IR-0022", "activity_codes": [], "hazard_codes": ["fire", "flammable_atmosphere"]}
+{"incident_ref": "IR-0023", "activity_codes": ["line_breaking"], "hazard_codes": ["toxic_gas"]}
+{"incident_ref": "IR-0024", "activity_codes": ["confined_space_entry"], "hazard_codes": []}
+{"incident_ref": "IR-0025", "activity_codes": ["chemical_handling"], "hazard_codes": ["chemical_exposure"]}
+{"incident_ref": "IR-0026", "activity_codes": ["electrical_work", "energy_isolation"], "hazard_codes": ["arc_flash", "electrocution"], "note": "an arc flash occurred"}
+{"incident_ref": "IR-0027", "activity_codes": ["work_at_height"], "hazard_codes": ["falls_from_height"]}
+{"incident_ref": "IR-0028", "activity_codes": ["energy_isolation", "mechanical_maintenance"], "hazard_codes": ["stored_energy"], "note": "the pump had been isolated for the job"}
+{"incident_ref": "IR-0029", "activity_codes": ["fuel_transfer", "hot_work"], "hazard_codes": ["fire", "flammable_atmosphere"]}
+{"incident_ref": "IR-0030", "activity_codes": [], "hazard_codes": ["fire", "flammable_atmosphere"]}
+{"incident_ref": "IR-0031", "activity_codes": ["line_breaking"], "hazard_codes": ["toxic_gas"]}
+{"incident_ref": "IR-0032", "activity_codes": ["fuel_transfer"], "hazard_codes": ["environmental_release"]}
+{"incident_ref": "IR-0033", "activity_codes": ["confined_space_entry"], "hazard_codes": ["oxygen_deficiency"], "note": "low oxygen at 18.9%"}
+{"incident_ref": "IR-0034", "activity_codes": ["chemical_handling"], "hazard_codes": ["chemical_exposure"]}
+{"incident_ref": "IR-0035", "activity_codes": ["lifting"], "hazard_codes": ["falling_objects"]}
+{"incident_ref": "IR-0036", "activity_codes": ["work_at_height"], "hazard_codes": ["falls_from_height"]}
+{"incident_ref": "IR-0037", "activity_codes": ["energy_isolation", "mechanical_maintenance"], "hazard_codes": ["stored_energy"], "note": "the pump had been isolated for the job"}
+{"incident_ref": "IR-0038", "activity_codes": ["fuel_transfer", "hot_work"], "hazard_codes": ["fire", "flammable_atmosphere"]}
+{"incident_ref": "IR-0039", "activity_codes": [], "hazard_codes": ["fire", "flammable_atmosphere"]}
+{"incident_ref": "IR-0040", "activity_codes": ["line_breaking"], "hazard_codes": ["toxic_gas"]}
+{"incident_ref": "IR-0041", "activity_codes": ["fuel_transfer"], "hazard_codes": ["environmental_release"]}
+{"incident_ref": "IR-0042", "activity_codes": ["hot_work"], "hazard_codes": ["fire", "flammable_atmosphere"]}
+{"incident_ref": "IR-0043", "activity_codes": ["confined_space_entry"], "hazard_codes": ["toxic_gas"], "note": "H2S rose to 14 ppm"}
+{"incident_ref": "IR-0044", "activity_codes": ["lifting"], "hazard_codes": ["falling_objects"]}
+{"incident_ref": "NM-0001", "activity_codes": ["fuel_transfer", "hot_work"], "hazard_codes": ["fire", "flammable_atmosphere"]}
+{"incident_ref": "NM-0002", "activity_codes": ["fuel_transfer"], "hazard_codes": ["environmental_release"]}
+{"incident_ref": "NM-0003", "activity_codes": ["electrical_work", "energy_isolation", "mechanical_maintenance"], "hazard_codes": ["caught_between", "electrocution"], "note": "a fitter was working on the coupling; motor re-energised while a fitter worked on the coupling"}
+{"incident_ref": "NM-0004", "activity_codes": ["work_at_height"], "hazard_codes": ["falling_objects", "falls_from_height"], "note": "a spanner dropped from the platform"}
+{"incident_ref": "NM-0005", "activity_codes": ["fuel_transfer"], "hazard_codes": ["environmental_release"]}
+{"incident_ref": "NM-0006", "activity_codes": ["confined_space_entry"], "hazard_codes": ["oxygen_deficiency"], "note": "low oxygen at 18.9%"}
+{"incident_ref": "NM-0007", "activity_codes": ["electrical_work", "energy_isolation"], "hazard_codes": ["electrocution"]}
+{"incident_ref": "NM-0008", "activity_codes": ["lifting"], "hazard_codes": ["falling_objects"]}
+{"incident_ref": "NM-0009", "activity_codes": ["work_at_height"], "hazard_codes": ["falls_from_height"]}
+{"incident_ref": "NM-0010", "activity_codes": ["fuel_transfer"], "hazard_codes": ["environmental_release"]}
+{"incident_ref": "NM-0011", "activity_codes": ["hot_work"], "hazard_codes": ["fire", "flammable_atmosphere"]}
+{"incident_ref": "NM-0012", "activity_codes": ["lifting"], "hazard_codes": ["falling_objects"]}
+{"incident_ref": "NM-0013", "activity_codes": ["hot_work"], "hazard_codes": ["fire", "flammable_atmosphere"]}
+{"incident_ref": "NM-0014", "activity_codes": ["electrical_work", "energy_isolation"], "hazard_codes": ["electrocution"]}
+{"incident_ref": "NM-0015", "activity_codes": ["chemical_handling"], "hazard_codes": ["chemical_exposure"]}
+{"incident_ref": "NM-0016", "activity_codes": ["electrical_work", "energy_isolation", "mechanical_maintenance"], "hazard_codes": ["caught_between", "electrocution"], "note": "a fitter was working on the coupling; motor re-energised while a fitter worked on the coupling"}
+{"incident_ref": "RW-0001", "activity_codes": ["mechanical_maintenance"], "hazard_codes": ["burns", "stored_energy"], "note": "molten polymer struck a sleeve; minor burn"}
+{"incident_ref": "RW-0002", "activity_codes": ["chemical_handling"], "hazard_codes": ["chemical_exposure"]}
+{"incident_ref": "RW-0003", "activity_codes": ["work_at_height"], "hazard_codes": ["falls_from_height"]}

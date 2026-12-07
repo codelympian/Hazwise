@@ -1,0 +1,1161 @@
+{
+  "kind": "codes",
+  "name": "seeds",
+  "created_at": "2026-12-06T15:53:19+00:00",
+  "config": {
+    "knowledge": "YAML seeds (backend/app/risk/seed/)",
+    "fields": {
+      "activity": [
+        "activity",
+        "equipment",
+        "summary"
+      ],
+      "hazard": [
+        "hazard_category",
+        "summary"
+      ]
+    }
+  },
+  "incidents": {
+    "cases": 93,
+    "activity": {
+      "precision": 0.92,
+      "recall": 0.86,
+      "tp": 92,
+      "fp": 8,
+      "fn": 15,
+      "exact": 78,
+      "per_code": {
+        "chemical_handling": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 0
+        },
+        "chemical_transfer": {
+          "tp": 0,
+          "fp": 8,
+          "fn": 0
+        },
+        "confined_space_entry": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0
+        },
+        "electrical_work": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 3
+        },
+        "energy_isolation": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 2
+        },
+        "fuel_transfer": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 8
+        },
+        "hot_work": {
+          "tp": 18,
+          "fp": 0,
+          "fn": 0
+        },
+        "lifting": {
+          "tp": 13,
+          "fp": 0,
+          "fn": 0
+        },
+        "line_breaking": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 0
+        },
+        "mechanical_maintenance": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 2
+        },
+        "work_at_height": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 0
+        }
+      }
+    },
+    "hazard": {
+      "precision": 0.941,
+      "recall": 0.825,
+      "tp": 80,
+      "fp": 5,
+      "fn": 17,
+      "exact": 72,
+      "per_code": {
+        "arc_flash": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 1
+        },
+        "burns": {
+          "tp": 0,
+          "fp": 3,
+          "fn": 1
+        },
+        "caught_between": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4
+        },
+        "chemical_exposure": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 0
+        },
+        "electrocution": {
+          "tp": 6,
+          "fp": 2,
+          "fn": 0
+        },
+        "environmental_release": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 3
+        },
+        "falling_objects": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 5
+        },
+        "falls_from_height": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 0
+        },
+        "fire": {
+          "tp": 17,
+          "fp": 0,
+          "fn": 1
+        },
+        "flammable_atmosphere": {
+          "tp": 17,
+          "fp": 0,
+          "fn": 2
+        },
+        "oxygen_deficiency": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0
+        },
+        "stored_energy": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 0
+        },
+        "toxic_gas": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 0
+        }
+      }
+    },
+    "wrong": [
+      {
+        "id": "IL-0004",
+        "activity": {
+          "missed": [
+            "fuel_transfer"
+          ],
+          "extra": [
+            "chemical_transfer"
+          ],
+          "extra_from": [
+            "chemical_transfer: 'chemical transfer'"
+          ]
+        },
+        "hazard": {
+          "missed": [
+            "environmental_release"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "IL-0005",
+        "hazard": {
+          "missed": [
+            "falling_objects"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "IL-0006",
+        "activity": {
+          "missed": [
+            "electrical_work"
+          ],
+          "extra": [],
+          "extra_from": []
+        },
+        "hazard": {
+          "missed": [
+            "arc_flash"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "IL-0007",
+        "activity": {
+          "missed": [
+            "fuel_transfer"
+          ],
+          "extra": [
+            "chemical_transfer"
+          ],
+          "extra_from": [
+            "chemical_transfer: 'chemical transfer'"
+          ]
+        },
+        "hazard": {
+          "missed": [
+            "environmental_release"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "IL-0011",
+        "hazard": {
+          "missed": [
+            "fire"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "IL-0025",
+        "hazard": {
+          "missed": [],
+          "extra": [
+            "burns"
+          ],
+          "extra_from": [
+            "burns: 'hot surface'"
+          ]
+        }
+      },
+      {
+        "id": "IL-0027",
+        "hazard": {
+          "missed": [
+            "falling_objects"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "IL-0029",
+        "activity": {
+          "missed": [
+            "fuel_transfer"
+          ],
+          "extra": [
+            "chemical_transfer"
+          ],
+          "extra_from": [
+            "chemical_transfer: 'chemical transfer'"
+          ]
+        },
+        "hazard": {
+          "missed": [
+            "environmental_release"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "IL-0030",
+        "hazard": {
+          "missed": [
+            "falling_objects"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "IR-0002",
+        "hazard": {
+          "missed": [
+            "flammable_atmosphere"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "IR-0004",
+        "activity": {
+          "missed": [
+            "electrical_work"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "IR-0006",
+        "hazard": {
+          "missed": [
+            "falling_objects"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "IR-0011",
+        "hazard": {
+          "missed": [
+            "flammable_atmosphere"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "IR-0014",
+        "hazard": {
+          "missed": [
+            "caught_between"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "IR-0020",
+        "hazard": {
+          "missed": [
+            "caught_between"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "IR-0022",
+        "hazard": {
+          "missed": [],
+          "extra": [
+            "burns",
+            "electrocution"
+          ],
+          "extra_from": [
+            "burns: 'hot surface'",
+            "electrocution: 'electrical'"
+          ]
+        }
+      },
+      {
+        "id": "IR-0026",
+        "activity": {
+          "missed": [
+            "electrical_work"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "IR-0028",
+        "activity": {
+          "missed": [
+            "energy_isolation"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "IR-0030",
+        "hazard": {
+          "missed": [],
+          "extra": [
+            "electrocution"
+          ],
+          "extra_from": [
+            "electrocution: 'electrical'"
+          ]
+        }
+      },
+      {
+        "id": "IR-0032",
+        "activity": {
+          "missed": [
+            "fuel_transfer"
+          ],
+          "extra": [
+            "chemical_transfer"
+          ],
+          "extra_from": [
+            "chemical_transfer: 'chemical transfer'"
+          ]
+        }
+      },
+      {
+        "id": "IR-0037",
+        "activity": {
+          "missed": [
+            "energy_isolation"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "IR-0039",
+        "hazard": {
+          "missed": [],
+          "extra": [
+            "burns"
+          ],
+          "extra_from": [
+            "burns: 'hot surface'"
+          ]
+        }
+      },
+      {
+        "id": "IR-0041",
+        "activity": {
+          "missed": [
+            "fuel_transfer"
+          ],
+          "extra": [
+            "chemical_transfer"
+          ],
+          "extra_from": [
+            "chemical_transfer: 'chemical transfer'"
+          ]
+        }
+      },
+      {
+        "id": "NM-0002",
+        "activity": {
+          "missed": [
+            "fuel_transfer"
+          ],
+          "extra": [
+            "chemical_transfer"
+          ],
+          "extra_from": [
+            "chemical_transfer: 'chemical transfer'"
+          ]
+        }
+      },
+      {
+        "id": "NM-0003",
+        "activity": {
+          "missed": [
+            "mechanical_maintenance"
+          ],
+          "extra": [],
+          "extra_from": []
+        },
+        "hazard": {
+          "missed": [
+            "caught_between"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "NM-0004",
+        "hazard": {
+          "missed": [
+            "falling_objects"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "NM-0005",
+        "activity": {
+          "missed": [
+            "fuel_transfer"
+          ],
+          "extra": [
+            "chemical_transfer"
+          ],
+          "extra_from": [
+            "chemical_transfer: 'chemical transfer'"
+          ]
+        }
+      },
+      {
+        "id": "NM-0010",
+        "activity": {
+          "missed": [
+            "fuel_transfer"
+          ],
+          "extra": [
+            "chemical_transfer"
+          ],
+          "extra_from": [
+            "chemical_transfer: 'chemical transfer'"
+          ]
+        }
+      },
+      {
+        "id": "NM-0016",
+        "activity": {
+          "missed": [
+            "mechanical_maintenance"
+          ],
+          "extra": [],
+          "extra_from": []
+        },
+        "hazard": {
+          "missed": [
+            "caught_between"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "RW-0001",
+        "hazard": {
+          "missed": [
+            "burns"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      }
+    ]
+  },
+  "phrases": {
+    "cases": 41,
+    "activity": {
+      "precision": 0.944,
+      "recall": 0.548,
+      "tp": 17,
+      "fp": 1,
+      "fn": 14,
+      "exact": 27,
+      "per_code": {
+        "chemical_handling": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 1
+        },
+        "chemical_transfer": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        },
+        "confined_space_entry": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 2
+        },
+        "electrical_work": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1
+        },
+        "energy_isolation": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        },
+        "excavation": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0
+        },
+        "fuel_transfer": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1
+        },
+        "hot_work": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0
+        },
+        "lifting": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0
+        },
+        "line_breaking": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        },
+        "mechanical_maintenance": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        },
+        "pressure_testing": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0
+        },
+        "radiography": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        },
+        "scaffolding": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        },
+        "vehicle_movement": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 1
+        },
+        "work_at_height": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 2
+        }
+      }
+    },
+    "hazard": {
+      "precision": 0.889,
+      "recall": 0.222,
+      "tp": 8,
+      "fp": 1,
+      "fn": 28,
+      "exact": 14,
+      "per_code": {
+        "arc_flash": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "buried_services": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        },
+        "burns": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0
+        },
+        "caught_between": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        },
+        "chemical_exposure": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 2
+        },
+        "electrocution": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3
+        },
+        "engulfment": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        },
+        "environmental_release": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2
+        },
+        "falling_objects": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3
+        },
+        "falls_from_height": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1
+        },
+        "fire": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0
+        },
+        "flammable_atmosphere": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        },
+        "heat_stress": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "ionising_radiation": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        },
+        "manual_handling": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        },
+        "noise": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        },
+        "oxygen_deficiency": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2
+        },
+        "pressure_release": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2
+        },
+        "slips_trips": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        },
+        "struck_by": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        },
+        "structural_collapse": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2
+        },
+        "toxic_gas": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "vehicle_collision": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2
+        }
+      }
+    },
+    "wrong": [
+      {
+        "id": "phrase 3",
+        "activity": {
+          "missed": [
+            "confined_space_entry"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 4",
+        "activity": {
+          "missed": [
+            "confined_space_entry"
+          ],
+          "extra": [],
+          "extra_from": []
+        },
+        "hazard": {
+          "missed": [
+            "oxygen_deficiency"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 5",
+        "hazard": {
+          "missed": [
+            "electrocution"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 6",
+        "hazard": {
+          "missed": [
+            "struck_by"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 8",
+        "activity": {
+          "missed": [
+            "work_at_height"
+          ],
+          "extra": [],
+          "extra_from": []
+        },
+        "hazard": {
+          "missed": [
+            "falling_objects"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 9",
+        "activity": {
+          "missed": [
+            "scaffolding"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 10",
+        "hazard": {
+          "missed": [
+            "electrocution"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 11",
+        "activity": {
+          "missed": [
+            "energy_isolation"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 12",
+        "hazard": {
+          "missed": [
+            "buried_services",
+            "electrocution"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 13",
+        "hazard": {
+          "missed": [
+            "engulfment",
+            "structural_collapse"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 14",
+        "activity": {
+          "missed": [
+            "chemical_handling"
+          ],
+          "extra": [],
+          "extra_from": []
+        },
+        "hazard": {
+          "missed": [
+            "chemical_exposure"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 15",
+        "hazard": {
+          "missed": [
+            "vehicle_collision"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 16",
+        "activity": {
+          "missed": [
+            "vehicle_movement"
+          ],
+          "extra": [],
+          "extra_from": []
+        },
+        "hazard": {
+          "missed": [
+            "vehicle_collision"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 17",
+        "activity": {
+          "missed": [
+            "fuel_transfer"
+          ],
+          "extra": [],
+          "extra_from": []
+        },
+        "hazard": {
+          "missed": [
+            "environmental_release"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 18",
+        "hazard": {
+          "missed": [
+            "environmental_release"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 19",
+        "activity": {
+          "missed": [
+            "chemical_transfer"
+          ],
+          "extra": [
+            "chemical_handling"
+          ],
+          "extra_from": [
+            "chemical_handling: 'caustic'"
+          ]
+        },
+        "hazard": {
+          "missed": [],
+          "extra": [
+            "chemical_exposure"
+          ],
+          "extra_from": [
+            "chemical_exposure: 'caustic'"
+          ]
+        }
+      },
+      {
+        "id": "phrase 20",
+        "hazard": {
+          "missed": [
+            "pressure_release"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 21",
+        "hazard": {
+          "missed": [
+            "pressure_release"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 22",
+        "activity": {
+          "missed": [
+            "radiography"
+          ],
+          "extra": [],
+          "extra_from": []
+        },
+        "hazard": {
+          "missed": [
+            "ionising_radiation"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 23",
+        "activity": {
+          "missed": [
+            "mechanical_maintenance"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 24",
+        "hazard": {
+          "missed": [
+            "caught_between"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 25",
+        "activity": {
+          "missed": [
+            "line_breaking"
+          ],
+          "extra": [],
+          "extra_from": []
+        },
+        "hazard": {
+          "missed": [
+            "chemical_exposure"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 26",
+        "hazard": {
+          "missed": [
+            "slips_trips"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 27",
+        "hazard": {
+          "missed": [
+            "flammable_atmosphere"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 30",
+        "activity": {
+          "missed": [
+            "work_at_height"
+          ],
+          "extra": [],
+          "extra_from": []
+        },
+        "hazard": {
+          "missed": [
+            "falls_from_height"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 31",
+        "hazard": {
+          "missed": [
+            "falling_objects"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 32",
+        "activity": {
+          "missed": [
+            "electrical_work"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 34",
+        "hazard": {
+          "missed": [
+            "noise"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 35",
+        "hazard": {
+          "missed": [
+            "manual_handling"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 38",
+        "hazard": {
+          "missed": [
+            "oxygen_deficiency"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 39",
+        "hazard": {
+          "missed": [
+            "structural_collapse"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      },
+      {
+        "id": "phrase 41",
+        "hazard": {
+          "missed": [
+            "falling_objects"
+          ],
+          "extra": [],
+          "extra_from": []
+        }
+      }
+    ]
+  },
+  "wall_time_s": 0.141,
+  "notes": "Same author wrote synonyms and expectations; phrases are held out (ADR-053)."
+}

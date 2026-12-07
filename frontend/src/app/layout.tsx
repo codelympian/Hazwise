@@ -25,7 +25,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${plexSans.variable} ${plexMono.variable} h-full antialiased`}>
+    // suppressHydrationWarning: next-themes sets the theme class on <html> before React
+    // hydrates, so this one element is expected to differ from the server's markup.
+    <html
+      lang="en"
+      className={`${plexSans.variable} ${plexMono.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
       <body className="min-h-full">
         <Providers>{children}</Providers>
       </body>

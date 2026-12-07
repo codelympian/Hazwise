@@ -25,7 +25,7 @@ export function DocumentDetail({ id }: { id: string }) {
 
   if (isPending) {
     return (
-      <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading document">
+      <div role="status" className="flex flex-col gap-4" aria-busy="true" aria-label="Loading document">
         <Skeleton className="h-8 w-96" />
         <Skeleton className="h-64 w-full" />
       </div>

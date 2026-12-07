@@ -1,0 +1,508 @@
+{
+  "kind": "risk",
+  "name": "seeds",
+  "created_at": "2026-12-06T12:04:13+00:00",
+  "config": {
+    "knowledge": "YAML seeds (backend/app/risk/seed/)",
+    "rules": {
+      "R-HW-FUEL-01": "Hot work near fuel or flammable transfer",
+      "R-CSE-ATM-01": "Confined-space entry without a gas test",
+      "R-CSE-CHEM-01": "Confined-space entry near a chemical or fuel release",
+      "R-LIFT-PERS-01": "Lifting with other work below or nearby",
+      "R-ELEC-ISO-01": "Electrical work without verified isolation",
+      "R-WAH-LIFT-01": "Work at height under or near an overhead lift",
+      "R-EXC-UTIL-01": "Excavation without a utility survey",
+      "R-PT-EXCL-01": "Pressure testing with other work in the area",
+      "R-CHEM-VENT-01": "Chemical handling without ventilation",
+      "R-HW-GAS-01": "Hot work without a gas test",
+      "R-HW-WATCH-01": "Hot work without a fire watch",
+      "R-HW-CSE-01": "Hot work inside or beside a confined-space entry",
+      "R-CSE-RESC-01": "Confined-space entry without a rescue plan",
+      "R-MECH-ISO-01": "Mechanical maintenance without verified isolation",
+      "R-LB-ISO-01": "Line breaking without verified isolation",
+      "R-LIFT-PLAN-01": "Lifting without an approved lift plan",
+      "R-WAH-FALL-01": "Work at height without fall protection",
+      "R-RAD-PERS-01": "Radiography with other work in the area",
+      "R-VEH-PERS-01": "Vehicle movement through an active work area",
+      "R-EXC-VEH-01": "Vehicles or plant beside an open excavation"
+    }
+  },
+  "dataset": {
+    "cases": 20,
+    "traps": 9,
+    "expected_firings": 23,
+    "limitations": 1
+  },
+  "metrics": {
+    "precision": 1.0,
+    "recall": 0.957,
+    "tp": 22,
+    "fp": 0,
+    "fn": 1,
+    "trap_cases": 9,
+    "trap_false_positives": 0,
+    "cases": 20,
+    "cases_correct": 19,
+    "assumed_firings": 1,
+    "per_rule": {
+      "R-HW-FUEL-01": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.667
+      },
+      "R-CSE-ATM-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-CSE-CHEM-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-LIFT-PERS-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-ELEC-ISO-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-WAH-LIFT-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-EXC-UTIL-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-PT-EXCL-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-CHEM-VENT-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-HW-GAS-01": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-HW-WATCH-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-HW-CSE-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-CSE-RESC-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-MECH-ISO-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-LB-ISO-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-LIFT-PLAN-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-WAH-FALL-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-RAD-PERS-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-VEH-PERS-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "R-EXC-VEH-01": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    }
+  },
+  "wall_time_s": 0.322,
+  "notes": "Rules and cases were written by the same author; see ADR-052.",
+  "per_case": [
+    {
+      "id": "rc01",
+      "title": "Welding beside a generator being refuelled",
+      "correct": true,
+      "expected": [
+        "R-HW-FUEL-01"
+      ],
+      "fired": [
+        "R-HW-FUEL-01"
+      ],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc02",
+      "title": "Trap: welding and refuelling in different zones",
+      "correct": true,
+      "expected": [],
+      "fired": [],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc03",
+      "title": "Trap: welding in the morning, refuelling after lunch",
+      "correct": true,
+      "expected": [],
+      "fired": [],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc04",
+      "title": "Trap: line breaking starts as the hot work ends",
+      "correct": true,
+      "expected": [],
+      "fired": [],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc05",
+      "title": "Welding inside a vessel with no gas test or rescue plan",
+      "correct": true,
+      "expected": [
+        "R-CSE-ATM-01",
+        "R-CSE-RESC-01",
+        "R-HW-CSE-01",
+        "R-HW-GAS-01"
+      ],
+      "fired": [
+        "R-CSE-ATM-01",
+        "R-CSE-RESC-01",
+        "R-HW-CSE-01",
+        "R-HW-GAS-01"
+      ],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc06",
+      "title": "Vessel entry while a tanker offloads chemicals nearby",
+      "correct": true,
+      "expected": [
+        "R-CSE-CHEM-01"
+      ],
+      "fired": [
+        "R-CSE-CHEM-01"
+      ],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc07",
+      "title": "Trap: vessel entry with an offload in another zone",
+      "correct": true,
+      "expected": [],
+      "fired": [],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc08",
+      "title": "Crane lift over a scaffold crew",
+      "correct": true,
+      "expected": [
+        "R-LIFT-PERS-01",
+        "R-WAH-LIFT-01"
+      ],
+      "fired": [
+        "R-LIFT-PERS-01",
+        "R-WAH-LIFT-01"
+      ],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc09",
+      "title": "Trap: a planned lift with nobody else in the area",
+      "correct": true,
+      "expected": [],
+      "fired": [],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc10",
+      "title": "Electrical work before isolation is proven",
+      "correct": true,
+      "expected": [
+        "R-ELEC-ISO-01"
+      ],
+      "fired": [
+        "R-ELEC-ISO-01"
+      ],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc11",
+      "title": "Trap: electrical work after a verified isolation",
+      "correct": true,
+      "expected": [],
+      "fired": [],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc12",
+      "title": "Digging beside a road with deliveries, no utility survey",
+      "correct": true,
+      "expected": [
+        "R-EXC-UTIL-01",
+        "R-EXC-VEH-01",
+        "R-VEH-PERS-01"
+      ],
+      "fired": [
+        "R-EXC-UTIL-01",
+        "R-EXC-VEH-01",
+        "R-VEH-PERS-01"
+      ],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc13",
+      "title": "Pressure test with a maintenance crew on the pipe rack",
+      "correct": true,
+      "expected": [
+        "R-PT-EXCL-01"
+      ],
+      "fired": [
+        "R-PT-EXCL-01"
+      ],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc14",
+      "title": "Trap: pressure test at night, maintenance by day",
+      "correct": true,
+      "expected": [],
+      "fired": [],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc15",
+      "title": "Decanting solvent in an unventilated store",
+      "correct": true,
+      "expected": [
+        "R-CHEM-VENT-01"
+      ],
+      "fired": [
+        "R-CHEM-VENT-01"
+      ],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc16",
+      "title": "A job with the safeguard checklist left blank",
+      "correct": true,
+      "expected": [
+        "R-HW-GAS-01",
+        "R-HW-WATCH-01",
+        "R-LIFT-PLAN-01",
+        "R-MECH-ISO-01",
+        "R-WAH-FALL-01"
+      ],
+      "fired": [
+        "R-HW-GAS-01",
+        "R-HW-WATCH-01",
+        "R-LIFT-PLAN-01",
+        "R-MECH-ISO-01",
+        "R-WAH-FALL-01"
+      ],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc17",
+      "title": "Refuelling with the hot work zone left blank",
+      "correct": true,
+      "expected": [
+        "R-HW-FUEL-01"
+      ],
+      "fired": [
+        "R-HW-FUEL-01"
+      ],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [
+        "R-HW-FUEL-01"
+      ],
+      "limitation": null
+    },
+    {
+      "id": "rc18",
+      "title": "Evening radiography while a welding crew works on",
+      "correct": true,
+      "expected": [
+        "R-RAD-PERS-01"
+      ],
+      "fired": [
+        "R-RAD-PERS-01"
+      ],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc19",
+      "title": "Line break without isolation, welding in another unit",
+      "correct": true,
+      "expected": [
+        "R-LB-ISO-01"
+      ],
+      "fired": [
+        "R-LB-ISO-01"
+      ],
+      "missed": [],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": null
+    },
+    {
+      "id": "rc20",
+      "title": "Known limitation: the same unit, named differently",
+      "correct": false,
+      "expected": [
+        "R-HW-FUEL-01"
+      ],
+      "fired": [],
+      "missed": [
+        "R-HW-FUEL-01"
+      ],
+      "extra": [],
+      "trap_sprung": [],
+      "assumed": [],
+      "limitation": "Zones match only when named the same (ADR-049); nearby or overlapping areas aren't understood."
+    }
+  ]
+}

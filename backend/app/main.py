@@ -8,7 +8,17 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 
-from app.api import auth, conversations, documents, health, incidents, search, system, users
+from app.api import (
+    auth,
+    conversations,
+    documents,
+    health,
+    incidents,
+    risk,
+    search,
+    system,
+    users,
+)
 from app.config import get_settings
 from app.core.deps import CSRF_HEADER
 from app.db.session import get_engine
@@ -70,6 +80,7 @@ def create_app() -> FastAPI:
         conversations.router,
         conversations.feedback_router,
         incidents.router,
+        risk.router,
     ):
         app.include_router(router)
 

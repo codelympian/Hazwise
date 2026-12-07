@@ -1,0 +1,41 @@
+{"text": "A boilermaker was arc welding a patch plate onto the tank shell.", "activity_codes": ["hot_work"], "hazard_codes": []}
+{"text": "Sparks from an angle grinder landed in a skip of oily rags, which caught fire.", "activity_codes": ["hot_work"], "hazard_codes": ["fire"]}
+{"text": "Two fitters entered the crude tank to remove sludge; the atmosphere had not been tested.", "activity_codes": ["confined_space_entry"], "hazard_codes": []}
+{"text": "The entrant collapsed inside the drum after the nitrogen blanket was not vented.", "activity_codes": ["confined_space_entry"], "hazard_codes": ["oxygen_deficiency"]}
+{"text": "A rigger was slinging a pump skid when the crane boom touched an overhead power line.", "activity_codes": ["lifting"], "hazard_codes": ["electrocution"]}
+{"text": "The mobile crane's tag line snapped and the load swung into the pipe rack.", "activity_codes": ["lifting"], "hazard_codes": ["struck_by"]}
+{"text": "An operator fell from a step ladder while changing a light fitting.", "activity_codes": ["work_at_height"], "hazard_codes": ["falls_from_height"]}
+{"text": "A hammer dropped from the third lift of the scaffold onto the walkway below.", "activity_codes": ["work_at_height"], "hazard_codes": ["falling_objects"]}
+{"text": "Scaffolders were dismantling the birdcage scaffold around the reactor.", "activity_codes": ["scaffolding"], "hazard_codes": []}
+{"text": "The electrician was terminating cables in a live MCC panel and received a shock.", "activity_codes": ["electrical_work"], "hazard_codes": ["electrocution"]}
+{"text": "The breaker was racked out and padlocked, and a danger tag was hung on the handle.", "activity_codes": ["energy_isolation"], "hazard_codes": []}
+{"text": "Contractors were trenching beside the substation and hit a buried 11 kV cable.", "activity_codes": ["excavation"], "hazard_codes": ["buried_services", "electrocution"]}
+{"text": "The trench wall caved in while the pipe fitter was inside.", "activity_codes": ["excavation"], "hazard_codes": ["structural_collapse", "engulfment"]}
+{"text": "An operator was topping up the dosing tank with sodium hypochlorite and got some in her eye.", "activity_codes": ["chemical_handling"], "hazard_codes": ["chemical_exposure"]}
+{"text": "The forklift driver reversed into a pedestrian walkway and struck a barrier.", "activity_codes": ["vehicle_movement"], "hazard_codes": ["vehicle_collision"]}
+{"text": "A delivery truck backed into the fuel island bollard.", "activity_codes": ["vehicle_movement"], "hazard_codes": ["vehicle_collision"]}
+{"text": "Diesel was being decanted from a drum into the generator's day tank when it overflowed.", "activity_codes": ["fuel_transfer"], "hazard_codes": ["environmental_release"]}
+{"text": "During refuelling of the excavator, diesel ran onto the gravel and into the ditch.", "activity_codes": ["fuel_transfer"], "hazard_codes": ["environmental_release"]}
+{"text": "The tanker driver connected the discharge hose and began pumping caustic soda into the storage tank.", "activity_codes": ["chemical_transfer"], "hazard_codes": []}
+{"text": "The hydrotest of the new spool reached 150 barg when a blind flange blew off.", "activity_codes": ["pressure_testing"], "hazard_codes": ["pressure_release"]}
+{"text": "Air was used to leak test the vessel and a nozzle failed under pressure.", "activity_codes": ["pressure_testing"], "hazard_codes": ["pressure_release"]}
+{"text": "Radiographers set up a gamma camera at the pipe rack; the barrier was not in place.", "activity_codes": ["radiography"], "hazard_codes": ["ionising_radiation"]}
+{"text": "The pump was opened for a bearing change without draining the casing first.", "activity_codes": ["mechanical_maintenance"], "hazard_codes": []}
+{"text": "The fitter's sleeve was drawn into the rotating coupling.", "activity_codes": [], "hazard_codes": ["caught_between"]}
+{"text": "While breaking the flange joint, the crew was sprayed with residual hydrocarbons.", "activity_codes": ["line_breaking"], "hazard_codes": ["chemical_exposure"]}
+{"text": "A worker slipped on spilled oil in the compressor house and twisted his ankle.", "activity_codes": [], "hazard_codes": ["slips_trips"]}
+{"text": "A gas cloud drifted from the leaking valve towards the furnace.", "activity_codes": [], "hazard_codes": ["flammable_atmosphere"]}
+{"text": "Monitors alarmed for hydrogen sulphide while the crew stood at the tank hatch.", "activity_codes": [], "hazard_codes": ["toxic_gas"]}
+{"text": "The welder's helper suffered burns from hot slag that went down his boot.", "activity_codes": ["hot_work"], "hazard_codes": ["burns"]}
+{"text": "Workers on the roof of the warehouse were not tied off.", "activity_codes": ["work_at_height"], "hazard_codes": ["falls_from_height"]}
+{"text": "During lifting of the compressor, the sling parted and the load fell to the ground.", "activity_codes": ["lifting"], "hazard_codes": ["falling_objects"]}
+{"text": "An arc flash occurred when the technician racked in the breaker.", "activity_codes": ["electrical_work"], "hazard_codes": ["arc_flash"]}
+{"text": "A labourer suffered heat exhaustion after six hours of digging in full sun.", "activity_codes": ["excavation"], "hazard_codes": ["heat_stress"]}
+{"text": "The crew was operating a jackhammer without hearing protection.", "activity_codes": [], "hazard_codes": ["noise"]}
+{"text": "Carrying 25 kg bags of catalyst up the stairs caused a back injury.", "activity_codes": [], "hazard_codes": ["manual_handling"]}
+{"text": "Steam escaped from a gasket and scalded the operator's arm.", "activity_codes": [], "hazard_codes": ["burns"]}
+{"text": "A small fire in the waste bin was put out with an extinguisher.", "activity_codes": [], "hazard_codes": ["fire"]}
+{"text": "Oxygen levels in the pit dropped to 17% after the purge.", "activity_codes": [], "hazard_codes": ["oxygen_deficiency"]}
+{"text": "The scaffold collapsed under the weight of stored materials.", "activity_codes": [], "hazard_codes": ["structural_collapse"]}
+{"text": "Tank entry for inspection went ahead without a standby man.", "activity_codes": ["confined_space_entry"], "hazard_codes": []}
+{"text": "A pallet of drums fell off the forklift forks.", "activity_codes": ["vehicle_movement"], "hazard_codes": ["falling_objects"]}

@@ -11,20 +11,34 @@ from app.db.models.incident import (
     Site,
 )
 from app.db.models.organization import Organization
+from app.db.models.risk import (
+    Activity,
+    ActivityHazard,
+    Hazard,
+    RiskMatrixConfig,
+    RiskRule,
+    SafetyControl,
+)
 from app.db.models.user import User
 
 __all__ = [
+    "Activity",
+    "ActivityHazard",
     "AuditLog",
     "Conversation",
     "CorrectiveAction",
     "Document",
     "DocumentChunk",
     "Feedback",
+    "Hazard",
     "Incident",
     "IncidentExtraction",
     "IncidentSource",
     "Message",
     "Organization",
+    "RiskMatrixConfig",
+    "RiskRule",
+    "SafetyControl",
     "Site",
     "User",
 ]

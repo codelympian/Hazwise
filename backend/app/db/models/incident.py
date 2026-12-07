@@ -125,6 +125,9 @@ class Incident(UUIDPrimaryKeyMixin, OrgOwnedMixin, TimestampMixin, Base):
         ),
         Index("ix_incidents_org_id_incident_date", "org_id", "incident_date"),
         Index("ix_incidents_org_id_review_status", "org_id", "review_status"),
+        # Taxonomy code overlap (`&&`) for similar incidents and finding evidence (ADR-051).
+        Index("ix_incidents_activity_codes", "activity_codes", postgresql_using="gin"),
+        Index("ix_incidents_hazard_codes", "hazard_codes", postgresql_using="gin"),
         CheckConstraint(
             f"incident_type IS NULL OR incident_type IN ({_in(IncidentType)})",
             name="incident_type_valid",

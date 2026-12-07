@@ -148,7 +148,7 @@ Each entry: **Context → Decision → Consequences.** Status is `Accepted`, `Pr
 - Cool neutral surfaces with a steel-blue primary. Colour is used only through semantic tokens (`risk-low|medium|high|critical`, `warning`, `success`, `info`).
 - No gradients or decorative effects.
 - Empty sections show an honest empty state with no buttons, because the spec forbids controls that do nothing.
-**Consequences:** Phases 2–8 use the tokens for risk levels and statuses. Dark mode tokens exist, but there is no theme toggle yet.
+**Consequences:** Phases 2–8 use the tokens for risk levels and statuses. Dark mode tokens exist, but there is no theme toggle yet (added in ADR-057).
 
 ---
 
@@ -436,3 +436,116 @@ No rule lists the generator's exact variants. An ambiguous or unknown site is ke
 **Decision:** In the schema sent to the model, text values, quotes, dates, the incident type and action fields are plain strings, and an empty string means "not stated" (the type enum gains `""`). Only the two severities stay nullable integers (2 unions). Validation (`Extraction`) turns `""` into `None`, so stored data and the rest of the pipeline are unchanged. Dates are validated by hand as `YYYY-MM-DD`, since a before-validator would make strict mode reject date strings. The prompt says the same and its version is now `extract-v2`. A unit test keeps the schema at 16 unions or fewer.
 **Alternatives:** keep nulls and split the request into several smaller schemas (more calls, more cost, partial failures); drop structured output and rely on validation plus the repair retry (more invalid replies); a sentinel like `"unknown"` (could be a real value).
 **Consequences:** Real extractions work: 63 of 63 reports validated on the first attempt in the first eval run. Reports extracted with `extract-v1` (only mock ones exist) count as not yet extracted at v2, so `make extract` re-extracts them.
+
+## ADR-048 — Missing safeguards are rule conditions, from a control checklist
+**Status:** Accepted · Phase 6 (chosen by the project owner)
+**Context:** Several required rules (spec §7.2) are about a missing safeguard, not a second activity: electrical work with inadequate isolation, chemical handling with inadequate ventilation, excavation near buried utilities, confined-space entry into a hazardous atmosphere.
+**Decision:** Each org gets a short list of safeguard checks (`safety_controls`, seeded from YAML: isolation verified, gas test done, ventilation in place, utility survey done, exclusion zone set, and so on). A rule condition `controls_missing_any: [codes]` fires when any listed check isn't confirmed. A job states the checks in place as codes (the Phase 7 form shows them as a checklist). A check that isn't ticked counts as missing.
+**Alternatives:** activity combinations only (the four rules would become plain single-activity hazards that never notice a safeguard); keyword search of the free-text controls ("not yet isolated" would read as isolated).
+**Consequences:** All required rules are deterministic data, and each can be tested and evaluated. Treating unticked as missing is cautious: a user who skips the checklist gets more findings, not fewer. `safety_controls` wasn't in the approved ERD; the ERD now shows it.
+
+## ADR-049 — Detector semantics: what "same zone" and "overlapping time" mean
+**Status:** Accepted · Phase 6 (blank-field behaviour chosen by the project owner)
+**Context:** Interaction rules depend on zone and time conditions (spec §7.2), and a job's activities may lack either.
+**Decision:**
+- **A blank zone or time window is assumed to match** (same zone, overlapping). The rule fires, and `why_flagged` marks that condition as *assumed: not given*. A safety tool shouldn't go quiet because a field was left blank. False-positive traps state different zones or times explicitly.
+- **Zones** match after normalising case and spacing ("Unit 3 " = "unit 3"). No notion of adjacent zones yet.
+- **Time windows** are half-open: a job ending at 10:00 doesn't overlap one starting at 10:00.
+- **Pairing:** `activities_all` and `activities_any` must be met by *different* job activities, so a single line can't satisfy both. `any_other_activity: true` means any other activity at all (for "personnel below a lift" or "in a pressure-test exclusion zone"). Zone and time conditions apply between the paired activities.
+- **One finding per rule**, listing every pair that met the conditions, so a rule never appears twice in a briefing.
+- **`activities_all` with several codes:** each must be present; zone and time are checked between the first code's activities (the anchor) and the partner.
+- **Inherent hazards are not scored** (chosen by the project owner). The taxonomy's activity → hazard links have a rationale but no severity or likelihood, so they're listed per activity, unscored, below the scored rule findings, and a reviewer can score one in Phase 7. One that a fired rule already covers (same hazard, same activity) is marked `covered_by` that rule. The alternatives were 84 more judgement calls in the YAML, or a single default score that would look like an assessment.
+**Consequences:** The detector is a pure function of (activities, zones, windows, controls, rules), unit-tested per rule. Blank fields can produce extra findings, and each is labelled as assumed so a reviewer can see why.
+
+## ADR-050 — Admins edit rules and the matrix in the UI; the taxonomy changes through YAML
+**Status:** Accepted · Phase 6 (chosen by the project owner)
+**Context:** Spec Phase 6 asks for a read/edit UI with admin edit, and §7.2 says changing a rule must not need a code change.
+**Decision:** Admins can edit every rule field, including its conditions (codes picked from the taxonomy and validated against it). They can add rules and switch them off, and edit the matrix's definitions and bands. There is no hard delete, because Phase 7 findings will point at rules. Each edit bumps the version, writes the audit log, and is refused with 409 if the admin's view is stale. Every role can read. The taxonomy (activities, hazards, controls, mapping) is read-only in the UI and changed in the YAML seed. Seeding runs when an org registers and on `make seed` (for every org), and is safe to re-run:
+- **Rules and the matrix** are inserted only if missing (by code), so an org's edits are never overwritten. A rule added to the YAML reaches existing orgs; a change to an existing rule's YAML doesn't.
+- **The taxonomy** is upserted: with no org edits to protect, the YAML is its source, so a new synonym reaches every org. Entries removed from the YAML stay in the database, since rules and incidents may still name them.
+**Alternatives:** edit everything in the UI (renaming or removing a code can break rules and incident codes, so it needs guard logic); only toggles and scores (conditions fixed at seed time).
+**Consequences:** Rule changes need no deploy and leave an audit trail. A new activity or hazard needs a YAML change and a re-seed.
+
+## ADR-051 — Incident activity and hazard codes come from synonym matching
+**Status:** Accepted · Phase 6 (chosen by the project owner)
+**Context:** ADR-043 left `incidents.activity_codes` / `hazard_codes` empty until the taxonomy existed. They feed similar-incident matching, and Phase 7 evidence for findings.
+**Decision:** Match each taxonomy entry's name and synonyms, as whole words after normalising, against the incident's extracted activity, hazard category, equipment and summary. Codes are recomputed when an incident is rebuilt, and by a backfill command after a taxonomy change. The same matcher serves Phase 7's string-match step (spec §7.4 step 1). Quality is scored against expected codes per incident and against a set of differently worded phrases that weren't used to write the synonyms.
+**Alternatives:** LLM classification during extraction (every incident re-extracted on each taxonomy change, at a cost); synonyms with an LLM fallback (more moving parts).
+**Consequences:** Free, instant and reproducible. Wording that no synonym covers is missed; the phrase set measures how often, and a missed synonym is fixed in YAML.
+
+## ADR-052 — How the risk detector is evaluated
+**Status:** Accepted · Phase 6
+**Context:** Spec §9 asks for risk recall ≥ 0.90 and zero false positives on trap cases. The detector is deterministic, so the eval has no model noise; its weak point is the cases themselves.
+**Decision:**
+- **20 hand-written job scenarios** in `eval/risk_cases.jsonl`, each with the rule IDs that should fire and, for traps, the IDs that must not. Expectations are written from the job description, never copied from the detector's output. A disagreement is investigated; the expectation is not edited to make the score go up.
+- **9 traps** cover each way a rule should stay quiet: another zone, another time, back-to-back windows, the safeguard in place, a lone activity, a checklist left blank with the crews apart.
+- **One known-limitation case stays in** (rc20: "Unit 3 east" vs "Unit 3"). It's reported as a miss with its reason, so the published recall carries a real failure mode rather than hiding it.
+- **Scoring:** per rule and overall, precision = right firings / all firings, recall = right firings / expected firings. A rule never expected and never fired has no score, not a perfect one. Firings on an assumed zone or time are counted and shown.
+- **CI gate:** `cli risk --gate` runs on every push, with no database or model, and fails below recall 0.90 or on any trap false positive. A loader check fails on a case naming an unknown rule, activity or safeguard check.
+**Alternatives:** generated cases (cheap, but they'd test the generator's idea of the rules); scoring the detector only through unit tests (they check each rule's mechanics, not whether the rule set catches what a planner expects).
+**Consequences:** First run: precision 1.0, recall 0.957 (22/23), no trap false positives, 19/20 cases right. **Caveat:** the same author wrote the rules and the cases, so the cases share the rules' blind spots. The numbers show the rules do what they were written to do; they don't show the rule set is complete. Each case has one or two expected rules, so per-rule figures are thin.
+
+## ADR-053 — How incident codes are matched and evaluated
+**Status:** Accepted · Phase 6
+**Context:** ADR-051 chose synonym matching. That left open which fields feed which codes, what happens when phrases overlap, and how to measure quality without fooling ourselves.
+**Decision:**
+- **Fields:** activity codes come from the incident's activity, equipment and summary. Hazard codes come from the hazard category and summary. Equipment names ("Electrical cabinet EC-14") describe what was there, not what went wrong.
+- **Matching:** whole words after normalising case and punctuation. Where two matches overlap, the longer phrase wins ("chemical burn" gives chemical exposure, not thermal burns as well). One phrase may not belong to two codes of the same kind; the seed check rejects it.
+- **Codes are derived data.** They're recomputed from the current values on every rebuild, on a reviewer's correction, and for every incident (reviewed or not) by `make seed` and `make recode` after a taxonomy change. A reviewer corrects the values, not the codes.
+- **Two eval sets, scored apart.** `eval/incident_codes.jsonl` gives each of the 93 ground-truth incidents its expected codes, written from the record before the matcher existed: a code is expected when the record names it or describes it happening or nearly happening. `eval/code_phrases.jsonl` holds 41 short descriptions worded differently from the synonyms. The incidents are the tuning set: synonyms were changed only to fix mistakes seen there (area names such as "Acid Storage Bund", "maintenance crew", "sling slipped", "top lift"), each with a regression test. The phrases are held out: a miss there is never fixed by adding that phrase as a synonym.
+- **CI floors** on the incident set (precision ≥ 0.85, recall ≥ 0.75), a little under the first result. There's no spec target. The floors catch a synonym change that breaks matching.
+**Alternatives:** stemming or fuzzy matching (more recall, but "lifting" and "lift" mean different things here, and it would be tuned on the held-out misses); a stop-phrase list for "fire watch" or "Fuel/chemical transfer" (a further concept and table; left until the misses justify it).
+**Consequences:** First run: incidents, activity precision 0.92 and recall 0.86, hazard 0.94 and 0.82. Held-out phrases, activity 0.94 and 0.55, hazard 0.89 and 0.22. When the matcher gives a code it's usually right, but it misses new wording: word forms ("collapsed", "scaffolders") and paraphrases ("caved in"). Known wrong codes: the combined label "Fuel/chemical transfer" reads as chemical transfer; "Electrical cabinet" in a summary gives electric shock. Phase 7 shouldn't rely on string matching alone for free-text job lines (spec §7.4 has later steps).
+
+## ADR-054 — No trigram index for library search yet; revisit at a measured threshold
+**Status:** Accepted · Phase 6 (chosen by the project owner)
+**Context:** Phase 5 deferred a trigram index for the Incident Library's text search (`ILIKE '%term%'` on ref, title and summary, scoped to the org). Phase 6 was to decide it with EXPLAIN.
+**Measurements** (dev database, this laptop):
+- 93 incidents: sequential scan, 2 ms.
+- A temporary copy at 200× (18,000 rows, about 1,900 in one org): 48 ms for one org's search. The whole table takes 0.47 s.
+- Trigram GIN indexes built on that copy weren't used: the planner kept the sequential scan, and it ran slower (0.60 s). The copy is 200 duplicates of templated mock summaries, so the indexes look unselective. This data can't show what trigram would buy.
+- The code-overlap GIN indexes from migration 0006 weren't chosen either: each code covers about 10% of rows, and a sequential scan with `LIMIT 100` takes 8 to 35 ms. They're kept: they cost little on write and serve a rare code on a large table.
+**Decision:** No `pg_trgm` extension or trigram index now. Revisit when library search p95 exceeds 100 ms, or when one org has about 10,000 incidents. Then test trigram (likely one GIN index on a combined ref/title/summary expression, with the query rewritten to match) on real, varied data before adding it.
+**Alternatives:** add it now (an extension, a migration and write cost for a benefit we couldn't show).
+**Consequences:** Nothing to maintain until it's needed. Search time grows with the org's incident count; the threshold says when that matters.
+
+## ADR-055 — Risk knowledge API: optimistic versions, the seed checks reused, admin-only writes
+**Status:** Accepted · Phase 6
+**Context:** Admins edit rules and the matrix in the UI (ADR-050). Two admins can have the same rule open; a careless edit can create a rule that can never fire, or a matrix where some score has no level. Every edit has to be traceable.
+**Decision:**
+- Each edit sends `expected_version`, the version the admin saw. The server locks the row (`SELECT ... FOR UPDATE`) and answers 409 if the version has moved on. A second editor waits for the lock, then gets the 409 instead of overwriting the first edit silently.
+- Edits run the **same checks as the YAML seeds** (`rule_problems`, `matrix_problems`), against the org's own taxonomy. A failure is a 422 listing every problem. There is one definition of a valid rule.
+- Request models forbid unknown keys, so `code`, `version`, `org_id` and `id` can't be sent at all, which rules out mass assignment.
+- Reads are open to every role in the org; writes need the admin role (403 otherwise). Another org's rule is a 404, never a 403, so IDs don't leak (the `org_id` filter is in the SQL).
+- A change writes an audit entry (`risk_rule.created`, `risk_rule.updated`, `risk_matrix.updated`) with before/after values of only the changed fields and an optional reason, in the same transaction. An edit that changes nothing writes no audit entry and keeps the version.
+- No DELETE. `is_active: false` switches a rule off; findings (Phase 7) will point at rules, so rules stay.
+- The taxonomy is read-only over the API (ADR-050).
+- Every rule response carries `base_score` and `base_level` from the org's matrix, so the UI never re-implements the banding.
+**Alternatives:** last write wins (silent lost edits); an `If-Match` header with ETags (the same idea, but harder to see in the UI code and the OpenAPI types); separate API validation (two definitions of "valid" that would drift).
+**Consequences:** The UI must send the version it loaded and handle a 409 by reloading. Creating two rules with the same code at the same moment gives one 201 and one 409 (the unique constraint backs up the check).
+
+## ADR-056 — Risk knowledge UI: one tabbed page, a taxonomy-picked rule editor, server-owned checks
+**Status:** Accepted · Phase 6
+**Context:** Engineers need to read the rules, the matrix and the taxonomy; admins need to edit rules and the matrix (ADR-050) without writing YAML or making a rule that can never fire.
+**Decision:**
+- `/risk-rules` has three tabs (Rules, Risk matrix, Taxonomy). The open tab is in the URL (`?tab=matrix`), so a link or a reload keeps it. Rule detail is `/risk-rules/[id]`; an admin creates a rule at `/risk-rules/new`.
+- The rule editor picks every code from the org's taxonomy (checkboxes and a hazard list), so a typo can't happen. It describes the second activity as one choice: one of a list, any other activity, or none (the rule then fires on a missing safeguard check). Zone and time are switched off without a second activity, since they compare two activities.
+- The form checks only that required fields are filled in, in plain words. Whether a rule makes sense (unknown codes, missing partner, conditions) stays with the server's seed checks (ADR-055), and their 422 problems are listed beside the form. There is one definition of a valid rule.
+- Levels shown for rules come from the server's banded cells. The matrix editor's preview bands the 5×5 grid from the draft bands, so a gap or an overlap shows as "No band" or "Medium and High" before saving; the server still decides.
+- After a save, the saved rule or matrix goes straight into the cache. A second edit then sends the new version instead of a stale one (which would give a needless 409).
+- Edit controls appear for admins only; the API enforces it anyway (403).
+- Accessibility (WCAG 2.2 AA): the matrix is a real table with row and column headers and a word in every cell; risk colour is a swatch or a light tint beside the level's name; focus moves into an editor when it opens and back to its button when it closes; `scroll-padding-top` keeps a focused control clear of the sticky top bar (2.4.11). The audit raised the shared tab component's inactive text to 4.5:1 and gave tab panels a focus ring.
+**Alternatives:** separate pages per section (more navigation for a small amount of data); free-text codes in the editor (typos, rules that never fire); repeating the seed checks in TypeScript (two definitions that drift).
+**Consequences:** A new taxonomy code appears in the editor as soon as the seeds are reloaded. Dark-mode tokens exist but the app has no theme switch yet, so only light mode is reachable and audited (resolved by ADR-057).
+
+## ADR-057 — Theme switch: light, dark or the device's setting, applied before the first paint
+**Status:** Accepted · Phase 6 (requested at review)
+**Context:** The design tokens have had dark values since Phase 1 (ADR-020), but nothing set the `dark` class, so dark mode was unreachable and never audited. Toasts already read `next-themes` and followed the device, so on a dark-mode device they were dark on a light page.
+**Decision:**
+- `next-themes` (already a dependency through the shadcn toaster) with `attribute="class"`, `defaultTheme="system"` and `enableSystem`. Three choices in a top-bar menu: Light, Dark, System (the default). The choice is stored in `localStorage` (`theme`); it's a display preference, so it isn't saved on the server and doesn't follow the user across devices.
+- next-themes puts a small inline script at the top of `<body>` that sets the class before any visible element is parsed, so there's no flash of the wrong theme. `<html>` gets `suppressHydrationWarning`, since that one element differs from the server's markup by design.
+- The trigger's icon (sun or moon) swaps by CSS on the `dark` class, not by reading the theme in React, so the server and client render the same markup.
+- Accessibility: a Radix radio-item menu (arrow keys, Enter, the current choice checked and announced), named "Theme". The full axe pass (WCAG 2.2 AA) ran on every page and editor in dark mode.
+- The dark audit found loading placeholders that put `aria-label` on a plain `div`, which screen readers ignore (WCAG 4.1.2). This was true in light mode too, since Phase 2. All 11 now use `role="status"` with `aria-busy`, covered by one test per placeholder.
+**Alternatives:** a two-state toggle (loses "follow my device", the right default); a theme saved per user on the server (a migration and an endpoint for a display preference, and a flash until the session loads); `prefers-color-scheme` only, without a choice (no way to pick light on a dark device).
+**Consequences:** Both themes are now reachable and audited. A new colour must be checked in both themes. The login page follows the stored choice or the device, but has no switch of its own.

@@ -1,0 +1,331 @@
+# Interaction rules (spec §7.2). Data, not prompt text: an admin can edit them in the
+# UI with no code change (ADR-050). `make seed` copies them into each org and never
+# overwrites an org's edits.
+#
+# `when` (ADR-048, ADR-049):
+#   activities_all       every listed activity is in the job (the anchor)
+#   activities_any       plus a *different* job activity from this list, or
+#   any_other_activity   plus any other activity at all ("personnel below a lift")
+#   controls_missing_any fires when any listed safeguard check isn't confirmed
+#   conditions           same_zone / time_overlap between the paired activities;
+#                        a blank zone or time window counts as matching, and the
+#                        finding says the condition was assumed
+# Severity and likelihood use the 5x5 matrix (matrix.yaml).
+
+# --- Required by the spec -----------------------------------------------------
+
+- id: R-HW-FUEL-01
+  name: Hot work near fuel or flammable transfer
+  when:
+    activities_all: [hot_work]
+    activities_any: [fuel_transfer, chemical_transfer, line_breaking]
+    conditions: {same_zone: true, time_overlap: true}
+  hazard: flammable_atmosphere
+  base_severity: 5
+  base_likelihood: 3
+  rationale: >
+    Ignition sources from hot work can ignite vapour released during transfer or line breaking.
+  suggested_controls:
+    - Do not run both activities in the same zone at the same time (reschedule or separate)
+    - Continuous gas monitoring with an agreed LEL alarm limit
+    - Fire watch, and a hot work permit linked to the transfer operation
+
+- id: R-CSE-ATM-01
+  name: Confined-space entry without a gas test
+  when:
+    activities_all: [confined_space_entry]
+    controls_missing_any: [gas_test_done]
+  hazard: oxygen_deficiency
+  base_severity: 5
+  base_likelihood: 3
+  rationale: >
+    The atmosphere inside a confined space can be low in oxygen or hold toxic or
+    flammable gas without any warning sign. Only a test shows whether it is safe to enter.
+  suggested_controls:
+    - Test for oxygen, flammable gas and toxic gas immediately before entry
+    - Keep a gas detector with the entrant for the whole entry
+    - Ventilate the space and re-test after any break
+
+- id: R-CSE-CHEM-01
+  name: Confined-space entry near a chemical or fuel release
+  when:
+    activities_all: [confined_space_entry]
+    activities_any: [chemical_transfer, chemical_handling, fuel_transfer, line_breaking]
+    conditions: {same_zone: true, time_overlap: true}
+  hazard: toxic_gas
+  base_severity: 5
+  base_likelihood: 3
+  rationale: >
+    Vapour from nearby transfer, handling or line breaking can be drawn into the space
+    through openings and ventilation, where it collects around the entrant.
+  suggested_controls:
+    - Stop nearby transfers and line breaking while the space is occupied
+    - Position ventilation intakes away from release points
+    - Continuous gas monitoring inside the space
+
+- id: R-LIFT-PERS-01
+  name: Lifting with other work below or nearby
+  when:
+    activities_all: [lifting]
+    any_other_activity: true
+    conditions: {same_zone: true, time_overlap: true}
+  hazard: falling_objects
+  base_severity: 5
+  base_likelihood: 2
+  rationale: >
+    People doing other work in the lift area can be under or beside a suspended load
+    if a sling, hook or rigging fails.
+  suggested_controls:
+    - Barrier the area under and around the load path, and keep other work out of it
+    - Schedule the lift when no other work is in the zone
+    - A banksman controls access during the lift
+
+- id: R-ELEC-ISO-01
+  name: Electrical work without verified isolation
+  when:
+    activities_all: [electrical_work]
+    controls_missing_any: [isolation_verified]
+  hazard: electrocution
+  base_severity: 5
+  base_likelihood: 3
+  rationale: >
+    Without a locked isolation proven dead by test, the circuit may still be live or
+    be re-energised while someone is working on it.
+  suggested_controls:
+    - Isolate, lock and tag at the correct point, and prove dead with a tested voltage indicator
+    - Each worker applies a personal lock
+    - Treat the equipment as live until isolation is proven
+
+- id: R-WAH-LIFT-01
+  name: Work at height under or near an overhead lift
+  when:
+    activities_all: [work_at_height]
+    activities_any: [lifting]
+    conditions: {same_zone: true, time_overlap: true}
+  hazard: struck_by
+  base_severity: 5
+  base_likelihood: 3
+  rationale: >
+    A swinging or dropped load can strike someone working at height, who also cannot
+    move out of the way quickly.
+  suggested_controls:
+    - Do not lift over or beside people working at height
+    - Agree a lift sequence with the crews working at height
+    - Exclusion zone below and beside the load path
+
+- id: R-EXC-UTIL-01
+  name: Excavation without a utility survey
+  when:
+    activities_all: [excavation]
+    controls_missing_any: [utility_survey_done]
+  hazard: buried_services
+  base_severity: 5
+  base_likelihood: 3
+  rationale: >
+    Buried cables and pipes are often not where drawings show them. Digging without
+    checking can strike a live cable or a pressurised pipe.
+  suggested_controls:
+    - Check drawings and scan the area with a cable locator before digging
+    - Hand-dig trial holes near any detected service
+    - Mark located services on the ground
+
+- id: R-PT-EXCL-01
+  name: Pressure testing with other work in the area
+  when:
+    activities_all: [pressure_testing]
+    any_other_activity: true
+    conditions: {same_zone: true, time_overlap: true}
+  hazard: pressure_release
+  base_severity: 5
+  base_likelihood: 2
+  rationale: >
+    A failing joint, blank or hose can release stored pressure and throw out parts.
+    Anyone working in the test area is exposed.
+  suggested_controls:
+    - Set an exclusion zone around the test, sized for the test pressure
+    - Keep other work out of the zone until the system is depressurised
+    - Raise pressure in stages with a hold at each stage
+
+- id: R-CHEM-VENT-01
+  name: Chemical handling without ventilation
+  when:
+    activities_all: [chemical_handling]
+    controls_missing_any: [ventilation_in_place]
+  hazard: chemical_exposure
+  base_severity: 4
+  base_likelihood: 3
+  rationale: >
+    Without ventilation, vapour from chemicals builds up in the work area and can exceed
+    exposure limits.
+  suggested_controls:
+    - Use local exhaust or forced ventilation
+    - Work in a well-ventilated area, or use respiratory protection selected for the chemical
+    - Keep containers closed when not in use
+
+# --- Further interactions --------------------------------------------------------
+
+- id: R-HW-GAS-01
+  name: Hot work without a gas test
+  when:
+    activities_all: [hot_work]
+    controls_missing_any: [gas_test_done]
+  hazard: flammable_atmosphere
+  base_severity: 5
+  base_likelihood: 2
+  rationale: >
+    Flammable vapour can be present without being noticed. Hot work started without a
+    test can ignite it.
+  suggested_controls:
+    - Test for flammable gas immediately before hot work starts
+    - Re-test after breaks and at set intervals
+
+- id: R-HW-WATCH-01
+  name: Hot work without a fire watch
+  when:
+    activities_all: [hot_work]
+    controls_missing_any: [fire_watch_assigned]
+  hazard: fire
+  base_severity: 4
+  base_likelihood: 3
+  rationale: >
+    Sparks can start a fire that smoulders unseen and breaks out after the work ends.
+  suggested_controls:
+    - Assign a trained fire watch with an extinguisher during the work
+    - Keep the fire watch for a set time after hot work ends
+
+- id: R-HW-CSE-01
+  name: Hot work inside or beside a confined-space entry
+  when:
+    activities_all: [hot_work]
+    activities_any: [confined_space_entry]
+    conditions: {same_zone: true, time_overlap: true}
+  hazard: fire
+  base_severity: 5
+  base_likelihood: 3
+  rationale: >
+    Fire in an enclosed space spreads fast and blocks escape. Hot work also uses up
+    oxygen and gives off fumes inside the space.
+  suggested_controls:
+    - Separate hot work from confined-space entries unless it is planned as one task
+    - Continuous gas monitoring, ventilation and a fire watch at the entry point
+
+- id: R-CSE-RESC-01
+  name: Confined-space entry without a rescue plan
+  when:
+    activities_all: [confined_space_entry]
+    controls_missing_any: [rescue_plan_in_place]
+  hazard: oxygen_deficiency
+  base_severity: 5
+  base_likelihood: 2
+  rationale: >
+    If the entrant collapses, untrained rescuers often enter and are overcome too.
+    Rescue must be planned before entry.
+  suggested_controls:
+    - Standby person at the entry, with rescue equipment ready
+    - A written rescue plan that does not rely on entering unprotected
+
+- id: R-MECH-ISO-01
+  name: Mechanical maintenance without verified isolation
+  when:
+    activities_all: [mechanical_maintenance]
+    controls_missing_any: [isolation_verified]
+  hazard: stored_energy
+  base_severity: 4
+  base_likelihood: 3
+  rationale: >
+    Equipment can start unexpectedly, or release pressure or spring energy, if it was
+    not isolated and proven at zero energy.
+  suggested_controls:
+    - Isolate all energy sources and prove zero energy before starting
+    - Bleed down pressure and block parts that can move under gravity
+
+- id: R-LB-ISO-01
+  name: Line breaking without verified isolation
+  when:
+    activities_all: [line_breaking]
+    controls_missing_any: [isolation_verified]
+  hazard: pressure_release
+  base_severity: 5
+  base_likelihood: 3
+  rationale: >
+    A line that is not isolated, drained and depressurised can spray process fluid when opened.
+  suggested_controls:
+    - Isolate, drain, depressurise and prove the line before breaking
+    - Break flanges away from the body, loosening the far bolts first
+
+- id: R-LIFT-PLAN-01
+  name: Lifting without an approved lift plan
+  when:
+    activities_all: [lifting]
+    controls_missing_any: [lift_plan_approved]
+  hazard: falling_objects
+  base_severity: 5
+  base_likelihood: 2
+  rationale: >
+    Unplanned lifts miss load weights, rigging limits and ground conditions, which
+    leads to dropped loads and overturned cranes.
+  suggested_controls:
+    - A lift plan approved by a competent person before the lift
+    - Check the load weight, rigging and crane set-up against the plan
+
+- id: R-WAH-FALL-01
+  name: Work at height without fall protection
+  when:
+    activities_all: [work_at_height]
+    controls_missing_any: [fall_protection_in_place]
+  hazard: falls_from_height
+  base_severity: 5
+  base_likelihood: 3
+  rationale: >
+    Without edge protection or fall arrest, a slip or a loss of balance at height can
+    be fatal.
+  suggested_controls:
+    - Edge protection or guardrails first; fall arrest with a rated anchor where they are not possible
+    - Inspect harnesses and lanyards before use
+
+- id: R-RAD-PERS-01
+  name: Radiography with other work in the area
+  when:
+    activities_all: [radiography]
+    any_other_activity: true
+    conditions: {same_zone: true, time_overlap: true}
+  hazard: ionising_radiation
+  base_severity: 5
+  base_likelihood: 2
+  rationale: >
+    Radiation cannot be seen or felt. Anyone working inside the controlled area while
+    the source is exposed receives a dose.
+  suggested_controls:
+    - Schedule radiography when no other work is in the area, often at night
+    - Barrier and sign the controlled area, and check it is clear before exposing the source
+
+- id: R-VEH-PERS-01
+  name: Vehicle movement through an active work area
+  when:
+    activities_all: [vehicle_movement]
+    any_other_activity: true
+    conditions: {same_zone: true, time_overlap: true}
+  hazard: vehicle_collision
+  base_severity: 4
+  base_likelihood: 3
+  rationale: >
+    Drivers may not see people working in the area, especially when reversing.
+  suggested_controls:
+    - Separate vehicle routes from work areas with barriers
+    - Banksman for reversing and for movements through the work area
+
+- id: R-EXC-VEH-01
+  name: Vehicles or plant beside an open excavation
+  when:
+    activities_all: [excavation]
+    activities_any: [vehicle_movement, lifting]
+    conditions: {same_zone: true, time_overlap: true}
+  hazard: structural_collapse
+  base_severity: 5
+  base_likelihood: 2
+  rationale: >
+    The weight of vehicles, cranes or plant near the edge can collapse the trench wall
+    onto people working in it.
+  suggested_controls:
+    - Keep vehicles and plant back from the edge, with stop blocks
+    - Support or batter the trench sides

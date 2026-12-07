@@ -383,6 +383,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/risk/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Matrix */
+        get: operations["get_matrix_risk_matrix_get"];
+        /**
+         * Update Matrix
+         * @description Replace the matrix definitions and bands (admin). Every possible score must land
+         *     in exactly one band; rules' levels follow at once.
+         */
+        put: operations["update_matrix_risk_matrix_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/risk/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rules */
+        get: operations["list_rules_risk_rules_get"];
+        put?: never;
+        /**
+         * Create Rule
+         * @description Add a rule (admin). Its codes must exist in this org's taxonomy.
+         */
+        post: operations["create_rule_risk_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/risk/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rule */
+        get: operations["get_rule_risk_rules__rule_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Rule
+         * @description Edit a rule (admin). Only the fields sent change; the code never does.
+         */
+        patch: operations["update_rule_risk_rules__rule_id__patch"];
+        trace?: never;
+    };
+    "/risk/taxonomy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Taxonomy
+         * @description Activities (with the hazards each can cause, and why), hazards and safeguard checks.
+         */
+        get: operations["get_taxonomy_risk_taxonomy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/search": {
         parameters: {
             query?: never;
@@ -470,6 +554,31 @@ export interface components {
          * @enum {string}
          */
         ActionStatus: "open" | "in_progress" | "closed";
+        /** ActivityOut */
+        ActivityOut: {
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** Hazards */
+            hazards: components["schemas"]["LinkedHazardOut"][];
+            /** Name */
+            name: string;
+            /** Synonyms */
+            synonyms: string[];
+        };
+        /** Band */
+        Band: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "Low" | "Medium" | "High" | "Critical";
+            /** Max */
+            max: number;
+            /** Min */
+            min: number;
+        };
         /** Body_upload_document_documents_post */
         Body_upload_document_documents_post: {
             /**
@@ -533,6 +642,28 @@ export interface components {
             ref: string;
             /** Section */
             section: string;
+        };
+        /** Conditions */
+        Conditions: {
+            /**
+             * Same Zone
+             * @default false
+             */
+            same_zone: boolean;
+            /**
+             * Time Overlap
+             * @default false
+             */
+            time_overlap: boolean;
+        };
+        /** ControlOut */
+        ControlOut: {
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
         };
         /** ConversationCreate */
         ConversationCreate: {
@@ -849,6 +980,24 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HazardOut */
+        HazardOut: {
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /** Synonyms */
+            synonyms: string[];
+        };
+        /** HazardRefOut */
+        HazardRefOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
         /** HealthOut */
         HealthOut: {
             /** Checks */
@@ -1075,12 +1224,79 @@ export interface components {
          * @enum {string}
          */
         IncidentType: "injury" | "near_miss" | "property_damage" | "environmental" | "fire" | "gas_release" | "other";
+        /** LikelihoodLevel */
+        LikelihoodLevel: {
+            /** Description */
+            description: string;
+            /** Label */
+            label: string;
+            /** Level */
+            level: number;
+        };
+        /** LinkedHazardOut */
+        LinkedHazardOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Rationale */
+            rationale: string;
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Email */
             email: string;
             /** Password */
             password: string;
+        };
+        /** MatrixCellOut */
+        MatrixCellOut: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "Low" | "Medium" | "High" | "Critical";
+            /** Likelihood */
+            likelihood: number;
+            /** Score */
+            score: number;
+            /** Severity */
+            severity: number;
+        };
+        /** MatrixOut */
+        MatrixOut: {
+            /** Bands */
+            bands: components["schemas"]["Band"][];
+            /** Cells */
+            cells: components["schemas"]["MatrixCellOut"][];
+            /** Likelihood */
+            likelihood: components["schemas"]["LikelihoodLevel"][];
+            /** Severity */
+            severity: components["schemas"]["SeverityLevel"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * MatrixUpdate
+         * @description The whole matrix: definitions and bands. Every possible score must land in
+         *     exactly one band.
+         */
+        MatrixUpdate: {
+            /** Bands */
+            bands: components["schemas"]["Band"][];
+            /** Expected Version */
+            expected_version: number;
+            /** Likelihood */
+            likelihood: components["schemas"]["LikelihoodLevel"][];
+            /** Reason */
+            reason?: string | null;
+            /** Severity */
+            severity: components["schemas"]["SeverityLevel"][];
         };
         /** MessageCreate */
         MessageCreate: {
@@ -1207,6 +1423,124 @@ export interface components {
          * @enum {string}
          */
         Role: "admin" | "reviewer" | "engineer";
+        /** RuleCreate */
+        RuleCreate: {
+            /** Base Likelihood */
+            base_likelihood: number;
+            /** Base Severity */
+            base_severity: number;
+            /** Code */
+            code: string;
+            /** Hazard */
+            hazard: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Name */
+            name: string;
+            /** Rationale */
+            rationale: string;
+            /** Suggested Controls */
+            suggested_controls: string[];
+            when: components["schemas"]["RuleWhen"];
+        };
+        /** RuleListOut */
+        RuleListOut: {
+            /** Items */
+            items: components["schemas"]["RuleOut"][];
+            /** Total */
+            total: number;
+        };
+        /** RuleOut */
+        RuleOut: {
+            /** Base Level */
+            base_level: ("Low" | "Medium" | "High" | "Critical") | null;
+            /** Base Likelihood */
+            base_likelihood: number;
+            /** Base Score */
+            base_score: number;
+            /** Base Severity */
+            base_severity: number;
+            /** Code */
+            code: string;
+            hazard: components["schemas"]["HazardRefOut"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Name */
+            name: string;
+            /** Rationale */
+            rationale: string;
+            /** Suggested Controls */
+            suggested_controls: string[];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+            when: components["schemas"]["RuleWhen"];
+        };
+        /**
+         * RuleUpdate
+         * @description Only the fields sent change. `is_active: false` switches the rule off; rules are
+         *     never deleted, because findings will point at them (ADR-050).
+         */
+        RuleUpdate: {
+            /** Base Likelihood */
+            base_likelihood?: number | null;
+            /** Base Severity */
+            base_severity?: number | null;
+            /** Expected Version */
+            expected_version: number;
+            /** Hazard */
+            hazard?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Name */
+            name?: string | null;
+            /** Rationale */
+            rationale?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Suggested Controls */
+            suggested_controls?: string[] | null;
+            when?: components["schemas"]["RuleWhen"] | null;
+        };
+        /** RuleWhen */
+        RuleWhen: {
+            /** Activities All */
+            activities_all: string[];
+            /**
+             * Activities Any
+             * @default []
+             */
+            activities_any: string[];
+            /**
+             * Any Other Activity
+             * @default false
+             */
+            any_other_activity: boolean;
+            /**
+             * @default {
+             *       "same_zone": false,
+             *       "time_overlap": false
+             *     }
+             */
+            conditions: components["schemas"]["Conditions"];
+            /**
+             * Controls Missing Any
+             * @default []
+             */
+            controls_missing_any: string[];
+        };
         /** SearchHitOut */
         SearchHitOut: {
             /** Body */
@@ -1272,6 +1606,19 @@ export interface components {
             csrf_token: string;
             organization: components["schemas"]["OrgOut"];
             user: components["schemas"]["UserOut"];
+        };
+        /** SeverityLevel */
+        SeverityLevel: {
+            /** Asset */
+            asset: string;
+            /** Environment */
+            environment: string;
+            /** Label */
+            label: string;
+            /** Level */
+            level: number;
+            /** People */
+            people: string;
         };
         /** SimilarIncidentOut */
         SimilarIncidentOut: {
@@ -1378,6 +1725,18 @@ export interface components {
             llm_provider: string;
             /** Mock Mode */
             mock_mode: boolean;
+        };
+        /**
+         * TaxonomyOut
+         * @description Read-only in the UI; changed in the YAML seeds (ADR-050).
+         */
+        TaxonomyOut: {
+            /** Activities */
+            activities: components["schemas"]["ActivityOut"][];
+            /** Controls */
+            controls: components["schemas"]["ControlOut"][];
+            /** Hazards */
+            hazards: components["schemas"]["HazardOut"][];
         };
         /** UserOut */
         UserOut: {
@@ -2723,6 +3082,399 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_matrix_risk_matrix_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatrixOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    update_matrix_risk_matrix_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatrixUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatrixOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rules_risk_rules_get: {
+        parameters: {
+            query?: {
+                /** @description Only switched-on (true) or off (false) rules */
+                active?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleListOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_rule_risk_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rule_risk_rules__rule_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_rule_risk_rules__rule_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_taxonomy_risk_taxonomy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxonomyOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };

@@ -64,6 +64,8 @@ from app.incidents.schema import Extraction, values_of
 from app.incidents.source import document_text
 from app.llm.base import LLMProvider
 from app.logging_config import get_logger
+from app.risk.codes import IncidentCoder
+from app.risk.coding import apply_codes, load_coder
 from app.storage.local import get_storage
 
 _log = get_logger("app.incidents")
@@ -300,8 +302,9 @@ async def _import_incident_log(
     await session.flush()
 
     logged = await _logged_action_rows(session, doc.org_id)
+    coder = await load_coder(session, doc.org_id)  # once for the whole log
     for incident in touched.values():
-        await _rebuild(session, incident, embedder)
+        await _rebuild(session, incident, embedder, coder)
         for log_doc, action in logged:
             if incident.incident_ref and action.incident_ref == incident.incident_ref:
                 await _upsert_logged_action(session, incident, log_doc, action)
@@ -559,9 +562,13 @@ async def _site_normaliser(session: AsyncSession, org_id: uuid.UUID) -> SiteNorm
 
 
 async def _rebuild(
-    session: AsyncSession, incident: Incident, embedder: EmbeddingProvider | None
+    session: AsyncSession,
+    incident: Incident,
+    embedder: EmbeddingProvider | None,
+    coder: IncidentCoder | None = None,
 ) -> None:
-    """Recompute the incident from the latest successful extraction of each source."""
+    """Recompute the incident from the latest successful extraction of each source.
+    `coder` is the org's taxonomy matcher, loaded here if the caller hasn't."""
     source_key = func.coalesce(IncidentExtraction.source_row, 0)
     latest = (
         await session.execute(
@@ -604,6 +611,7 @@ async def _rebuild(
         setattr(incident, name, merged.values[name])
     incident.field_evidence = merged.evidence
     incident.review_flags = merged.flags
+    apply_codes(incident, coder or await load_coder(session, incident.org_id))
     if embedder is not None:
         text = embedding_text(merged.values)
         (vector,) = await asyncio.to_thread(embedder.embed_passages, [text])
