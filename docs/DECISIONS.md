@@ -577,3 +577,13 @@ No rule lists the generator's exact variants. An ambiguous or unknown site is ke
 **Decision:** A third CI job starts Postgres, Redis, the API, the worker and the built frontend, seeds the demo org with the mock LLM provider, and runs the test on every PR.
 **Alternatives:** run it locally only with `make e2e` (no CI time, but nothing stops it going stale).
 **Consequences:** About 5–8 more CI minutes per push, and a job to maintain. The test needs no API key and costs nothing.
+
+## ADR-062 — Assessment schema: the database enforces the review rules; document evidence is a snapshot
+**Status:** Accepted · Phase 7 (migration 0007)
+**Context:** The ERD (§3) planned `finding_evidence.chunk_id` as a foreign key, and left the review rules to the API.
+**Decision:**
+- Document evidence stores the document (same-org foreign key), the chunk id *without* a foreign key, and a snapshot: title, excerpt, page. Reprocessing a document deletes and rebuilds its chunks (ADR-024), so a foreign key would either block reprocessing or erase what a reviewer signed off. Phase 4 stores assistant citations the same way.
+- Postgres checks the rules it can: a reviewed assessment names its reviewer and time; the reviewer isn't the creator (ADR-060); residual severity and likelihood are set together with a reason, only on a scored finding, and never above inherent; a rule finding records the rule's id, code and version as it was when it fired; evidence points at exactly one incident or document; child rows belong to the same org as their parent.
+- Each finding's evidence has a short ref (`E1`, `E2`, unique per finding): what the LLM cites and the validator checks.
+**Alternatives:** the ERD's chunk foreign key (`ON DELETE SET NULL` loses the evidence silently; `CASCADE` deletes it); review rules in API code only (one bug away from a self-approved assessment).
+**Consequences:** A snapshot can be older than the document it came from; the evidence panel shows the date of the run. Nine schema tests run against real Postgres.
