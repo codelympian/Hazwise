@@ -211,5 +211,5 @@ async def test_deleting_an_assessment_removes_its_rows(session: AsyncSession) ->
     await session.delete(assessment)
     await session.flush()
     for model in (JobActivity, RiskFinding):
-        count = select(func.count()).select_from(model).where(model.org_id == org)  # type: ignore[attr-defined]
+        count = select(func.count()).select_from(model).where(model.org_id == org)
         assert (await session.execute(count)).scalar_one() == 0

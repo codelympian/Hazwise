@@ -31,6 +31,7 @@ class OrgKnowledge:
     activity_names: dict[str, str]
     hazard_ids: dict[str, uuid.UUID]
     hazard_names: dict[str, str]
+    hazard_descriptions: dict[str, str]  # what the hazard can do: a finding's consequences
     control_names: dict[str, str]
     rules: dict[str, RiskRule]  # by code, active only: the row a finding points at
 
@@ -114,6 +115,7 @@ async def load_knowledge(session: AsyncSession, org_id: uuid.UUID) -> OrgKnowled
         activity_names={a.code: a.name for a in activities},
         hazard_ids={h.code: h.id for h in hazards},
         hazard_names={h.code: h.name for h in hazards},
+        hazard_descriptions={h.code: h.description for h in hazards},
         control_names={c.code: c.name for c in controls},
         rules={rule.code: rule for rule, _ in rules},
     )

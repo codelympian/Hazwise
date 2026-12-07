@@ -14,6 +14,7 @@ from app.config import get_settings, worker_max_jobs
 from app.embeddings.base import ModelNotAvailableError
 from app.embeddings.fastembed_provider import get_embedding_provider
 from app.logging_config import configure_logging, get_logger
+from app.worker.assess import analyse_assessment, recover_stale_assessments
 from app.worker.extract import extract_incidents
 from app.worker.ingest import ingest_document, recover_stale_documents
 
@@ -36,8 +37,9 @@ async def startup(ctx: dict[str, Any]) -> None:
         ctx["embedder"] = None
         _log.error("embedding_model_unavailable", error=str(exc))
     _log.info("worker_startup", env=settings.app_env, embedder_ready=ctx["embedder"] is not None)
-    # Documents left in `processing` by a worker that died get picked up again.
+    # Documents and analyses left by a worker that died get picked up again.
     await recover_stale_documents(ctx)
+    await recover_stale_assessments(ctx)
 
 
 async def shutdown(ctx: dict[str, Any]) -> None:
@@ -50,9 +52,12 @@ class WorkerSettings:
         ingest_document,
         recover_stale_documents,
         extract_incidents,
+        analyse_assessment,
+        recover_stale_assessments,
     ]
     cron_jobs: ClassVar[list[Any]] = [
-        cron(recover_stale_documents, minute=set(range(0, 60, 5)), run_at_startup=False)
+        cron(recover_stale_documents, minute=set(range(0, 60, 5)), run_at_startup=False),
+        cron(recover_stale_assessments, minute=set(range(2, 60, 5)), run_at_startup=False),
     ]
     on_startup = startup
     on_shutdown = shutdown
