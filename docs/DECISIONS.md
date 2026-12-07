@@ -523,3 +523,17 @@ No rule lists the generator's exact variants. An ambiguous or unknown site is ke
 - Every rule response carries `base_score` and `base_level` from the org's matrix, so the UI never re-implements the banding.
 **Alternatives:** last write wins (silent lost edits); an `If-Match` header with ETags (the same idea, but harder to see in the UI code and the OpenAPI types); separate API validation (two definitions of "valid" that would drift).
 **Consequences:** The UI must send the version it loaded and handle a 409 by reloading. Creating two rules with the same code at the same moment gives one 201 and one 409 (the unique constraint backs up the check).
+
+## ADR-056 — Risk knowledge UI: one tabbed page, a taxonomy-picked rule editor, server-owned checks
+**Status:** Accepted · Phase 6
+**Context:** Engineers need to read the rules, the matrix and the taxonomy; admins need to edit rules and the matrix (ADR-050) without writing YAML or making a rule that can never fire.
+**Decision:**
+- `/risk-rules` has three tabs (Rules, Risk matrix, Taxonomy). The open tab is in the URL (`?tab=matrix`), so a link or a reload keeps it. Rule detail is `/risk-rules/[id]`; an admin creates a rule at `/risk-rules/new`.
+- The rule editor picks every code from the org's taxonomy (checkboxes and a hazard list), so a typo can't happen. It describes the second activity as one choice: one of a list, any other activity, or none (the rule then fires on a missing safeguard check). Zone and time are switched off without a second activity, since they compare two activities.
+- The form checks only that required fields are filled in, in plain words. Whether a rule makes sense (unknown codes, missing partner, conditions) stays with the server's seed checks (ADR-055), and their 422 problems are listed beside the form. There is one definition of a valid rule.
+- Levels shown for rules come from the server's banded cells. The matrix editor's preview bands the 5×5 grid from the draft bands, so a gap or an overlap shows as "No band" or "Medium and High" before saving; the server still decides.
+- After a save, the saved rule or matrix goes straight into the cache. A second edit then sends the new version instead of a stale one (which would give a needless 409).
+- Edit controls appear for admins only; the API enforces it anyway (403).
+- Accessibility (WCAG 2.2 AA): the matrix is a real table with row and column headers and a word in every cell; risk colour is a swatch or a light tint beside the level's name; focus moves into an editor when it opens and back to its button when it closes; `scroll-padding-top` keeps a focused control clear of the sticky top bar (2.4.11). The audit raised the shared tab component's inactive text to 4.5:1 and gave tab panels a focus ring.
+**Alternatives:** separate pages per section (more navigation for a small amount of data); free-text codes in the editor (typos, rules that never fire); repeating the seed checks in TypeScript (two definitions that drift).
+**Consequences:** A new taxonomy code appears in the editor as soon as the seeds are reloaded. Dark-mode tokens exist but the app has no theme switch yet, so only light mode is reachable and audited.
