@@ -6,10 +6,13 @@ from typing import Protocol
 from arq.connections import ArqRedis
 
 INGEST_TASK = "ingest_document"
+ANALYSE_TASK = "analyse_assessment"  # app/worker/assess.py
 
 
 class JobQueue(Protocol):
     async def enqueue_ingest(self, document_id: uuid.UUID) -> None: ...
+
+    async def enqueue_analysis(self, assessment_id: uuid.UUID) -> None: ...
 
 
 class ArqJobQueue:
@@ -18,3 +21,7 @@ class ArqJobQueue:
 
     async def enqueue_ingest(self, document_id: uuid.UUID) -> None:
         await self.pool.enqueue_job(INGEST_TASK, str(document_id))
+
+    async def enqueue_analysis(self, assessment_id: uuid.UUID) -> None:
+        # No job ID: the run's claim makes a duplicate delivery a no-op (ADR-063).
+        await self.pool.enqueue_job(ANALYSE_TASK, str(assessment_id))
