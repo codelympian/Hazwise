@@ -36,3 +36,28 @@ Use the matching skill when the situation comes up. Name it in your update when 
 - README and docs: writing-skills:google-dev-docs
 - Phase 8–9 final check: audit-suite:audit-as-prod-readiness
 - Stretch, hosted demo: huggingface-skills:huggingface-spaces
+
+### When skills overlap
+Several installed skills do the same job. Use only the one named here and skip the others, even when their descriptions match:
+- Debugging: superpowers:systematic-debugging
+- Tests: superpowers:test-driven-development with backend-design:testing-with-discernment
+- Code review: engineering:code-review
+- Design questions before a big step: mattpocock-skills:grill-me (not superpowers:brainstorming)
+- Planning: the phase plan in PROGRESS.md. Don't use writing-plans, to-spec, to-tickets, implement or wayfinder unless I ask.
+- Decisions: ADRs go in docs/DECISIONS.md with the next number, never docs/adr/, whichever skill writes them
+- Glossary: mattpocock-skills:domain-modeling, kept in CONTEXT.md
+- Final audit (Phase 9): claude-security:claude-security, audit-suite:audit-as-prod-readiness and design-skills:accessibility-audit, one per concern; don't also run audit-suite:full-audit. Optional: mattpocock-skills:improve-codebase-architecture.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for codelympian/SafeOps, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one root `CONTEXT.md` (created when first needed); ADRs live in `docs/DECISIONS.md`. See `docs/agents/domain.md`.
