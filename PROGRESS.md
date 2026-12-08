@@ -3,7 +3,7 @@
 _Last updated: 2026-12-08_
 
 ## Current phase
-**Phase 8, Overview, analytics and polish: in progress (steps 1–2 of 6 done).** Branch `phase-8`.
+**Phase 8, Overview, analytics and polish: in progress (steps 1–3 of 6 done).** Branch `phase-8`.
 
 ## Phase status
 | Phase | Status |
@@ -71,7 +71,12 @@ Decisions (chosen by the project owner): ADR-066 analytics (incident type; actua
   - 7 integration tests: every list and count against hand-written SQL for an engineer and a reviewer; the same worked out by hand (the planted cases: Medium only, signed off, the only Critical rejected, not run yet, the reviewer's own, org B); the 5-item cap with the total; another org; an empty org; no login. Red checks: counting rejected findings, including signed-off assessments, counting your own assessment as awaiting your review, documents without the org filter, undated incidents first, oldest first: each fails a test.
   - Against the dev data: 79 documents (78 ready, 1 failed: the text-less PDF), 90 incidents, 2 open assessments with High findings, 1 awaiting the reviewer.
   - The test data first broke a database rule (a decided finding needs its review time, ADR-062); the helper was fixed, not the rule. OpenAPI: 4 schemas and 1 path added, nothing changed.
-- [ ] 3. Analytics UI: Recharts (new dependency), four charts, each with a table of the same numbers, the SYNTHETIC DATA label, filters in the URL, and loading, empty and error states (dataviz skill).
+- [x] 3. Analytics UI: Recharts (new dependency), four charts, each with a table of the same numbers, the SYNTHETIC DATA label, filters in the URL, and loading, empty and error states (dataviz skill).
+  - `components/analytics/` (view, chart card, charts), `lib/analytics.ts`; `FilterSelect` moved to `components/filter-select.tsx` for reuse. Recharts 3.11.3 (with react-is) is the new dependency.
+  - Form first (dataviz): quarters as columns, zero-filled; type and factors as horizontal bars with the count at the tip (so no value axis), zeros labelled "0"; severity as paired columns, blue for actual and orange for potential, with a legend. Bars at most 24 px with a 4 px rounded end, a hairline grid, text only in text colours. New `--viz-*` tokens, checked with the dataviz validator against the light and dark cards (the lighter reference orange is under 3:1 on white, so both modes use #e76624). The risk colours stay reserved for ratings.
+  - One filter row (dates, site, Clear filters) in the URL; a reversed range is refused before asking the server. Each chart: Chart/Table switch (the table holds every number, so hover and keyboard tooltips only add detail), SYNTHETIC DATA label, a note on what it leaves out; a page note when a date range drops undated incidents. Skeletons on first load, dimmed and `aria-busy` on refetch, empty (link to Documents), no match (Clear filters), error (Retry).
+  - Tests: 9 helper tests, 13 component tests. Red checks: asking the server for a reversed range, always showing the synthetic label, hiding the notes, not marking a refetch busy, swapping the severity columns, never showing the empty state: each fails a test. Full frontend suite 174 passed.
+  - In the browser (production build, dev data, 90 incidents): light, dark, 320 px (no sideways scroll), keyboard tooltips; axe finds no WCAG 2.2 AA issues in any state. axe first flagged a height-capped table that scrolled without a Tab stop: the cap was removed. Looking at the render found three layout fixes: zero bars had no "0" (Recharts drops zero-size bars unless the bar has a custom shape), severity ticks hid at 320 px, descriptions squeezed beside the tabs.
 - [ ] 4. Overview UI: processing status, recent incidents, assessments needing attention, quick actions by role.
 - [ ] 5. UI pass over every page: loading, empty and error states, no button that does nothing, 320 px reflow, keyboard, WCAG 2.2 AA (design-skills:accessibility-audit).
 - [ ] 6. Verification, code review, PR, CI.
