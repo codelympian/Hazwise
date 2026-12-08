@@ -8,13 +8,21 @@ TEST_PASSWORD = "correct-horse-battery"
 
 
 class FakeQueue:
-    """Records enqueued ingestion jobs instead of sending them to Redis/Arq."""
+    """Records enqueued jobs instead of sending them to Redis/Arq. Set `broken` to make
+    enqueueing fail, as it does when Redis is down."""
 
     def __init__(self) -> None:
         self.ingest_jobs: list[uuid.UUID] = []
+        self.analysis_jobs: list[uuid.UUID] = []
+        self.broken = False
 
     async def enqueue_ingest(self, document_id: uuid.UUID) -> None:
         self.ingest_jobs.append(document_id)
+
+    async def enqueue_analysis(self, assessment_id: uuid.UUID) -> None:
+        if self.broken:
+            raise ConnectionError("redis unavailable")
+        self.analysis_jobs.append(assessment_id)
 
 
 async def register(

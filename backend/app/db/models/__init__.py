@@ -1,5 +1,6 @@
 """Import every model here so Alembic's autogenerate sees the full metadata."""
 
+from app.db.models.assessment import FindingEvidence, JobActivity, JobAssessment, RiskFinding
 from app.db.models.audit import AuditLog
 from app.db.models.conversation import Conversation, Feedback, Message
 from app.db.models.document import Document, DocumentChunk
@@ -30,12 +31,16 @@ __all__ = [
     "Document",
     "DocumentChunk",
     "Feedback",
+    "FindingEvidence",
     "Hazard",
     "Incident",
     "IncidentExtraction",
     "IncidentSource",
+    "JobActivity",
+    "JobAssessment",
     "Message",
     "Organization",
+    "RiskFinding",
     "RiskMatrixConfig",
     "RiskRule",
     "SafetyControl",

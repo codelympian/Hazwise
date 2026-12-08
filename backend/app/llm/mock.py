@@ -8,6 +8,8 @@ streaming, UI) can be exercised without a key. Its "insufficient evidence" decis
 is a crude word-overlap rule, so refusal numbers measured on mock mean nothing.
 """
 
+import html
+import json
 import re
 import time
 from collections.abc import AsyncIterator
@@ -58,6 +60,44 @@ def _best_sentence(passage: str, wanted: set[str]) -> str:
     ] or [" ".join(lines)]
     best = max(candidates, key=lambda c: (len(wanted & _content_words(c)), -candidates.index(c)))
     return best if len(best) <= 220 else best[:217].rstrip() + "..."
+
+
+FINDING_RE = re.compile(r'<finding id="(F\d+)">(.*?)</finding>', re.DOTALL)
+RATIONALE_RE = re.compile(r"<rationale>(.*?)</rationale>", re.DOTALL)
+EVIDENCE_REF_RE = re.compile(r'<evidence ref="(E\d+)"')
+HAZARD_LINE_RE = re.compile(r"^- ([a-z0-9_]+): (.+)$", re.MULTILINE)
+BLOCK_RE = r"<{0}>\n(.*?)\n</{0}>"
+
+
+def mock_explanations(prompt: str) -> str:
+    """Explain each finding with its rationale, citing its first evidence ref, and
+    suggest one risk: the first hazard not already found, on line 1 of the job."""
+    explanations = []
+    for key, body in FINDING_RE.findall(prompt):
+        rationale = RATIONALE_RE.search(body)
+        refs = EVIDENCE_REF_RE.findall(body)
+        if rationale and refs:
+            text = html.unescape(rationale.group(1)).strip()
+            explanations.append({"finding": key, "text": f"[MOCK] {text} [{refs[0]}]"})
+
+    hazards = re.search(BLOCK_RE.format("hazards"), prompt, re.DOTALL)
+    found = re.search(BLOCK_RE.format("already_found"), prompt, re.DOTALL)
+    found_text = found.group(1) if found else ""
+    suggestions = []
+    if '<line n="1">' in prompt and hazards:
+        for code, name in HAZARD_LINE_RE.findall(hazards.group(1)):
+            if f"(hazard: {name};" not in found_text:
+                suggestions.append(
+                    {
+                        "hazard": code,
+                        "lines": [1],
+                        "title": f"[MOCK] Suggested risk: {name}",
+                        "description": "[MOCK] Deterministic suggestion from the mock provider.",
+                        "consequences": "[MOCK] Not a real assessment.",
+                    }
+                )
+                break
+    return json.dumps({"explanations": explanations, "suggestions": suggestions})
 
 
 def _last_user_text(request: LLMRequest) -> str:
@@ -120,6 +160,15 @@ class MockProvider:
             text = mock_answer(prompt)
         elif request.purpose == "judge":
             text = '{"mock": true}'
+        elif request.purpose == "map_activities":
+            # No guessing: the string matcher already took what it could; the mock maps
+            # nothing else, so a mapping shown on mock always came from the taxonomy.
+            lines = len(re.findall(r'<line n="\d+">', prompt))
+            text = json.dumps(
+                {"mappings": [{"line": i, "code": "none"} for i in range(1, lines + 1)]}
+            )
+        elif request.purpose == "explain_findings":
+            text = mock_explanations(prompt)
         elif request.purpose == "extract":
             # The document is in the first user turn (later turns are repair requests).
             from app.incidents.mock_extract import mock_extraction

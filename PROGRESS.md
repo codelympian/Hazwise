@@ -1,9 +1,9 @@
 # PROGRESS
 
-_Last updated: 2026-12-07_
+_Last updated: 2026-12-08_
 
 ## Current phase
-**Phase 6, Risk knowledge engine: awaiting review.** PR #4 from `phase-6` (540 backend + 114 frontend tests), with the theme switch added at review.
+**Phase 8, Overview & analytics: not started.** Phase 7 approved and merged (PR #5).
 
 ## Phase status
 | Phase | Status |
@@ -14,8 +14,8 @@ _Last updated: 2026-12-07_
 | 3 Retrieval & eval harness | ✅ Approved 2026-12-05 (PR #1, merge 12d50ac) |
 | 4 HSE Assistant | ✅ Approved 2026-12-05 (PR #2, merge 55d5935; CI green, 206 + 38 tests) |
 | 5 Incident intelligence | ✅ Approved 2026-12-05 (PR #3, merge 3d8a8ef; CI green, 375 + 61 tests) |
-| 6 Risk engine | Awaiting review (PR #4; 540 + 114 tests) |
-| 7 Pre-job analysis | Not started |
+| 6 Risk engine | ✅ Approved 2026-12-07 (PR #4, merge 9e15137; CI green, 540 + 114 tests) |
+| 7 Pre-job analysis | ✅ Approved 2026-12-08 (PR #5; CI green, 640 + 152 tests, e2e passing) |
 | 8 Overview & analytics | Not started |
 | 9 Final eval & packaging | Not started |
 
@@ -58,6 +58,47 @@ _Last updated: 2026-12-07_
   - The reranker hurts on 400-token chunks (best MRR 0.736). On 250-token chunks it helps (MRR 0.851) at ~4 s/query.
 - **Models** (hybrid, 150-chunk sample): bge-small MRR 0.868, bge-base 0.830, bge-m3 0.838.
 - **Tests:** backend 145 (76 unit without DB + 69 integration), frontend 17. CI green on PR #1.
+
+## Phase 7 plan (tick as done)
+Decisions (chosen by the project owner): ADR-058 runs are worker jobs with polling, ADR-059 one structured LLM call per run, ADR-060 four-eyes sign-off, ADR-061 the e2e test runs in CI with the mock LLM. Everything is built and tested with the mock provider; a real-model run needs a cost estimate and approval first.
+- [x] 1. Migration 0007: `job_assessments` (with run status, failure reason, version for 409 on stale edits, token and cost totals), `job_activities`, `risk_findings`, `finding_evidence` (ERD §3). Review-migration and migration-safety first.
+  - Four new tables, no existing table altered. Migration review: nothing blocking; one redundant index removed. Up, down, up and `alembic check` clean. ADR-062: Postgres enforces the review rules (four eyes, residual only lower and with a reason, rule version recorded, same-org links), and document evidence is a snapshot without a chunk foreign key.
+  - 9 schema tests against real Postgres; neutralising the four-eyes and residual constraints fails exactly their two tests.
+- [x] 2. Activity mapping: free text → taxonomy code by exact name, then synonyms (the Phase 6 matcher), then an LLM fallback (fast tier, the answer restricted to the org's codes). The method is recorded, and the user confirms or changes each mapping before a run.
+  - `backend/app/assessments/mapping.py`: exact name or code, then the Phase 6 synonym matcher; a line naming two activities isn't guessed (its candidates are shown). The LLM fallback is one fast call for all unmapped lines, lines marked as data; a code outside the org's taxonomy, a skipped or repeated line number, an unreadable reply or an unreachable provider all leave the line unmapped. The mock maps nothing. 15 tests; removing the repeated-line guard or the taxonomy check fails its tests. The fake providers moved to `tests/fakes.py`.
+- [x] 3. Analysis pipeline (`backend/app/assessments/`), in spec §7.4 order: confirmed mapping → inherent hazards and rule findings (the Phase 6 detector) → evidence per finding (similar incidents by activity and hazard codes, and procedures, permits and JSAs by hybrid retrieval) with a computed evidence strength → the one LLM call (ADR-059) → matrix scores → saved findings. Worker job `analyse_assessment`, claimed atomically, with stale-run recovery and token and cost totals.
+  - `evidence.py` (incidents by shared codes and wording, with the reason; procedures by hybrid search; strength), `explain.py` (the one strong call: citations checked per finding with the Phase 4 validator, now `strip_citations`; fallback to the rationale; suggestions limited to the org's hazards and the job's lines; the mock answers it), `pipeline.py` and the worker job `analyse_assessment` with stale-run recovery. ADR-063.
+  - Tests: 9 + 10 unit, 2 + 8 integration (real Postgres, real embedder). Red checks: 4 on evidence scoring, 2 on SQL org scope and the doc-type filter, 6 on explanations, 6 on the run (token guard, claim, findings replaced, covered hazards, stale timeout, unconfirmed lines): each fails its test.
+  - Full backend suite: 598 passed (8 min). An unused `type: ignore` from step 1 removed.
+- [x] 4. API `/assessments`: create, history list, detail, edit while draft, activities, run, submit for review, review each finding (accept, edit, reject; residual severity and likelihood only with a reason), sign off. Org-scoped (404 across orgs), four-eyes (403), 409 on a stale view, audit log.
+  - `backend/app/api/assessments.py` with `app/schemas/assessments.py`, `app/db/repositories/assessments.py` and `app/assessments/workflow.py`: one module decides who may act in which state, shared with the `permissions` flags in the detail response. ADR-064.
+  - Mapping runs once per distinct line text; the LLM fallback runs outside any transaction (read, close, call, lock, re-check the version, write). Changing the lines or safeguard checks clears earlier findings. A queue outage marks the run failed and answers 503.
+  - Tests: 20 workflow unit tests, 20 API integration tests (the whole flow from create to sign-off with the worker job in-process and the audit trail checked; four eyes; another org gets 404 on every route; 409 on stale views, on edits while running or after submitting, and on a second Run; 422 for unconfirmed mappings, an unfinished run, undecided findings, residual rules, unknown codes, server-owned fields). Red checks: 4 on the workflow rules and 6 on the API (version check, review rules, org scope, queue failure, repeat mapping, findings kept): each fails its test.
+  - Debugging: a rollback (to keep the LLM call outside a transaction) expired the loaded taxonomy rows, and reading them afterwards failed (`MissingGreenlet`); plain copies are now taken before the rollback.
+  - OpenAPI exported and frontend types regenerated: 26 schemas and 7 paths added, nothing existing changed (checked by comparing the JSON). A new `ActivityOut` clashed with the risk API's and was renamed `JobActivityOut`; the file is written with LF endings, as CI regenerates and compares it.
+  - Full backend suite: 638 passed (6.8 min); ruff, mypy, frontend tsc clean.
+- [x] 5. UI: Job Risk Analysis stepper (details → activities with zone and time → existing controls and permits → run → findings sorted by level, with a matrix view → evidence → review and sign off), assessment history, disclaimer on every screen. WCAG 2.2 AA check.
+  - `/jobs` (history: status and author filters in the URL, highest risk, findings awaiting review), `/jobs/new` (step 1), `/jobs/[id]?step=…` (the seven steps as links, so back and forward work; focus moves to the step heading). `src/lib/assessments.ts` holds the hooks and the pure helpers; `src/components/jobs/`.
+  - The permission flags from the API decide every button; the client never guesses a role. Each change sends the version on screen and shows the saved assessment at once; a 409 reloads it with a message. The detail page polls only while a run is queued or running (ADR-058).
+  - Activities: editing a line's text drops its old match, so the server matches the new words; a line naming two activities shows its candidates; choosing an activity counts as confirming it. The run step lists what blocks a run, mirroring the server's 422s.
+  - Findings: everything spec §7.4 lists, with AI-suggested findings labelled and proposed controls marked "proposed, not yet agreed". Matrix view (dataviz skill): a real table, the count and the level word in each cell beside the band colour, a cell with findings is a button that lists them. Evidence links open the incident, or the document viewer at the cited page.
+  - Review: accept, edit (wording, proposed controls, a lower residual risk with a reason, checked before sending) or reject with a reason; a decided finding shows "Change decision". Sign-off stays disabled until every finding has a decision.
+  - Tests: 13 helper tests and 22 component tests. Red checks: 9 (lost re-matching, the step marker, the reject reason, residual above inherent, sign-off gating, matrix cell keys, run blockers, the decided state, permits as existing controls): each fails its test.
+  - WCAG 2.2 AA (design-skills:accessibility-audit): the whole flow driven in headless Edge with the mock LLM (engineer creates, matches, runs, submits; reviewer rejects, edits with a residual risk, accepts, signs off), axe on 18 states in light and dark and at 320 px, then a recheck of 8 pages: 0 violations, no horizontal scroll. Fixed: the account button was named "Account menu" but showed the user's name (2.5.3 Label in Name, there since Phase 1; earlier audits used axe's default rules, this one listed the WCAG tags); rejected findings were faded with opacity, dropping text to 4.2:1; the read-only activity table scrolled without keyboard access.
+  - The local check ran the api and worker with a temporary compose override forcing `LLM_PROVIDER=mock` (`.env` selects Anthropic); `.env` was not changed. It left two "(UI check)" assessments in the dev database, one reviewed and one in review.
+  - Flaky test watch: one full frontend run failed and its output was lost; four reruns passed (148 tests). The slowest test is the Phase 5 incidents-table URL test (2.9 s with a quiet CPU, real timers), the likeliest to hit the 5 s limit under load. Not changed without evidence.
+- [x] 6. Playwright end-to-end test (engineer creates and runs, reviewer reviews and signs off, the audit log shows the review) and its CI job.
+  - Audit trail first, because the test needs something to check: the detail response now carries `history` (ADR-065), shown on the review step as sentences ("Ravi Menon (demo): Rejected the finding “…”: reason"). 1 new API test (another assessment's entries never appear) and history checks in the flow test; red checks: dropping the findings' entries, reversing the order or the assessment filter each fail. 3 helper tests for the wording and a component test for the trail. OpenAPI and frontend types regenerated.
+  - `frontend/e2e/job-risk-analysis.spec.ts` (Playwright 1.65.2): the engineer creates a job with hot work and fuel transfer in the same zone, confirms both matches, adds a permit, runs it and sees the rule finding first and the AI suggestion labelled, then submits (and gets no review buttons). The reviewer rejects the AI suggestion with a reason, accepts the rest and signs off; the audit trail shows the submission, the rejection with its reason and the sign-off; the history page lists it as Reviewed. Each user has their own browser context.
+  - CI job `e2e` (ADR-061): Postgres and Redis services, migrate, demo seed without documents, the API and worker with the mock LLM, the production frontend build, then the test; on failure it uploads the Playwright report, the trace and the three logs. `make e2e` runs it locally.
+  - Local run: passed in 1.1 min against `pnpm build` + `pnpm start`. Red check: with the worker stopped, the test fails waiting for the findings, as it should. Lesson: against the dev server the laptop starved (every page compiled on first visit; the API's health checks timed out), so local e2e runs use the production build, as CI does.
+- [x] 7. Verification, code review, PR, CI.
+  - PR #5: CI green on the first run (backend 640 passed, frontend 152, e2e 1 passed in 1m33s). Approved by the project owner 2026-12-08.
+  - Verification (superpowers:verification-before-completion), fresh runs: backend ruff, mypy and the full suite (639 passed, 6.1 min), then 22 assessments API tests after the review fixes; frontend API types match, eslint, tsc, 152 tests, production build.
+  - Code review of the phase diff (engineering:code-review). The OpenAPI change only adds things (27 schemas, 7 paths, nothing changed or removed, checked as JSON). Two fixes, each with a test shown to fail first:
+    - A mapping call's tokens and cost were lost when the save after it was refused (someone saved meanwhile: 409). They now count on a refusal too.
+    - The history list counted every finding in the org on every request (and the page polls it every 2 s during a run). It now counts per listed assessment with a LATERAL subquery; the plan walks the (org, created_at) index and stops at the page (backend-design:query-discipline). Breaking the pending count fails the list test.
+  - Noted, not changed: a reviewer who edits a finding and then changes the decision to accept or reject keeps the edited wording and residual risk under the new decision (the audit trail records both steps); a residual risk can be lowered again but not removed.
 
 ## Phase 6 plan (tick as done)
 Decisions: ADR-048 control checklist for missing safeguards, ADR-049 detector semantics (blank zone or time = assumed match), ADR-050 admins edit rules and matrix, taxonomy via YAML, ADR-051 incident codes by synonym matching.

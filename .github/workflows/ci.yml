@@ -146,3 +146,116 @@ jobs:
 
       - name: Production build
         run: pnpm build
+
+  # ADR-061: the spec's end-to-end flow against the whole stack (API, worker, built
+  # frontend), with the mock LLM: no API key, no cost. Demo org only, no document corpus.
+  e2e:
+    name: End-to-end (full stack, mock LLM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: safeops
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: safeops_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h localhost -U safeops -d safeops_e2e"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+asyncpg://safeops:ci-only-password@localhost:5432/safeops_e2e
+      REDIS_URL: redis://localhost:6379/0
+      LLM_PROVIDER: mock
+      CORS_ORIGINS: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.9"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --frozen
+
+      # Same cache as the backend job: the worker embeds evidence queries offline.
+      - name: Cache pinned models
+        uses: actions/cache@v4
+        with:
+          path: backend/.cache/models
+          key: models-${{ hashFiles('backend/app/config.py', 'backend/app/embeddings/download.py') }}
+
+      - name: Download pinned models
+        working-directory: backend
+        run: uv run python -m app.embeddings.download
+
+      - name: Migrate and seed the demo org (no documents)
+        working-directory: backend
+        run: |
+          uv run alembic upgrade head
+          uv run python -m app.seed --no-documents
+
+      - name: Start the API and the worker
+        working-directory: backend
+        env:
+          HF_HUB_OFFLINE: "1"
+        run: |
+          nohup uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 > ../api.log 2>&1 &
+          nohup uv run arq app.worker.settings.WorkerSettings > ../worker.log 2>&1 &
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies and the browser
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+
+      - name: Build and start the frontend
+        working-directory: frontend
+        run: |
+          pnpm build
+          nohup pnpm start > ../web.log 2>&1 &
+
+      - name: Wait for the stack
+        run: |
+          for url in http://localhost:8000/health http://localhost:3000/login; do
+            for i in $(seq 1 60); do curl -fs -o /dev/null "$url" && break; sleep 2; done
+            curl -fs -o /dev/null "$url" || { echo "::error::$url did not come up"; exit 1; }
+          done
+
+      - name: Playwright end-to-end test
+        working-directory: frontend
+        run: pnpm e2e
+
+      - name: Keep the report and logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+            api.log
+            worker.log
+            web.log
+          retention-days: 7

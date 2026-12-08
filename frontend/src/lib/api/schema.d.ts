@@ -4,6 +4,161 @@
  */
 
 export interface paths {
+    "/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Assessments
+         * @description Assessment history, newest first.
+         */
+        get: operations["list_assessments_assessments_get"];
+        put?: never;
+        /**
+         * Create Assessment
+         * @description Start a draft. Any member of the org can; they become its author.
+         */
+        post: operations["create_assessment_assessments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assessments/{assessment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Assessment
+         * @description The assessment with its lines, findings (highest risk first) and evidence. The
+         *     page polls this while a run is queued or running.
+         */
+        get: operations["get_assessment_assessments__assessment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Assessment
+         * @description Edit a draft's details. Only the fields sent change. Changing the safeguard checks
+         *     changes what the rules see, so earlier findings are cleared.
+         */
+        patch: operations["update_assessment_assessments__assessment_id__patch"];
+        trace?: never;
+    };
+    "/assessments/{assessment_id}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace Activities
+         * @description Set the job's activity lines. New lines are mapped to the taxonomy (exact name,
+         *     synonyms, then one fast LLM call for the rest); every mapping starts unconfirmed.
+         *     Changing the lines clears earlier findings.
+         */
+        put: operations["replace_activities_assessments__assessment_id__activities_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assessments/{assessment_id}/findings/{finding_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Review Finding
+         * @description Accept, edit or reject one finding (a reviewer or admin who isn't the author). A
+         *     decision can be changed until sign-off. Residual risk: both values and a reason,
+         *     never above the inherent risk (§7.3).
+         */
+        patch: operations["review_finding_assessments__assessment_id__findings__finding_id__patch"];
+        trace?: never;
+    };
+    "/assessments/{assessment_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Assessment
+         * @description Queue an analysis (ADR-058). Poll the assessment until its run is done or failed.
+         *     A second click while one is queued or running gets 409, never a second run.
+         */
+        post: operations["run_assessment_assessments__assessment_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assessments/{assessment_id}/sign-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign Off Assessment
+         * @description Sign the assessment off once every finding has a decision (four eyes, ADR-060).
+         */
+        post: operations["sign_off_assessment_assessments__assessment_id__sign_off_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assessments/{assessment_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Assessment
+         * @description Send the analysed draft for review. It can't change after this.
+         */
+        post: operations["submit_assessment_assessments__assessment_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -554,6 +709,45 @@ export interface components {
          * @enum {string}
          */
         ActionStatus: "open" | "in_progress" | "closed";
+        /** ActivitiesUpdate */
+        ActivitiesUpdate: {
+            /** Activities */
+            activities: components["schemas"]["ActivityIn"][];
+            /** Expected Version */
+            expected_version: number;
+        };
+        /**
+         * ActivityIn
+         * @description One line of the job.
+         *
+         *     Mapping to the taxonomy: send `activity_code` to choose or keep a mapping, with
+         *     `confirmed: true` once the user has checked it. Leave the code empty on a new or
+         *     edited line and the server maps it (exact name, synonyms, then the LLM). A line
+         *     whose text is unchanged but whose code is now empty was cleared by the user: it
+         *     stays unmapped and isn't analysed.
+         */
+        ActivityIn: {
+            /** Activity Code */
+            activity_code?: string | null;
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed: boolean;
+            /** End Time */
+            end_time?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Raw Text */
+            raw_text: string;
+            /** Start Time */
+            start_time?: string | null;
+            /** Zone */
+            zone?: string | null;
+        };
         /** ActivityOut */
         ActivityOut: {
             /** Code */
@@ -566,6 +760,192 @@ export interface components {
             name: string;
             /** Synonyms */
             synonyms: string[];
+        };
+        /** AssessmentCreate */
+        AssessmentCreate: {
+            /**
+             * Controls In Place
+             * @default []
+             */
+            controls_in_place: string[];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Existing Controls
+             * @default
+             */
+            existing_controls: string;
+            /**
+             * Permits
+             * @default []
+             */
+            permits: components["schemas"]["Permit"][];
+            /** Planned End */
+            planned_end?: string | null;
+            /** Planned Start */
+            planned_start?: string | null;
+            /** Site */
+            site?: string | null;
+            /** Title */
+            title: string;
+        };
+        /**
+         * AssessmentEventOut
+         * @description One audit-log entry about the assessment or one of its findings (spec §7.4 step 8).
+         */
+        AssessmentEventOut: {
+            /** Action */
+            action: string;
+            actor: components["schemas"]["UserRefOut"] | null;
+            /** Changes */
+            changes: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finding Id */
+            finding_id: string | null;
+        };
+        /** AssessmentListItemOut */
+        AssessmentListItemOut: {
+            /** Analysed At */
+            analysed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            created_by: components["schemas"]["UserRefOut"] | null;
+            /** Finding Count */
+            finding_count: number;
+            /** Highest Level */
+            highest_level: ("Low" | "Medium" | "High" | "Critical") | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Pending Count */
+            pending_count: number;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            reviewer: components["schemas"]["UserRefOut"] | null;
+            run_status: components["schemas"]["RunStatus"];
+            /** Site */
+            site: string | null;
+            status: components["schemas"]["AssessmentStatus"];
+            /** Title */
+            title: string;
+        };
+        /** AssessmentListOut */
+        AssessmentListOut: {
+            /** Items */
+            items: components["schemas"]["AssessmentListItemOut"][];
+            /** Total */
+            total: number;
+        };
+        /** AssessmentOut */
+        AssessmentOut: {
+            /** Activities */
+            activities: components["schemas"]["JobActivityOut"][];
+            /** Analysed At */
+            analysed_at: string | null;
+            /** Controls In Place */
+            controls_in_place: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            created_by: components["schemas"]["UserRefOut"] | null;
+            /** Description */
+            description: string;
+            /** Existing Controls */
+            existing_controls: string;
+            /** Explanation Error */
+            explanation_error: string | null;
+            /** Findings */
+            findings: components["schemas"]["FindingOut"][];
+            /** History */
+            history: components["schemas"]["AssessmentEventOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Llm Model */
+            llm_model: string | null;
+            /** Mapping Error */
+            mapping_error?: string | null;
+            /** Pending Count */
+            pending_count: number;
+            permissions: components["schemas"]["PermissionsOut"];
+            /** Permits */
+            permits: components["schemas"]["Permit"][];
+            /** Planned End */
+            planned_end: string | null;
+            /** Planned Start */
+            planned_start: string | null;
+            /** Prompt Version */
+            prompt_version: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            reviewer: components["schemas"]["UserRefOut"] | null;
+            /** Run Error */
+            run_error: string | null;
+            /** Run Started At */
+            run_started_at: string | null;
+            run_status: components["schemas"]["RunStatus"];
+            /** Sign Off Note */
+            sign_off_note: string | null;
+            /** Site */
+            site: string | null;
+            status: components["schemas"]["AssessmentStatus"];
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            usage: components["schemas"]["UsageOut"];
+            /** Version */
+            version: number;
+        };
+        /**
+         * AssessmentStatus
+         * @enum {string}
+         */
+        AssessmentStatus: "draft" | "in_review" | "reviewed";
+        /**
+         * AssessmentUpdate
+         * @description Only the fields sent change (a draft, by its author or an admin).
+         */
+        AssessmentUpdate: {
+            /** Controls In Place */
+            controls_in_place?: string[] | null;
+            /** Description */
+            description?: string | null;
+            /** Existing Controls */
+            existing_controls?: string | null;
+            /** Expected Version */
+            expected_version: number;
+            /** Permits */
+            permits?: components["schemas"]["Permit"][] | null;
+            /** Planned End */
+            planned_end?: string | null;
+            /** Planned Start */
+            planned_start?: string | null;
+            /** Site */
+            site?: string | null;
+            /** Title */
+            title?: string | null;
         };
         /** Band */
         Band: {
@@ -643,6 +1023,13 @@ export interface components {
             /** Section */
             section: string;
         };
+        /** CodeNameOut */
+        CodeNameOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
         /** Conditions */
         Conditions: {
             /**
@@ -656,6 +1043,11 @@ export interface components {
              */
             time_overlap: boolean;
         };
+        /**
+         * Confidence
+         * @enum {string}
+         */
+        Confidence: "high" | "medium" | "low";
         /** ControlOut */
         ControlOut: {
             /** Code */
@@ -869,6 +1261,36 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** EvidenceOut */
+        EvidenceOut: {
+            /** Document Id */
+            document_id: string | null;
+            evidence_type: components["schemas"]["EvidenceType"];
+            /** Excerpt */
+            excerpt: string;
+            /** Explanation */
+            explanation: string;
+            /** Incident Id */
+            incident_id: string | null;
+            /** Page */
+            page: number | null;
+            /** Ref */
+            ref: string;
+            /** Score */
+            score: number;
+            /** Title */
+            title: string;
+        };
+        /**
+         * EvidenceStrength
+         * @enum {string}
+         */
+        EvidenceStrength: "strong" | "some" | "none";
+        /**
+         * EvidenceType
+         * @enum {string}
+         */
+        EvidenceType: "incident" | "chunk";
         /** ExtractionOut */
         ExtractionOut: {
             /** Attempts */
@@ -975,6 +1397,88 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** FindingOut */
+        FindingOut: {
+            /** Activity Ids */
+            activity_ids: string[];
+            /** Citations */
+            citations: string[];
+            confidence: components["schemas"]["Confidence"];
+            /** Description */
+            description: string;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceOut"][];
+            evidence_strength: components["schemas"]["EvidenceStrength"];
+            hazard: components["schemas"]["CodeNameOut"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            inherent: components["schemas"]["ScoreOut"] | null;
+            /** Potential Consequences */
+            potential_consequences: string;
+            residual: components["schemas"]["ScoreOut"] | null;
+            /** Residual Reason */
+            residual_reason: string | null;
+            review_status: components["schemas"]["FindingReview"];
+            /** Reviewed At */
+            reviewed_at: string | null;
+            reviewed_by: components["schemas"]["UserRefOut"] | null;
+            /** Reviewer Note */
+            reviewer_note: string | null;
+            /** Rule Code */
+            rule_code: string | null;
+            /** Rule Version */
+            rule_version: number | null;
+            source: components["schemas"]["FindingSource"];
+            /** Suggested Controls */
+            suggested_controls: string[];
+            /** Title */
+            title: string;
+            /** Why Flagged */
+            why_flagged: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * FindingReview
+         * @enum {string}
+         */
+        FindingReview: "pending" | "accepted" | "edited" | "rejected";
+        /**
+         * FindingReviewIn
+         * @description A reviewer's decision on one finding. `edit` may change the wording, the proposed
+         *     controls and the residual risk (both values and a reason, never above inherent).
+         */
+        FindingReviewIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "accept" | "edit" | "reject";
+            /** Description */
+            description?: string | null;
+            /** Expected Version */
+            expected_version: number;
+            /** Note */
+            note?: string | null;
+            /** Residual Likelihood */
+            residual_likelihood?: number | null;
+            /** Residual Reason */
+            residual_reason?: string | null;
+            /** Residual Severity */
+            residual_severity?: number | null;
+            /** Suggested Controls */
+            suggested_controls?: string[] | null;
+            /** Title */
+            title?: string | null;
+        };
+        /**
+         * FindingSource
+         * @enum {string}
+         */
+        FindingSource: "rule" | "taxonomy" | "ai_suggested";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1224,6 +1728,32 @@ export interface components {
          * @enum {string}
          */
         IncidentType: "injury" | "near_miss" | "property_damage" | "environmental" | "fire" | "gas_release" | "other";
+        /** JobActivityOut */
+        JobActivityOut: {
+            activity: components["schemas"]["CodeNameOut"] | null;
+            /** Candidates */
+            candidates: components["schemas"]["CodeNameOut"][];
+            /** End Time */
+            end_time: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mapping Confirmed */
+            mapping_confirmed: boolean;
+            mapping_method: components["schemas"]["MappingMethod"] | null;
+            /** Notes */
+            notes: string;
+            /** Position */
+            position: number;
+            /** Raw Text */
+            raw_text: string;
+            /** Start Time */
+            start_time: string | null;
+            /** Zone */
+            zone: string | null;
+        };
         /** LikelihoodLevel */
         LikelihoodLevel: {
             /** Description */
@@ -1249,6 +1779,11 @@ export interface components {
             /** Password */
             password: string;
         };
+        /**
+         * MappingMethod
+         * @enum {string}
+         */
+        MappingMethod: "exact" | "synonym" | "llm" | "manual";
         /** MatrixCellOut */
         MatrixCellOut: {
             /**
@@ -1372,6 +1907,29 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
+        };
+        /** PermissionsOut */
+        PermissionsOut: {
+            /** Can Edit */
+            can_edit: boolean;
+            /** Can Review */
+            can_review: boolean;
+            /** Can Run */
+            can_run: boolean;
+            /** Can Sign Off */
+            can_sign_off: boolean;
+            /** Can Submit */
+            can_submit: boolean;
+        };
+        /** Permit */
+        Permit: {
+            /**
+             * Reference
+             * @default
+             */
+            reference: string;
+            /** Type */
+            type: string;
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -1541,6 +2099,25 @@ export interface components {
              */
             controls_missing_any: string[];
         };
+        /**
+         * RunStatus
+         * @enum {string}
+         */
+        RunStatus: "idle" | "queued" | "running" | "done" | "failed";
+        /** ScoreOut */
+        ScoreOut: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "Low" | "Medium" | "High" | "Critical";
+            /** Likelihood */
+            likelihood: number;
+            /** Score */
+            score: number;
+            /** Severity */
+            severity: number;
+        };
         /** SearchHitOut */
         SearchHitOut: {
             /** Body */
@@ -1619,6 +2196,13 @@ export interface components {
             level: number;
             /** People */
             people: string;
+        };
+        /** SignOffIn */
+        SignOffIn: {
+            /** Expected Version */
+            expected_version: number;
+            /** Note */
+            note?: string | null;
         };
         /** SimilarIncidentOut */
         SimilarIncidentOut: {
@@ -1738,6 +2322,15 @@ export interface components {
             /** Hazards */
             hazards: components["schemas"]["HazardOut"][];
         };
+        /** UsageOut */
+        UsageOut: {
+            /** Cost Usd */
+            cost_usd: string;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+        };
         /** UserOut */
         UserOut: {
             /** Email */
@@ -1784,6 +2377,11 @@ export interface components {
              */
             expected_updated_at: string;
         };
+        /** VersionIn */
+        VersionIn: {
+            /** Expected Version */
+            expected_version: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -1793,6 +2391,594 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_assessments_assessments_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["AssessmentStatus"] | null;
+                mine?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentListOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_assessment_assessments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssessmentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_assessment_assessments__assessment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_assessment_assessments__assessment_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssessmentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_activities_assessments__assessment_id__activities_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivitiesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_finding_assessments__assessment_id__findings__finding_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: string;
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_assessment_assessments__assessment_id__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_off_assessment_assessments__assessment_id__sign_off_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignOffIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_assessment_assessments__assessment_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     login_auth_login_post: {
         parameters: {
             query?: never;

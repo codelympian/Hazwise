@@ -8,7 +8,7 @@ COMPOSE := docker compose
 EVAL_FAST_FLOOR ?= 0.9
 
 .PHONY: help env install dev up down logs ps migrate seed reembed recode download-models \
-        download-models-local synthetic test test-backend test-frontend lint check-ignored \
+        download-models-local synthetic test test-backend test-frontend e2e lint check-ignored \
         lint-backend lint-frontend format api-types eval eval-fast eval-models eval-table \
         eval-assistant eval-assistant-smoke eval-extraction eval-extraction-smoke eval-risk eval-codes
 
@@ -74,10 +74,13 @@ test-unit: ## Fast backend unit tests: no Postgres/Redis needed (models from dow
 test-frontend: ## Frontend unit/component tests
 	cd frontend && pnpm test
 
+e2e: ## Playwright end-to-end test (needs the stack up with LLM_PROVIDER=mock, the demo seed, and the frontend on :3000)
+	cd frontend && pnpm e2e
+
 lint: check-ignored lint-backend lint-frontend ## Lint, format-check and type-check everything
 
 check-ignored: ## Fail if any source file is accidentally git-ignored (it would be missing from clones and CI)
-	@bad=$$(git ls-files --others --ignored --exclude-standard -- backend/app backend/alembic backend/tests frontend/src scripts data | grep -vE '__pycache__|\.pyc$$' || true); \
+	@bad=$$(git ls-files --others --ignored --exclude-standard -- backend/app backend/alembic backend/tests frontend/src frontend/e2e scripts data | grep -vE '__pycache__|\.pyc$$' || true); \
 	if [ -n "$$bad" ]; then echo "These source files are git-ignored:"; echo "$$bad"; exit 1; fi; \
 	echo "check-ignored: no source files are ignored"
 

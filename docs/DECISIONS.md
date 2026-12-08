@@ -549,3 +549,76 @@ No rule lists the generator's exact variants. An ambiguous or unknown site is ke
 - The dark audit found loading placeholders that put `aria-label` on a plain `div`, which screen readers ignore (WCAG 4.1.2). This was true in light mode too, since Phase 2. All 11 now use `role="status"` with `aria-busy`, covered by one test per placeholder.
 **Alternatives:** a two-state toggle (loses "follow my device", the right default); a theme saved per user on the server (a migration and an endpoint for a display preference, and a flash until the session loads); `prefers-color-scheme` only, without a choice (no way to pick light on a dark device).
 **Consequences:** Both themes are now reachable and audited. A new colour must be checked in both themes. The login page follows the stored choice or the device, but has no switch of its own.
+
+## ADR-058 — An analysis runs as a worker job; the page polls its status
+**Status:** Accepted · Phase 7 (chosen by the project owner)
+**Context:** One run maps activities, runs the detector, retrieves evidence for each finding and calls the LLM. With a real model that takes about 10–40 seconds.
+**Decision:** `POST /assessments/{id}/run` queues an Arq job and returns at once. The assessment records the run's status (`queued → running → done | failed`, with the failure reason), and the page polls it, like document ingestion (ADR-024) and incident extraction (ADR-044). The job claims the run atomically, so a duplicate or retried job does nothing.
+**Alternatives:** doing the work inside the request (least code, but a 40-second request, lost on a reload or proxy timeout); streaming progress over SSE like the assistant (best feedback, most code, and an interrupted stream still needs saving somewhere).
+**Consequences:** Leaving the page doesn't lose a run. The run status needs columns, a polling hook and a stale-run recovery like ingestion's. The worker must be restarted after backend edits.
+
+## ADR-059 — One structured LLM call explains every finding and proposes AI-suggested risks
+**Status:** Accepted · Phase 7 (chosen by the project owner)
+**Context:** Spec §7.4 step 5: the LLM explains each rule finding using only its rationale and evidence, with citations, and may propose extra risks that start at low confidence.
+**Decision:** One strong-tier request per run carries every finding's rule rationale and its own numbered evidence, marked as data, never instructions. A JSON schema returns one explanation per finding and a list of AI-suggested risks. Each explanation's citations are checked against *that finding's* evidence, reusing the Phase 4 validator. An invalid citation is removed, and an explanation left with no valid citation falls back to the rule's rationale. AI-suggested risks are saved with source `ai_suggested`, confidence `low` and review status `pending`, and need a reviewer's acceptance. The LLM never sets scores: they come from the rule and the matrix.
+**Alternatives:** one call per finding (smaller prompts, isolated failures, but N times the cost and a separate call for suggestions).
+**Consequences:** About one call per run, and one prompt version to evaluate. If the call fails, the run still saves the deterministic findings with their rule rationale, and the page says the explanations are missing.
+
+## ADR-060 — Four eyes: a reviewer or admin who didn't create the assessment signs it off
+**Status:** Accepted · Phase 7 (chosen by the project owner)
+**Context:** Spec §7.4 step 8: a reviewer accepts, edits or rejects each finding and signs off; only a reviewer can lower residual risk, with a reason (§7.3).
+**Decision:** Review actions and sign-off need the `reviewer` or `admin` role and a user other than the assessment's creator. The API enforces both (403) and tests both. Every review action and the sign-off are written to the audit log with before and after values.
+**Alternatives:** any reviewer or admin, including the creator (simpler to demo with one login, but someone could approve their own assessment).
+**Consequences:** The demo needs two logins to sign off (engineer creates, reviewer reviews). Both already exist.
+
+## ADR-061 — The end-to-end test runs in CI against the full stack with the mock LLM
+**Status:** Accepted · Phase 7 (chosen by the project owner)
+**Context:** The spec asks for one Playwright test: log in → create job → run analysis → review → save.
+**Decision:** A third CI job starts Postgres, Redis, the API, the worker and the built frontend, seeds the demo org with the mock LLM provider, and runs the test on every PR.
+**Alternatives:** run it locally only with `make e2e` (no CI time, but nothing stops it going stale).
+**Consequences:** About 5–8 more CI minutes per push, and a job to maintain. The test needs no API key and costs nothing.
+
+## ADR-062 — Assessment schema: the database enforces the review rules; document evidence is a snapshot
+**Status:** Accepted · Phase 7 (migration 0007)
+**Context:** The ERD (§3) planned `finding_evidence.chunk_id` as a foreign key, and left the review rules to the API.
+**Decision:**
+- Document evidence stores the document (same-org foreign key), the chunk id *without* a foreign key, and a snapshot: title, excerpt, page. Reprocessing a document deletes and rebuilds its chunks (ADR-024), so a foreign key would either block reprocessing or erase what a reviewer signed off. Phase 4 stores assistant citations the same way.
+- Postgres checks the rules it can: a reviewed assessment names its reviewer and time; the reviewer isn't the creator (ADR-060); residual severity and likelihood are set together with a reason, only on a scored finding, and never above inherent; a rule finding records the rule's id, code and version as it was when it fired; evidence points at exactly one incident or document; child rows belong to the same org as their parent.
+- Each finding's evidence has a short ref (`E1`, `E2`, unique per finding): what the LLM cites and the validator checks.
+**Alternatives:** the ERD's chunk foreign key (`ON DELETE SET NULL` loses the evidence silently; `CASCADE` deletes it); review rules in API code only (one bug away from a self-approved assessment).
+**Consequences:** A snapshot can be older than the document it came from; the evidence panel shows the date of the run. Nine schema tests run against real Postgres.
+
+## ADR-063 — Analysis runs: evidence strength from the data, LLM limited to rule findings, runs safe to repeat
+**Status:** Accepted · Phase 7 (step 3)
+**Context:** ADR-058 and ADR-059 fixed the shape (worker job, one LLM call). Left open: what "strong" evidence means, which findings the LLM sees, what a taxonomy-only hazard becomes, and what happens when a job is delivered twice, dies, or is taken over.
+**Decision:**
+- **Evidence** per finding: up to 3 past incidents of the same org that share the finding's hazard or one of its activities, ranked 0.35 same hazard + 0.35 share of its activities + 0.30 similar wording (the ADR-043 rescale), floor 0.30, each with a computed reason ("same hazard: …; same activity: …"); up to 2 procedures, permits or JSAs from hybrid retrieval (no reranker, to spare the CPU). An incident sharing neither hazard nor activity is never evidence, however close its wording.
+- **Strength:** `strong` when a past incident had the same hazard during the same activity; `some` for any other evidence; `none` when nothing was found. Computed, never the LLM's.
+- **Findings:** rule findings (scored by the matrix; confidence `high`, or `medium` when a zone or time condition was assumed); taxonomy hazards no rule covers (unscored, `medium`, keep their taxonomy rationale); AI suggestions (unscored, `low`, no evidence). Potential consequences come from the hazard's taxonomy description, except for suggestions. Only confirmed mappings are analysed.
+- **The LLM** explains rule findings that have evidence; all findings are listed to it so suggestions don't repeat them, and a suggestion naming a hazard already found on the same line is dropped.
+- **Run safety:** one UPDATE claims a `queued` run (or a `running` one older than the job timeout) and stamps `run_started_at` as the run's token; no transaction is open during the LLM call; the save is one transaction that applies only if the row still carries that token, and replaces the previous findings. A cron (every 5 minutes, and at startup) queues stale runs again. An LLM failure doesn't fail the run: findings keep their rationale and the reason is saved; any other error fails the run with a plain message naming the job.
+**Alternatives:** strength from the evidence count (a pile of loosely related incidents would read as strong); sending taxonomy findings to the LLM too (a bigger, costlier prompt to restate taxonomy text); a lock held for the whole run (a transaction open across a slow LLM call).
+**Consequences:** A run taken over while waiting on the model writes nothing, and its tokens aren't added to the totals (logged instead). Token and cost totals add up across runs.
+
+## ADR-064 — Assessments API: who edits, how mapping is saved, when findings are cleared
+**Status:** Accepted · Phase 7 (step 4)
+**Context:** ADR-060 fixed who reviews. The API also needed rules for editing drafts, saving activity mappings without repeat LLM calls, keeping findings in step with the job, and concurrent edits.
+**Decision:**
+- **One rule book.** `app/assessments/workflow.py` decides who may do what in which state, and returns 403 (who you are), 409 (the state) or 422 (what's missing). The endpoints raise those answers, and the detail response shows the same answers as `permissions` flags, so the buttons offered and the rules enforced can't drift apart.
+- **Drafts** are changed by their author or an admin, never while a run is queued or running. Any member of the org can read any assessment in it; another org gets 404.
+- **Every write** locks the row and checks `expected_version` (409 if it moved on), bumps the version and writes the audit entry in the same transaction. A save that changes nothing makes no version and no audit entry.
+- **Activity mapping runs once per distinct line text.** A new or edited line is mapped (exact name, synonyms, then one fast LLM call for the rest), and every mapping starts unconfirmed. A line whose text is unchanged keeps its earlier result, so echoing the page back never calls the model; if the user clears a mapping it stays cleared. The LLM call runs between two transactions: read and resolve, close, call, then lock and re-check the version before writing. Its tokens and cost count towards the assessment's totals.
+- **Findings follow their inputs.** Changing the activity lines or the safeguard checks deletes earlier findings and resets the run to `idle`. Editing the title, description or existing-controls text doesn't (they only shape the wording).
+- **Runs** need at least one confirmed, mapped line and no unconfirmed mapping; unmapped lines are allowed and not analysed. The run is queued after its commit. If queuing fails, the run is marked failed with a plain message, the API answers 503, and the user can run it again.
+- **Review:** a decision on a finding can be changed until sign-off. `reject` needs a note. `edit` may change the wording, the proposed controls and the residual risk (both values and a reason, never above inherent, only on a scored finding). Sign-off needs every finding decided.
+**Alternatives:** map on every save (an LLM call per save of an unchanged page); keep findings after input changes, marked stale (a reviewer could sign off findings that describe a different job); per-finding versions (fewer 409s while reviewing quickly, but a second concurrency scheme to explain).
+**Consequences:** No "send back for changes" path yet: a reviewer who disagrees rejects findings with notes and signs off, and the author starts a new assessment. While reviewing, each decision returns the new version, so the page must use it for the next one.
+
+## ADR-065 — The assessment's audit trail comes with the detail response, capped at 100 entries
+**Status:** Accepted · Phase 7 (step 6)
+**Context:** The spec's end-to-end flow ends with "the audit log shows the review". Every assessment write already went to `audit_log` (ADR-064), with finding reviews under `risk_finding`, but nothing read it back.
+**Decision:**
+- `GET /assessments/{id}` returns `history`: the audit entries for the assessment and for its current findings, newest first, at most 100. It is one query on the existing `ix_audit_log_org_entity` index, and the actors' names come from the same user lookup as the rest of the page.
+- The review step shows each entry as a sentence: who, when, what was decided and why (for example, the reject reason or the sign-off note). An action the UI doesn't know yet is shown by its name rather than hidden.
+**Alternatives:** a separate, paginated `/assessments/{id}/history` endpoint (one more request and cache entry for a list that is short today; worth adding if trails grow past 100); showing the raw audit JSON (exact, but not readable by a reviewer).
+**Consequences:** The detail response grows by up to 100 small entries, and it is polled every 2 s during a run. Only current findings are matched. Reviews happen after submission, and nothing returns a submitted assessment to draft, so a re-run can't delete a reviewed finding today. A future "send back for changes" path would need the query to include earlier finding ids.
