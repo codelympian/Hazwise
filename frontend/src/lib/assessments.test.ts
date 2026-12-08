@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   activitiesBody,
+  eventLabel,
   type Assessment,
   editLineText,
   emptyLine,
@@ -179,5 +180,33 @@ describe("findings", () => {
   it("says an AI-suggested finding came from the model", () => {
     const lines = whyLines(finding({ source: "ai_suggested" }), () => "", (c) => c);
     expect(lines[0]).toMatch(/Suggested by the AI model/);
+  });
+});
+
+describe("audit trail", () => {
+  const event = (action: string, changes: Record<string, unknown> = {}, finding_id: string | null = null) => ({
+    action,
+    actor: { id: "u2", full_name: "Ravi Menon (demo)" },
+    finding_id,
+    changes,
+    created_at: "2026-12-08T09:00:00Z",
+  });
+  const titles = new Map([["f1", "Hot work near fuel transfer"]]);
+
+  it("names a finding's review with the decision and the reason", () => {
+    expect(
+      eventLabel(event("assessment.finding_reviewed", { review_status: "rejected", reviewer_note: "Isolated" }, "f1"), titles),
+    ).toBe("Rejected the finding “Hot work near fuel transfer”: Isolated");
+  });
+
+  it("says when a change cleared the findings", () => {
+    expect(eventLabel(event("assessment.updated", { findings_cleared: true }), titles)).toBe(
+      "Changed the job details (earlier findings cleared)",
+    );
+  });
+
+  it("includes the sign-off note, and shows an unknown action as it is", () => {
+    expect(eventLabel(event("assessment.signed_off", { note: "OK" }), titles)).toBe("Signed off: OK");
+    expect(eventLabel(event("assessment.something_new"), titles)).toBe("assessment.something_new");
   });
 });

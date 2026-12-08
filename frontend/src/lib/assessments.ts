@@ -20,6 +20,7 @@ export type FindingSource = components["schemas"]["FindingSource"];
 export type FindingReview = components["schemas"]["FindingReview"];
 export type EvidenceStrength = components["schemas"]["EvidenceStrength"];
 export type MappingMethod = components["schemas"]["MappingMethod"];
+export type AssessmentEvent = components["schemas"]["AssessmentEventOut"];
 
 export const STATUS_LABELS: Record<AssessmentStatus, string> = {
   draft: "Draft",
@@ -274,6 +275,36 @@ export function lineLabeller(lines: JobActivity[]): (id: string) => string {
     const line = byId.get(id);
     return line ? `line ${line.position + 1} (${line.raw_text})` : "a removed line";
   };
+}
+
+// ------------------------------------------------------------------ audit trail
+
+const ACTION_LABELS: Record<string, string> = {
+  "assessment.created": "Created the assessment",
+  "assessment.updated": "Changed the job details",
+  "assessment.activities_updated": "Changed the activities",
+  "assessment.run_requested": "Ran the analysis",
+  "assessment.submitted": "Submitted for review",
+  "assessment.signed_off": "Signed off",
+};
+const DECISION_LABELS: Record<string, string> = { accepted: "Accepted", edited: "Edited", rejected: "Rejected" };
+
+/** One audit-log entry in words. Unknown actions are shown as they are, never hidden. */
+export function eventLabel(event: AssessmentEvent, findingTitles: Map<string, string>): string {
+  const changes = event.changes as Record<string, unknown>;
+  const text = (key: string) => (typeof changes[key] === "string" && changes[key] ? (changes[key] as string) : null);
+  if (event.action === "assessment.finding_reviewed") {
+    const status = text("review_status");
+    const verb = (status && DECISION_LABELS[status]) ?? "Reviewed";
+    const title = event.finding_id ? findingTitles.get(event.finding_id) : undefined;
+    const note = text("reviewer_note");
+    return `${verb} the finding${title ? ` “${title}”` : ""}${note ? `: ${note}` : ""}`;
+  }
+  const label = ACTION_LABELS[event.action];
+  if (!label) return event.action;
+  if (event.action === "assessment.updated" && changes.findings_cleared) return `${label} (earlier findings cleared)`;
+  if (event.action === "assessment.signed_off" && text("note")) return `${label}: ${text("note")}`;
+  return label;
 }
 
 // ------------------------------------------------------------------ queries

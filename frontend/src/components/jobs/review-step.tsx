@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ApiError } from "@/lib/api/client";
 import {
   type Assessment,
+  eventLabel,
   type Finding,
   type FindingReviewIn,
   type StepId,
@@ -28,6 +29,26 @@ import { failure } from "./setup-steps";
 const UNSET = "unset";
 
 export function ReviewStep({
+  assessment,
+  taxonomy,
+  matrix,
+  goTo,
+}: {
+  assessment: Assessment;
+  taxonomy: Taxonomy;
+  matrix: Matrix | undefined;
+  goTo: (step: StepId) => void;
+}) {
+  const a = assessment;
+  return (
+    <div className="flex flex-col gap-6">
+      <ReviewBody assessment={a} taxonomy={taxonomy} matrix={matrix} goTo={goTo} />
+      <AuditTrail assessment={a} />
+    </div>
+  );
+}
+
+function ReviewBody({
   assessment,
   taxonomy,
   matrix,
@@ -101,6 +122,35 @@ export function ReviewStep({
       ))}
       <SignOffPanel assessment={a} />
     </div>
+  );
+}
+
+/** Who did what, newest first, from the audit log (spec §7.4 step 8). */
+export function AuditTrail({ assessment }: { assessment: Assessment }) {
+  const titles = new Map(assessment.findings.map((f) => [f.id, f.title]));
+  return (
+    <section aria-labelledby="audit-heading" className="flex flex-col gap-2 border-t pt-4">
+      <h3 id="audit-heading" className="font-semibold">
+        Audit trail
+      </h3>
+      {assessment.history.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nothing recorded yet.</p>
+      ) : (
+        <ol className="flex flex-col gap-1.5 text-sm">
+          {assessment.history.map((event, i) => (
+            <li key={`${event.created_at}-${i}`} className="flex flex-wrap gap-x-2">
+              <time dateTime={event.created_at} className="font-mono text-xs leading-5 text-muted-foreground">
+                {new Date(event.created_at).toLocaleString()}
+              </time>
+              <span>
+                <span className="font-medium">{event.actor?.full_name ?? "A former user"}</span>:{" "}
+                {eventLabel(event, titles)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }
 

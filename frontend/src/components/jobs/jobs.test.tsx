@@ -141,6 +141,7 @@ function assessment(overrides: Partial<Assessment> = {}): Assessment {
     pending_count: 0,
     permissions: PERMS,
     mapping_error: null,
+    history: [],
     ...overrides,
   };
 }
@@ -345,6 +346,27 @@ describe("review", () => {
     expect(screen.queryByRole("button", { name: /Accept/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Change decision" }));
     expect(screen.getByRole("button", { name: /Reject/ })).toBeInTheDocument();
+  });
+
+  it("shows the audit trail with who did what", () => {
+    const a = inReview(
+      {},
+      {
+        history: [
+          {
+            action: "assessment.submitted",
+            actor: { id: "u1", full_name: "Erin Engineer" },
+            finding_id: null,
+            changes: { status: "in_review" },
+            created_at: "2026-12-08T09:00:00Z",
+          },
+        ],
+      },
+    );
+    renderWithQuery(<ReviewStep assessment={a} taxonomy={TAXONOMY} matrix={MATRIX} goTo={noop} />);
+    const trail = screen.getByRole("region", { name: "Audit trail" });
+    expect(within(trail).getByText("Erin Engineer")).toBeInTheDocument();
+    expect(within(trail).getByText(/Submitted for review/)).toBeInTheDocument();
   });
 
   it("keeps sign-off disabled until every finding has a decision", () => {
