@@ -49,14 +49,20 @@ export function ProvenanceBadge({ provenance }: { provenance: MetadataField["pro
   );
 }
 
-export function SyntheticBadge() {
+export function SyntheticBadge({
+  label = "SYNTHETIC",
+  title = "Fictional demo data, not a real event",
+}: {
+  label?: string;
+  title?: string;
+}) {
   return (
     <Badge
       variant="outline"
       className="border-warning-foreground/30 bg-warning font-mono text-[10px] text-warning-foreground"
-      title="Fictional demo data, not a real event"
+      title={title}
     >
-      SYNTHETIC
+      {label}
     </Badge>
   );
 }
