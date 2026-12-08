@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 
 from app.api import (
+    analytics,
     assessments,
     auth,
     conversations,
@@ -83,6 +84,7 @@ def create_app() -> FastAPI:
         incidents.router,
         risk.router,
         assessments.router,
+        analytics.router,
     ):
         app.include_router(router)
 

@@ -4,6 +4,28 @@
  */
 
 export interface paths {
+    "/analytics/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Incident Analytics
+         * @description The four incident charts (over time by quarter, by type, by actual and potential
+         *     severity, top contributing factors), what each leaves out, and whether the data is
+         *     synthetic. Filters: site and an inclusive date range.
+         */
+        get: operations["incident_analytics_analytics_incidents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assessments": {
         parameters: {
             query?: never;
@@ -1334,6 +1356,13 @@ export interface components {
              */
             status: "succeeded" | "failed";
         };
+        /** FactorCountOut */
+        FactorCountOut: {
+            /** Count */
+            count: number;
+            /** Factor */
+            factor: string;
+        };
         /** FeedbackIn */
         FeedbackIn: {
             /** Comment */
@@ -1513,6 +1542,31 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "error";
+        };
+        /** IncidentAnalyticsOut */
+        IncidentAnalyticsOut: {
+            /** By Severity */
+            by_severity: components["schemas"]["SeverityCountOut"][];
+            /** By Type */
+            by_type: components["schemas"]["TypeCountOut"][];
+            /** Distinct Factors */
+            distinct_factors: number;
+            /** Over Time */
+            over_time: components["schemas"]["QuarterCountOut"][];
+            /** Synthetic */
+            synthetic: boolean;
+            /** Top Factors */
+            top_factors: components["schemas"]["FactorCountOut"][];
+            /** Total */
+            total: number;
+            /** Undated */
+            undated: number;
+            /** Unrated Actual */
+            unrated_actual: number;
+            /** Unrated Potential */
+            unrated_potential: number;
+            /** Untyped */
+            untyped: number;
         };
         /**
          * IncidentCorrection
@@ -1931,6 +1985,18 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** QuarterCountOut */
+        QuarterCountOut: {
+            /** Count */
+            count: number;
+            /** Quarter */
+            quarter: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+        };
         /** RegisterRequest */
         RegisterRequest: {
             /** Email */
@@ -2184,6 +2250,15 @@ export interface components {
             organization: components["schemas"]["OrgOut"];
             user: components["schemas"]["UserOut"];
         };
+        /** SeverityCountOut */
+        SeverityCountOut: {
+            /** Actual */
+            actual: number;
+            /** Level */
+            level: number;
+            /** Potential */
+            potential: number;
+        };
         /** SeverityLevel */
         SeverityLevel: {
             /** Asset */
@@ -2322,6 +2397,12 @@ export interface components {
             /** Hazards */
             hazards: components["schemas"]["HazardOut"][];
         };
+        /** TypeCountOut */
+        TypeCountOut: {
+            /** Count */
+            count: number;
+            incident_type: components["schemas"]["IncidentType"];
+        };
         /** UsageOut */
         UsageOut: {
             /** Cost Usd */
@@ -2391,6 +2472,48 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    incident_analytics_analytics_incidents_get: {
+        parameters: {
+            query?: {
+                site_id?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentAnalyticsOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_assessments_assessments_get: {
         parameters: {
             query?: {

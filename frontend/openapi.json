@@ -1984,6 +1984,24 @@
         "title": "ExtractionOut",
         "type": "object"
       },
+      "FactorCountOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "factor": {
+            "title": "Factor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "factor",
+          "count"
+        ],
+        "title": "FactorCountOut",
+        "type": "object"
+      },
       "FeedbackIn": {
         "properties": {
           "comment": {
@@ -2647,6 +2665,81 @@
           "checks"
         ],
         "title": "HealthOut",
+        "type": "object"
+      },
+      "IncidentAnalyticsOut": {
+        "properties": {
+          "by_severity": {
+            "items": {
+              "$ref": "#/components/schemas/SeverityCountOut"
+            },
+            "title": "By Severity",
+            "type": "array"
+          },
+          "by_type": {
+            "items": {
+              "$ref": "#/components/schemas/TypeCountOut"
+            },
+            "title": "By Type",
+            "type": "array"
+          },
+          "distinct_factors": {
+            "title": "Distinct Factors",
+            "type": "integer"
+          },
+          "over_time": {
+            "items": {
+              "$ref": "#/components/schemas/QuarterCountOut"
+            },
+            "title": "Over Time",
+            "type": "array"
+          },
+          "synthetic": {
+            "title": "Synthetic",
+            "type": "boolean"
+          },
+          "top_factors": {
+            "items": {
+              "$ref": "#/components/schemas/FactorCountOut"
+            },
+            "title": "Top Factors",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "undated": {
+            "title": "Undated",
+            "type": "integer"
+          },
+          "unrated_actual": {
+            "title": "Unrated Actual",
+            "type": "integer"
+          },
+          "unrated_potential": {
+            "title": "Unrated Potential",
+            "type": "integer"
+          },
+          "untyped": {
+            "title": "Untyped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "synthetic",
+          "undated",
+          "untyped",
+          "unrated_actual",
+          "unrated_potential",
+          "distinct_factors",
+          "over_time",
+          "by_type",
+          "by_severity",
+          "top_factors"
+        ],
+        "title": "IncidentAnalyticsOut",
         "type": "object"
       },
       "IncidentCorrection": {
@@ -4178,6 +4271,30 @@
         "title": "Permit",
         "type": "object"
       },
+      "QuarterCountOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "quarter": {
+            "title": "Quarter",
+            "type": "string"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quarter",
+          "start",
+          "count"
+        ],
+        "title": "QuarterCountOut",
+        "type": "object"
+      },
       "RegisterRequest": {
         "properties": {
           "email": {
@@ -4919,6 +5036,29 @@
         "title": "SessionOut",
         "type": "object"
       },
+      "SeverityCountOut": {
+        "properties": {
+          "actual": {
+            "title": "Actual",
+            "type": "integer"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "potential": {
+            "title": "Potential",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "actual",
+          "potential"
+        ],
+        "title": "SeverityCountOut",
+        "type": "object"
+      },
       "SeverityLevel": {
         "additionalProperties": false,
         "properties": {
@@ -5322,6 +5462,23 @@
         "title": "TaxonomyOut",
         "type": "object"
       },
+      "TypeCountOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "incident_type": {
+            "$ref": "#/components/schemas/IncidentType"
+          }
+        },
+        "required": [
+          "incident_type",
+          "count"
+        ],
+        "title": "TypeCountOut",
+        "type": "object"
+      },
       "UsageOut": {
         "properties": {
           "cost_usd": {
@@ -5476,6 +5633,101 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/analytics/incidents": {
+      "get": {
+        "description": "The four incident charts (over time by quarter, by type, by actual and potential\nseverity, top contributing factors), what each leaves out, and whether the data is\nsynthetic. Filters: site and an inclusive date range.",
+        "operationId": "incident_analytics_analytics_incidents_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "site_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Site Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentAnalyticsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Incident Analytics",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
     "/assessments": {
       "get": {
         "description": "Assessment history, newest first.",
