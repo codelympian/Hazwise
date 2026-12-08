@@ -3,7 +3,7 @@
 _Last updated: 2026-12-08_
 
 ## Current phase
-**Phase 8, Overview, analytics and polish: planning.** Branch `phase-8`.
+**Phase 8, Overview, analytics and polish: in progress (step 1 of 6 done).** Branch `phase-8`.
 
 ## Phase status
 | Phase | Status |
@@ -61,7 +61,11 @@ _Last updated: 2026-12-08_
 
 ## Phase 8 plan (tick as done)
 Decisions (chosen by the project owner): ADR-066 analytics (incident type; actual and potential severity; quarterly; factors as written, top 10; site and date filters), ADR-067 overview (open assessments with a High or Critical finding). No LLM calls in this phase.
-- [ ] 1. Analytics API `GET /analytics/incidents` (site, date range): the four series, what each leaves out, and the synthetic flag, computed by SQL aggregates, org-scoped. Tests compare every number with a direct SQL query, with and without filters; another org's incidents never count.
+- [x] 1. Analytics API `GET /analytics/incidents` (site, date range): the four series, what each leaves out, and the synthetic flag, computed by SQL aggregates, org-scoped. Tests compare every number with a direct SQL query, with and without filters; another org's incidents never count.
+  - `app/api/analytics.py`, `app/db/repositories/analytics.py`, `app/schemas/analytics.py`. Six aggregate queries per request, none per row; empty quarters are filled in Python between the first and last quarter with incidents. Factors: trimmed, spaces collapsed, compared without case; each incident counts once per factor; shown in the most common spelling. A reversed date range is a 422.
+  - 9 integration tests (real Postgres): every number against hand-written SQL under 5 filter combinations; the same charts worked out by hand from the test data (so a mistake shared by both queries can't hide); undated incidents with a date range; the synthetic flag from data; another org (its numbers match its own SQL, and org A's site id matches nothing); no incidents; bad filters; no login. Red checks: dropping the org filter, counting mentions instead of incidents, no empty quarters, letting undated incidents through a date range, `bool_and` for the synthetic flag, reversed tie order: each fails a test.
+  - Against the dev data (90 synthetic Kestrel incidents): 12 quarters summing to 86 plus 4 undated, types and severities summing to 90, 32 distinct factors. The `(org_id, incident_date)` and `site_id` indexes cover the filters.
+  - OpenAPI: 5 schemas and 1 path added, nothing changed. Lesson: files written on this Windows host can get CRLF endings; `.gitattributes` stores LF, and the working files were converted.
 - [ ] 2. Overview API `GET /overview`: document counts by status, recent incidents, open assessments with a High or Critical finding, and totals. Checked against direct SQL; org-scoped.
 - [ ] 3. Analytics UI: Recharts (new dependency), four charts, each with a table of the same numbers, the SYNTHETIC DATA label, filters in the URL, and loading, empty and error states (dataviz skill).
 - [ ] 4. Overview UI: processing status, recent incidents, assessments needing attention, quick actions by role.
