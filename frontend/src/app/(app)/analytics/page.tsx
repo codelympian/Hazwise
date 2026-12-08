@@ -1,7 +1,7 @@
-import { BarChart3 } from "lucide-react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { EmptyState } from "@/components/empty-state";
+import { AnalyticsView } from "@/components/analytics/analytics-view";
 import { PageHeader } from "@/components/page-header";
 
 export const metadata: Metadata = { title: "Analytics" };
@@ -11,14 +11,12 @@ export default function Page() {
     <>
       <PageHeader
         title="Analytics"
-        description="Trends computed directly from your ingested incident data."
+        description="Trends counted directly from your incident data. Every number comes from the database, never from AI."
       />
-      <EmptyState
-        icon={BarChart3}
-        title="No data to chart yet"
-        description="Incidents over time, by category and severity, and top contributing factors. Every number is computed from the database, never written by AI."
-        phase={8}
-      />
+      {/* The filters live in the URL; useSearchParams needs a Suspense boundary. */}
+      <Suspense>
+        <AnalyticsView />
+      </Suspense>
     </>
   );
 }

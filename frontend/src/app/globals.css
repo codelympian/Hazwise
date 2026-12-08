@@ -15,6 +15,11 @@
   --color-risk-medium: var(--risk-medium);
   --color-risk-high: var(--risk-high);
   --color-risk-critical: var(--risk-critical);
+  /* Chart series and chrome (ADR-066). Never the risk colours: a series is not a rating. */
+  --color-viz-1: var(--viz-1);
+  --color-viz-2: var(--viz-2);
+  --color-viz-grid: var(--viz-grid);
+  --color-viz-axis: var(--viz-axis);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-success: var(--success);
@@ -100,6 +105,12 @@
      4.5:1 even on a hovered table row (0.55 gave 4.0). */
   --success: oklch(0.50 0.13 150);
   --info: oklch(0.50 0.09 245);
+  /* Checked with the dataviz validator against the white card: both clear 3:1,
+     and blue/orange stay apart under every colour-vision deficiency. */
+  --viz-1: #257de0;
+  --viz-2: #e76624;
+  --viz-grid: #e7e7e7;
+  --viz-axis: #c2c2c2;
 }
 
 .dark {
@@ -142,6 +153,11 @@
   --warning-foreground: oklch(0.92 0.08 90);
   --success: oklch(0.70 0.14 150);
   --info: oklch(0.70 0.10 245);
+  /* Stepped for the dark card (#171717), not flipped; validated the same way. */
+  --viz-1: #338ced;
+  --viz-2: #e76624;
+  --viz-grid: #303030;
+  --viz-axis: #474747;
 }
 
 @layer base {
