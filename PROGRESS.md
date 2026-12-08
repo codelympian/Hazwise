@@ -3,7 +3,7 @@
 _Last updated: 2026-12-08_
 
 ## Current phase
-**Phase 8, Overview, analytics and polish: in progress (step 1 of 6 done).** Branch `phase-8`.
+**Phase 8, Overview, analytics and polish: in progress (steps 1–2 of 6 done).** Branch `phase-8`.
 
 ## Phase status
 | Phase | Status |
@@ -66,7 +66,11 @@ Decisions (chosen by the project owner): ADR-066 analytics (incident type; actua
   - 9 integration tests (real Postgres): every number against hand-written SQL under 5 filter combinations; the same charts worked out by hand from the test data (so a mistake shared by both queries can't hide); undated incidents with a date range; the synthetic flag from data; another org (its numbers match its own SQL, and org A's site id matches nothing); no incidents; bad filters; no login. Red checks: dropping the org filter, counting mentions instead of incidents, no empty quarters, letting undated incidents through a date range, `bool_and` for the synthetic flag, reversed tie order: each fails a test.
   - Against the dev data (90 synthetic Kestrel incidents): 12 quarters summing to 86 plus 4 undated, types and severities summing to 90, 32 distinct factors. The `(org_id, incident_date)` and `site_id` indexes cover the filters.
   - OpenAPI: 5 schemas and 1 path added, nothing changed. Lesson: files written on this Windows host can get CRLF endings; `.gitattributes` stores LF, and the working files were converted.
-- [ ] 2. Overview API `GET /overview`: document counts by status, recent incidents, open assessments with a High or Critical finding, and totals. Checked against direct SQL; org-scoped.
+- [x] 2. Overview API `GET /overview`: document counts by status, recent incidents, open assessments with a High or Critical finding, and totals. Checked against direct SQL; org-scoped.
+  - `app/api/overview.py`, `app/db/repositories/overview.py`, `app/schemas/overview.py`. Seven queries per request, every list bounded at 5. "Needs attention": a draft or in-review assessment with a High or Critical finding that a reviewer hasn't rejected, highest risk first, then newest, counted per assessment with a LATERAL subquery. Recent incidents: newest incident date first, undated last. The review queue (in review, created by someone else) is computed only for reviewers and admins; it's what the role-dependent quick action needs.
+  - 7 integration tests: every list and count against hand-written SQL for an engineer and a reviewer; the same worked out by hand (the planted cases: Medium only, signed off, the only Critical rejected, not run yet, the reviewer's own, org B); the 5-item cap with the total; another org; an empty org; no login. Red checks: counting rejected findings, including signed-off assessments, counting your own assessment as awaiting your review, documents without the org filter, undated incidents first, oldest first: each fails a test.
+  - Against the dev data: 79 documents (78 ready, 1 failed: the text-less PDF), 90 incidents, 2 open assessments with High findings, 1 awaiting the reviewer.
+  - The test data first broke a database rule (a decided finding needs its review time, ADR-062); the helper was fixed, not the rule. OpenAPI: 4 schemas and 1 path added, nothing changed.
 - [ ] 3. Analytics UI: Recharts (new dependency), four charts, each with a table of the same numbers, the SYNTHETIC DATA label, filters in the URL, and loading, empty and error states (dataviz skill).
 - [ ] 4. Overview UI: processing status, recent incidents, assessments needing attention, quick actions by role.
 - [ ] 5. UI pass over every page: loading, empty and error states, no button that does nothing, 320 px reflow, keyboard, WCAG 2.2 AA (design-skills:accessibility-audit).
