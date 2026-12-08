@@ -93,6 +93,11 @@ Decisions (chosen by the project owner): ADR-058 runs are worker jobs with polli
   - CI job `e2e` (ADR-061): Postgres and Redis services, migrate, demo seed without documents, the API and worker with the mock LLM, the production frontend build, then the test; on failure it uploads the Playwright report, the trace and the three logs. `make e2e` runs it locally.
   - Local run: passed in 1.1 min against `pnpm build` + `pnpm start`. Red check: with the worker stopped, the test fails waiting for the findings, as it should. Lesson: against the dev server the laptop starved (every page compiled on first visit; the API's health checks timed out), so local e2e runs use the production build, as CI does.
 - [ ] 7. Verification, code review, PR, CI.
+  - Verification (superpowers:verification-before-completion), fresh runs: backend ruff, mypy and the full suite (639 passed, 6.1 min), then 22 assessments API tests after the review fixes; frontend API types match, eslint, tsc, 152 tests, production build.
+  - Code review of the phase diff (engineering:code-review). The OpenAPI change only adds things (27 schemas, 7 paths, nothing changed or removed, checked as JSON). Two fixes, each with a test shown to fail first:
+    - A mapping call's tokens and cost were lost when the save after it was refused (someone saved meanwhile: 409). They now count on a refusal too.
+    - The history list counted every finding in the org on every request (and the page polls it every 2 s during a run). It now counts per listed assessment with a LATERAL subquery; the plan walks the (org, created_at) index and stops at the page (backend-design:query-discipline). Breaking the pending count fails the list test.
+  - Noted, not changed: a reviewer who edits a finding and then changes the decision to accept or reject keeps the edited wording and residual risk under the new decision (the audit trail records both steps); a residual risk can be lowered again but not removed.
 
 ## Phase 6 plan (tick as done)
 Decisions: ADR-048 control checklist for missing safeguards, ADR-049 detector semantics (blank zone or time = assumed match), ADR-050 admins edit rules and matrix, taxonomy via YAML, ADR-051 incident codes by synonym matching.
