@@ -3,7 +3,7 @@
 _Last updated: 2026-12-08_
 
 ## Current phase
-**Phase 7, Pre-job risk analysis: planning.** Branch `phase-7`.
+**Phase 8, Overview & analytics: not started.** Phase 7 approved and merged (PR #5).
 
 ## Phase status
 | Phase | Status |
@@ -15,7 +15,7 @@ _Last updated: 2026-12-08_
 | 4 HSE Assistant | ✅ Approved 2026-12-05 (PR #2, merge 55d5935; CI green, 206 + 38 tests) |
 | 5 Incident intelligence | ✅ Approved 2026-12-05 (PR #3, merge 3d8a8ef; CI green, 375 + 61 tests) |
 | 6 Risk engine | ✅ Approved 2026-12-07 (PR #4, merge 9e15137; CI green, 540 + 114 tests) |
-| 7 Pre-job analysis | In progress (`phase-7`) |
+| 7 Pre-job analysis | ✅ Approved 2026-12-08 (PR #5; CI green, 640 + 152 tests, e2e passing) |
 | 8 Overview & analytics | Not started |
 | 9 Final eval & packaging | Not started |
 
@@ -92,7 +92,8 @@ Decisions (chosen by the project owner): ADR-058 runs are worker jobs with polli
   - `frontend/e2e/job-risk-analysis.spec.ts` (Playwright 1.65.2): the engineer creates a job with hot work and fuel transfer in the same zone, confirms both matches, adds a permit, runs it and sees the rule finding first and the AI suggestion labelled, then submits (and gets no review buttons). The reviewer rejects the AI suggestion with a reason, accepts the rest and signs off; the audit trail shows the submission, the rejection with its reason and the sign-off; the history page lists it as Reviewed. Each user has their own browser context.
   - CI job `e2e` (ADR-061): Postgres and Redis services, migrate, demo seed without documents, the API and worker with the mock LLM, the production frontend build, then the test; on failure it uploads the Playwright report, the trace and the three logs. `make e2e` runs it locally.
   - Local run: passed in 1.1 min against `pnpm build` + `pnpm start`. Red check: with the worker stopped, the test fails waiting for the findings, as it should. Lesson: against the dev server the laptop starved (every page compiled on first visit; the API's health checks timed out), so local e2e runs use the production build, as CI does.
-- [ ] 7. Verification, code review, PR, CI.
+- [x] 7. Verification, code review, PR, CI.
+  - PR #5: CI green on the first run (backend 640 passed, frontend 152, e2e 1 passed in 1m33s). Approved by the project owner 2026-12-08.
   - Verification (superpowers:verification-before-completion), fresh runs: backend ruff, mypy and the full suite (639 passed, 6.1 min), then 22 assessments API tests after the review fixes; frontend API types match, eslint, tsc, 152 tests, production build.
   - Code review of the phase diff (engineering:code-review). The OpenAPI change only adds things (27 schemas, 7 paths, nothing changed or removed, checked as JSON). Two fixes, each with a test shown to fail first:
     - A mapping call's tokens and cost were lost when the save after it was refused (someone saved meanwhile: 409). They now count on a refusal too.
