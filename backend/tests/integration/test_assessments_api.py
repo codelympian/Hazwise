@@ -7,6 +7,7 @@ another org sees nothing (404).
 
 import json
 import uuid
+from collections.abc import AsyncIterator
 from typing import Any
 
 import pytest
@@ -16,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.db.models import AuditLog
+from app.llm.base import LLMRequest, StreamEvent
 from app.llm.mock import MockProvider
 from app.risk.seeding import backfill_risk_knowledge
 from app.seed import seed_orgs
@@ -531,6 +533,41 @@ async def test_mapping_runs_once_per_line_text(
         )
     )
     assert cleared["activities"][1]["activity"] is None and len(provider.requests) == 1
+
+
+async def test_a_mapping_call_is_paid_for_even_when_the_save_is_refused(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Another tab saves while the LLM maps a line: the save gets 409, but the model was
+    called, so its tokens and cost still count towards the assessment."""
+    engineer = await _as(client, ENGINEER)
+    draft = await _draft(engineer)
+
+    class EditedMeanwhile(Scripted):
+        async def stream(self, request: LLMRequest) -> AsyncIterator[StreamEvent]:
+            _ok(
+                await engineer.call(
+                    "PATCH",
+                    f"/assessments/{draft['id']}",
+                    {"expected_version": 1, "title": "Renamed in another tab"},
+                )
+            )
+            async for event in super().stream(request):
+                yield event
+
+    provider = EditedMeanwhile(json.dumps({"mappings": [{"line": 1, "code": "lifting"}]}))
+    monkeypatch.setattr("app.api.assessments.get_llm_provider", lambda: provider)
+
+    refused = await engineer.call(
+        "PUT",
+        f"/assessments/{draft['id']}/activities",
+        {"expected_version": 1, "activities": [{"raw_text": "Swing the new valve into place"}]},
+    )
+    assert refused.status_code == 409, refused.text
+    after = _ok(await engineer.call("GET", f"/assessments/{draft['id']}"))
+    assert after["activities"] == [] and after["version"] == 2
+    assert after["usage"]["input_tokens"] == 1000
+    assert after["usage"]["output_tokens"] == 200
 
 
 async def test_a_line_naming_two_activities_shows_its_candidates(client: AsyncClient) -> None:

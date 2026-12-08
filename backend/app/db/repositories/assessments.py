@@ -9,7 +9,7 @@ import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from sqlalchemy import Select, and_, func, or_, select
+from sqlalchemy import Select, and_, func, or_, select, true
 
 from app.db.models import Activity, AuditLog, Hazard, User
 from app.db.models.assessment import (
@@ -54,25 +54,27 @@ class AssessmentRepository(OrgScopedRepository[JobAssessment]):
     async def page(
         self, *, status: str | None, mine: bool, limit: int, offset: int
     ) -> tuple[list[ListRow], int]:
-        """Newest first, with finding counts and the highest score, in one query."""
+        """Newest first, with finding counts and the highest score, in one query. The
+        counts are a LATERAL subquery per listed assessment (ix_risk_findings_assessment_id),
+        so only the page's findings are read, not every finding in the org."""
         counts = (
             select(
-                RiskFinding.assessment_id.label("assessment_id"),
                 func.count().label("findings"),
                 func.count()
                 .filter(RiskFinding.review_status == FindingReview.PENDING.value)
                 .label("pending"),
                 func.max(RiskFinding.inherent_score).label("top"),
             )
-            .where(RiskFinding.org_id == self.ctx.org_id)
-            .group_by(RiskFinding.assessment_id)
-            .subquery()
+            .where(
+                RiskFinding.assessment_id == JobAssessment.id,
+                RiskFinding.org_id == self.ctx.org_id,
+            )
+            .lateral("counts")
         )
-        base = self._filtered(status, mine).subquery()
         rows = await self.session.execute(
-            select(JobAssessment, counts.c.findings, counts.c.pending, counts.c.top)
-            .join(base, base.c.id == JobAssessment.id)
-            .outerjoin(counts, counts.c.assessment_id == JobAssessment.id)
+            self._filtered(status, mine)
+            .add_columns(counts.c.findings, counts.c.pending, counts.c.top)
+            .join(counts, true())
             .order_by(JobAssessment.created_at.desc(), JobAssessment.id.desc())
             .limit(limit)
             .offset(offset)

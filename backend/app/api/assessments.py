@@ -643,14 +643,20 @@ async def replace_activities(
             )
     final: list[Resolved] = [r for r in resolved if r is not None]
 
-    # 3. Lock, check nothing moved meanwhile, write.
+    # 3. Lock, count the mapping call's usage, check nothing moved meanwhile, write.
     assessment = await _load(repo, assessment_id, lock=True)
-    _refuse(edit_refusal(assessment, ctx))
-    _check_version(assessment, body.expected_version)
-    previous = list(await repo.lines(assessment_id))
     assessment.llm_input_tokens += usage[0]
     assessment.llm_output_tokens += usage[1]
     assessment.llm_cost_usd += usage[2]
+    refusal = edit_refusal(assessment, ctx)
+    stale = assessment.version != body.expected_version
+    if refusal is not None or stale:
+        # The model was called, so its cost counts even on a refusal. (The commit
+        # expires the row: decide before it, don't read the row after it.)
+        await session.commit()
+        _refuse(refusal)
+        raise HTTPException(status.HTTP_409_CONFLICT, detail=STALE)
+    previous = list(await repo.lines(assessment_id))
     if _same_lines(previous, body.activities, final):
         await session.commit()  # only the mapping call's usage, if any
         return await _reread(repo, assessment_id, mapping_error=mapping_error)
