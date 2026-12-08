@@ -3,7 +3,7 @@
 _Last updated: 2026-12-08_
 
 ## Current phase
-**Phase 8, Overview & analytics: not started.** Phase 7 approved and merged (PR #5).
+**Phase 8, Overview, analytics and polish: planning.** Branch `phase-8`.
 
 ## Phase status
 | Phase | Status |
@@ -15,8 +15,8 @@ _Last updated: 2026-12-08_
 | 4 HSE Assistant | ✅ Approved 2026-12-05 (PR #2, merge 55d5935; CI green, 206 + 38 tests) |
 | 5 Incident intelligence | ✅ Approved 2026-12-05 (PR #3, merge 3d8a8ef; CI green, 375 + 61 tests) |
 | 6 Risk engine | ✅ Approved 2026-12-07 (PR #4, merge 9e15137; CI green, 540 + 114 tests) |
-| 7 Pre-job analysis | ✅ Approved 2026-12-08 (PR #5; CI green, 640 + 152 tests, e2e passing) |
-| 8 Overview & analytics | Not started |
+| 7 Pre-job analysis | ✅ Approved 2026-12-08 (PR #5, merge e8c88dc; CI green, 640 + 152 tests, e2e passing) |
+| 8 Overview & analytics | In progress (`phase-8`) |
 | 9 Final eval & packaging | Not started |
 
 ## Key decisions so far
@@ -58,6 +58,15 @@ _Last updated: 2026-12-08_
   - The reranker hurts on 400-token chunks (best MRR 0.736). On 250-token chunks it helps (MRR 0.851) at ~4 s/query.
 - **Models** (hybrid, 150-chunk sample): bge-small MRR 0.868, bge-base 0.830, bge-m3 0.838.
 - **Tests:** backend 145 (76 unit without DB + 69 integration), frontend 17. CI green on PR #1.
+
+## Phase 8 plan (tick as done)
+Decisions (chosen by the project owner): ADR-066 analytics (incident type; actual and potential severity; quarterly; factors as written, top 10; site and date filters), ADR-067 overview (open assessments with a High or Critical finding). No LLM calls in this phase.
+- [ ] 1. Analytics API `GET /analytics/incidents` (site, date range): the four series, what each leaves out, and the synthetic flag, computed by SQL aggregates, org-scoped. Tests compare every number with a direct SQL query, with and without filters; another org's incidents never count.
+- [ ] 2. Overview API `GET /overview`: document counts by status, recent incidents, open assessments with a High or Critical finding, and totals. Checked against direct SQL; org-scoped.
+- [ ] 3. Analytics UI: Recharts (new dependency), four charts, each with a table of the same numbers, the SYNTHETIC DATA label, filters in the URL, and loading, empty and error states (dataviz skill).
+- [ ] 4. Overview UI: processing status, recent incidents, assessments needing attention, quick actions by role.
+- [ ] 5. UI pass over every page: loading, empty and error states, no button that does nothing, 320 px reflow, keyboard, WCAG 2.2 AA (design-skills:accessibility-audit).
+- [ ] 6. Verification, code review, PR, CI.
 
 ## Phase 7 plan (tick as done)
 Decisions (chosen by the project owner): ADR-058 runs are worker jobs with polling, ADR-059 one structured LLM call per run, ADR-060 four-eyes sign-off, ADR-061 the e2e test runs in CI with the mock LLM. Everything is built and tested with the mock provider; a real-model run needs a cost estimate and approval first.
@@ -227,4 +236,4 @@ Decisions: ADR-048 control checklist for missing safeguards, ADR-049 detector se
 - The UI wasn't clicked through in a real browser (no browser tool in this session). It's covered by component tests, the production build and live API checks.
 
 ## Next
-- **Phase 6: Risk knowledge engine** (in progress). Taxonomy, rules and matrix from YAML; deterministic detector; fills incident `activity_codes` / `hazard_codes` (ADR-043).
+- **Phase 8: Overview, analytics and polish** (in progress, plan above). Then Phase 9: final evaluation (including the Claude vs OpenAI comparison) and portfolio packaging.

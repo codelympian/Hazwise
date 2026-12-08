@@ -622,3 +622,31 @@ No rule lists the generator's exact variants. An ambiguous or unknown site is ke
 - The review step shows each entry as a sentence: who, when, what was decided and why (for example, the reject reason or the sign-off note). An action the UI doesn't know yet is shown by its name rather than hidden.
 **Alternatives:** a separate, paginated `/assessments/{id}/history` endpoint (one more request and cache entry for a list that is short today; worth adding if trails grow past 100); showing the raw audit JSON (exact, but not readable by a reviewer).
 **Consequences:** The detail response grows by up to 100 small entries, and it is polled every 2 s during a run. Only current findings are matched. Reviews happen after submission, and nothing returns a submitted assessment to draft, so a re-run can't delete a reviewed finding today. A future "send back for changes" path would need the query to include earlier finding ids.
+
+## ADR-066 — Analytics: four incident charts computed in SQL, filtered by site and date
+**Status:** Accepted · Phase 8 (choices made by the project owner)
+**Context:** The spec asks for 3–4 charts (incidents over time, by category, by severity, top contributing factors), each computed from the database and checked against a direct SQL query in tests, with a visible SYNTHETIC DATA label on seed data. In the dev data the incident type is always set, the hazard category is blank for a third of incidents, there are about 3 incidents a month, and contributing factors are free text (32 distinct, some near-duplicates).
+**Decision:**
+- One endpoint, `GET /analytics/incidents?site=&date_from=&date_to=`, returns all four series in one response. They're computed by SQL aggregates in one org-scoped repository. Any member of the org can read it.
+- **Over time:** quarterly counts by incident date, with empty quarters shown as 0 between the first and last quarter.
+- **By category:** by incident type, every type shown, including those with 0.
+- **By severity:** actual and potential counts for each level 1–5, side by side.
+- **Top contributing factors:** the 10 most frequent, counted as written. Text that differs only in case or spacing counts as one factor, shown in its most common spelling. Ties break alphabetically.
+- **Nothing is dropped silently:** each chart says how many incidents it leaves out (no date, no severity). With a date filter, undated incidents can't be placed, so they're left out of every chart, and the page says how many.
+- **SYNTHETIC DATA:** the API says whether any counted incident is synthetic (`is_synthetic`), and the page shows the label when it is. The label comes from the data, not from a hard-coded flag.
+- **Charts:** Recharts (the spec's default). Each chart also has a table of the same numbers, for screen readers and exact values.
+**Alternatives:** hazard category (a third of incidents would be "not recorded"); monthly steps (noisy at about 3 a month); grouping factors with an admin-kept list (another seed to maintain) or with the LLM (not computed from data); one endpoint per chart (four requests and four copies of the filters).
+**Consequences:** Near-duplicate factors show as separate bars, and the chart says the factors are counted as written. A quarterly step hides spikes within a quarter. The tests compare every number with a hand-written SQL query, with and without filters.
+
+## ADR-067 — Overview: what needs attention, in one request
+**Status:** Accepted · Phase 8 (choice made by the project owner)
+**Context:** The spec's Overview shows document processing status, recent incidents, recent assessments with high or critical findings, and quick actions. No existing endpoint answers "open assessments with a High or Critical finding".
+**Decision:**
+- One endpoint, `GET /overview`, org-scoped. It returns:
+  - document counts by status;
+  - the 5 most recent incidents;
+  - up to 5 **open** assessments (draft or in review) whose highest finding is High or Critical, highest risk first, then newest;
+  - the totals behind each list, so the page can link to the full lists.
+- Quick actions appear only when the user's role can do them, so there's no button that does nothing.
+**Alternatives:** the page calls the existing list endpoints (4–5 requests with their own loading states, and still no "open with High or Critical" query); also listing signed-off assessments (they no longer need attention; the Job Risk Analysis history has them).
+**Consequences:** A small endpoint whose queries overlap the list endpoints a little. Its numbers are also checked against direct SQL.
