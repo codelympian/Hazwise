@@ -1,6 +1,6 @@
 # PROGRESS
 
-_Last updated: 2026-12-07_
+_Last updated: 2026-12-08_
 
 ## Current phase
 **Phase 7, Pre-job risk analysis: planning.** Branch `phase-7`.
@@ -87,7 +87,11 @@ Decisions (chosen by the project owner): ADR-058 runs are worker jobs with polli
   - WCAG 2.2 AA (design-skills:accessibility-audit): the whole flow driven in headless Edge with the mock LLM (engineer creates, matches, runs, submits; reviewer rejects, edits with a residual risk, accepts, signs off), axe on 18 states in light and dark and at 320 px, then a recheck of 8 pages: 0 violations, no horizontal scroll. Fixed: the account button was named "Account menu" but showed the user's name (2.5.3 Label in Name, there since Phase 1; earlier audits used axe's default rules, this one listed the WCAG tags); rejected findings were faded with opacity, dropping text to 4.2:1; the read-only activity table scrolled without keyboard access.
   - The local check ran the api and worker with a temporary compose override forcing `LLM_PROVIDER=mock` (`.env` selects Anthropic); `.env` was not changed. It left two "(UI check)" assessments in the dev database, one reviewed and one in review.
   - Flaky test watch: one full frontend run failed and its output was lost; four reruns passed (148 tests). The slowest test is the Phase 5 incidents-table URL test (2.9 s with a quiet CPU, real timers), the likeliest to hit the 5 s limit under load. Not changed without evidence.
-- [ ] 6. Playwright end-to-end test (engineer creates and runs, reviewer reviews and signs off, the audit log shows the review) and its CI job.
+- [x] 6. Playwright end-to-end test (engineer creates and runs, reviewer reviews and signs off, the audit log shows the review) and its CI job.
+  - Audit trail first, because the test needs something to check: the detail response now carries `history` (ADR-065), shown on the review step as sentences ("Ravi Menon (demo): Rejected the finding “…”: reason"). 1 new API test (another assessment's entries never appear) and history checks in the flow test; red checks: dropping the findings' entries, reversing the order or the assessment filter each fail. 3 helper tests for the wording and a component test for the trail. OpenAPI and frontend types regenerated.
+  - `frontend/e2e/job-risk-analysis.spec.ts` (Playwright 1.65.2): the engineer creates a job with hot work and fuel transfer in the same zone, confirms both matches, adds a permit, runs it and sees the rule finding first and the AI suggestion labelled, then submits (and gets no review buttons). The reviewer rejects the AI suggestion with a reason, accepts the rest and signs off; the audit trail shows the submission, the rejection with its reason and the sign-off; the history page lists it as Reviewed. Each user has their own browser context.
+  - CI job `e2e` (ADR-061): Postgres and Redis services, migrate, demo seed without documents, the API and worker with the mock LLM, the production frontend build, then the test; on failure it uploads the Playwright report, the trace and the three logs. `make e2e` runs it locally.
+  - Local run: passed in 1.1 min against `pnpm build` + `pnpm start`. Red check: with the worker stopped, the test fails waiting for the findings, as it should. Lesson: against the dev server the laptop starved (every page compiled on first visit; the API's health checks timed out), so local e2e runs use the production build, as CI does.
 - [ ] 7. Verification, code review, PR, CI.
 
 ## Phase 6 plan (tick as done)

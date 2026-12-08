@@ -613,3 +613,12 @@ No rule lists the generator's exact variants. An ambiguous or unknown site is ke
 - **Review:** a decision on a finding can be changed until sign-off. `reject` needs a note. `edit` may change the wording, the proposed controls and the residual risk (both values and a reason, never above inherent, only on a scored finding). Sign-off needs every finding decided.
 **Alternatives:** map on every save (an LLM call per save of an unchanged page); keep findings after input changes, marked stale (a reviewer could sign off findings that describe a different job); per-finding versions (fewer 409s while reviewing quickly, but a second concurrency scheme to explain).
 **Consequences:** No "send back for changes" path yet: a reviewer who disagrees rejects findings with notes and signs off, and the author starts a new assessment. While reviewing, each decision returns the new version, so the page must use it for the next one.
+
+## ADR-065 — The assessment's audit trail comes with the detail response, capped at 100 entries
+**Status:** Accepted · Phase 7 (step 6)
+**Context:** The spec's end-to-end flow ends with "the audit log shows the review". Every assessment write already went to `audit_log` (ADR-064), with finding reviews under `risk_finding`, but nothing read it back.
+**Decision:**
+- `GET /assessments/{id}` returns `history`: the audit entries for the assessment and for its current findings, newest first, at most 100. It is one query on the existing `ix_audit_log_org_entity` index, and the actors' names come from the same user lookup as the rest of the page.
+- The review step shows each entry as a sentence: who, when, what was decided and why (for example, the reject reason or the sign-off note). An action the UI doesn't know yet is shown by its name rather than hidden.
+**Alternatives:** a separate, paginated `/assessments/{id}/history` endpoint (one more request and cache entry for a list that is short today; worth adding if trails grow past 100); showing the raw audit JSON (exact, but not readable by a reviewer).
+**Consequences:** The detail response grows by up to 100 small entries, and it is polled every 2 s during a run. Only current findings are matched. Reviews happen after submission, and nothing returns a submitted assessment to draft, so a re-run can't delete a reviewed finding today. A future "send back for changes" path would need the query to include earlier finding ids.
