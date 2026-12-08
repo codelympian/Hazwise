@@ -16,6 +16,7 @@ from app.api import (
     documents,
     health,
     incidents,
+    overview,
     risk,
     search,
     system,
@@ -85,6 +86,7 @@ def create_app() -> FastAPI:
         risk.router,
         assessments.router,
         analytics.router,
+        overview.router,
     ):
         app.include_router(router)
 

@@ -841,6 +841,83 @@
         "title": "AssessmentUpdate",
         "type": "object"
       },
+      "AttentionAssessmentOut": {
+        "description": "An open assessment with at least one High or Critical finding not rejected.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "critical": {
+            "title": "Critical",
+            "type": "integer"
+          },
+          "high": {
+            "title": "High",
+            "type": "integer"
+          },
+          "highest_level": {
+            "enum": [
+              "High",
+              "Critical"
+            ],
+            "title": "Highest Level",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "pending_count": {
+            "title": "Pending Count",
+            "type": "integer"
+          },
+          "site": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AssessmentStatus"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "site",
+          "status",
+          "highest_level",
+          "critical",
+          "high",
+          "pending_count",
+          "created_by",
+          "created_at"
+        ],
+        "title": "AttentionAssessmentOut",
+        "type": "object"
+      },
       "Band": {
         "additionalProperties": false,
         "properties": {
@@ -1334,6 +1411,39 @@
         ],
         "title": "DocType",
         "type": "string"
+      },
+      "DocumentCountsOut": {
+        "properties": {
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "processing": {
+            "title": "Processing",
+            "type": "integer"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "uploaded": {
+            "title": "Uploaded",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "uploaded",
+          "processing",
+          "ready",
+          "failed",
+          "total"
+        ],
+        "title": "DocumentCountsOut",
+        "type": "object"
       },
       "DocumentDetailOut": {
         "properties": {
@@ -4213,6 +4323,150 @@
           "slug"
         ],
         "title": "OrgOut",
+        "type": "object"
+      },
+      "OverviewIncidentOut": {
+        "properties": {
+          "actual_severity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Severity"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "incident_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Date"
+          },
+          "incident_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Ref"
+          },
+          "incident_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IncidentType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_synthetic": {
+            "title": "Is Synthetic",
+            "type": "boolean"
+          },
+          "potential_severity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potential Severity"
+          },
+          "site": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "incident_ref",
+          "title",
+          "incident_date",
+          "site",
+          "incident_type",
+          "actual_severity",
+          "potential_severity",
+          "is_synthetic"
+        ],
+        "title": "OverviewIncidentOut",
+        "type": "object"
+      },
+      "OverviewOut": {
+        "properties": {
+          "attention": {
+            "items": {
+              "$ref": "#/components/schemas/AttentionAssessmentOut"
+            },
+            "title": "Attention",
+            "type": "array"
+          },
+          "attention_total": {
+            "title": "Attention Total",
+            "type": "integer"
+          },
+          "awaiting_review": {
+            "title": "Awaiting Review",
+            "type": "integer"
+          },
+          "can_review": {
+            "title": "Can Review",
+            "type": "boolean"
+          },
+          "documents": {
+            "$ref": "#/components/schemas/DocumentCountsOut"
+          },
+          "incidents_total": {
+            "title": "Incidents Total",
+            "type": "integer"
+          },
+          "recent_incidents": {
+            "items": {
+              "$ref": "#/components/schemas/OverviewIncidentOut"
+            },
+            "title": "Recent Incidents",
+            "type": "array"
+          }
+        },
+        "required": [
+          "documents",
+          "incidents_total",
+          "recent_incidents",
+          "attention_total",
+          "attention",
+          "can_review",
+          "awaiting_review"
+        ],
+        "title": "OverviewOut",
         "type": "object"
       },
       "PermissionsOut": {
@@ -8422,6 +8676,38 @@
         "summary": "Set Feedback",
         "tags": [
           "assistant"
+        ]
+      }
+    },
+    "/overview": {
+      "get": {
+        "description": "Document processing status, the most recent incidents, open assessments with a\nHigh or Critical finding, and (for reviewers and admins) the review queue.",
+        "operationId": "overview_overview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          }
+        },
+        "summary": "Overview",
+        "tags": [
+          "overview"
         ]
       }
     },
