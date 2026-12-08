@@ -249,6 +249,16 @@ class UsageOut(BaseModel):
     cost_usd: Decimal
 
 
+class AssessmentEventOut(BaseModel):
+    """One audit-log entry about the assessment or one of its findings (spec §7.4 step 8)."""
+
+    action: str  # e.g. "assessment.finding_reviewed"
+    actor: UserRefOut | None  # None once the user is gone
+    finding_id: uuid.UUID | None  # set for a finding's review
+    changes: dict[str, Any]  # the entry's "after": what the action set
+    created_at: datetime
+
+
 class AssessmentOut(BaseModel):
     id: uuid.UUID
     title: str
@@ -280,6 +290,7 @@ class AssessmentOut(BaseModel):
     pending_count: int
     permissions: PermissionsOut
     mapping_error: str | None = None  # set when the LLM mapping fallback couldn't run
+    history: list[AssessmentEventOut]  # newest first, at most HISTORY_LIMIT entries
 
 
 class AssessmentListItemOut(BaseModel):

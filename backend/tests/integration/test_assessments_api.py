@@ -204,6 +204,36 @@ async def test_engineer_runs_and_a_reviewer_reviews_and_signs_off(
     ]
     assert signer_id == reviewer_id != created.actor_id
 
+    # The same trail is in the response, newest first, with names, for the UI.
+    history = signed["history"]
+    actions = [event["action"] for event in history]
+    assert actions[0] == "assessment.signed_off" and actions[-1] == "assessment.created"
+    assert actions.count("assessment.finding_reviewed") == len(findings)
+    assert {"assessment.run_requested", "assessment.submitted"} <= set(actions)
+    edit_event = next(e for e in history if e["finding_id"] == top["id"])
+    assert edit_event["actor"]["full_name"] == "Ravi Menon (demo)"
+    assert edit_event["changes"]["review_status"] == "edited"
+    assert history[0]["changes"]["note"] == "OK to proceed with the night transfer."
+    stamps = [event["created_at"] for event in history]
+    assert stamps == sorted(stamps, reverse=True)
+
+
+async def test_history_is_only_this_assessments_trail(client: AsyncClient) -> None:
+    engineer = await _as(client, ENGINEER)
+    first, second = await _draft(engineer), await _draft(engineer, title="Another job")
+    edited = _ok(
+        await engineer.call(
+            "PATCH", f"/assessments/{second['id']}", {"expected_version": 1, "site": "Jetty 2"}
+        )
+    )
+    assert [e["action"] for e in edited["history"]] == [
+        "assessment.updated",
+        "assessment.created",
+    ]
+    view = _ok(await engineer.call("GET", f"/assessments/{first['id']}"))
+    assert [e["action"] for e in view["history"]] == ["assessment.created"]
+    assert view["history"][0]["finding_id"] is None
+
 
 # ------------------------------------------------------------------ who may act
 

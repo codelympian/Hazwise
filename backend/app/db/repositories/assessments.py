@@ -9,9 +9,9 @@ import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, and_, func, or_, select
 
-from app.db.models import Activity, Hazard, User
+from app.db.models import Activity, AuditLog, Hazard, User
 from app.db.models.assessment import (
     FindingEvidence,
     FindingReview,
@@ -20,6 +20,8 @@ from app.db.models.assessment import (
     RiskFinding,
 )
 from app.db.repositories.base import OrgScopedRepository
+
+HISTORY_LIMIT = 100
 
 
 @dataclass(frozen=True)
@@ -150,6 +152,25 @@ class AssessmentRepository(OrgScopedRepository[JobAssessment]):
             )
         )
         return count or 0
+
+    async def history(
+        self, assessment_id: uuid.UUID, finding_ids: Iterable[uuid.UUID]
+    ) -> Sequence[AuditLog]:
+        """The assessment's audit trail, newest first: its own entries and its findings'
+        reviews. Both branches use ix_audit_log_org_entity (org, type, id)."""
+        about = AuditLog.entity_type == "job_assessment", AuditLog.entity_id == assessment_id
+        ids = list(finding_ids)
+        where = and_(*about)
+        if ids:
+            reviews = and_(AuditLog.entity_type == "risk_finding", AuditLog.entity_id.in_(ids))
+            where = or_(where, reviews)
+        rows = await self.session.execute(
+            select(AuditLog)
+            .where(AuditLog.org_id == self.ctx.org_id, where)
+            .order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+            .limit(HISTORY_LIMIT)
+        )
+        return rows.scalars().all()
 
     async def user_names(self, ids: Iterable[uuid.UUID | None]) -> dict[uuid.UUID, str]:
         wanted = {i for i in ids if i is not None}

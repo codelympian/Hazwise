@@ -65,6 +65,7 @@ from app.schemas.assessments import (
     ActivitiesUpdate,
     ActivityIn,
     AssessmentCreate,
+    AssessmentEventOut,
     AssessmentListItemOut,
     AssessmentListOut,
     AssessmentOut,
@@ -215,9 +216,15 @@ async def _detail(
     lines = list(await repo.lines(assessment.id))
     findings = list(await repo.findings(assessment.id))
     evidence = await repo.evidence(f.id for f in findings)
+    history = await repo.history(assessment.id, (f.id for f in findings))
     activities, hazards = await repo.taxonomy()
     names = await repo.user_names(
-        [assessment.created_by, assessment.reviewer_id, *(f.reviewed_by for f in findings)]
+        [
+            assessment.created_by,
+            assessment.reviewer_id,
+            *(f.reviewed_by for f in findings),
+            *(h.actor_id for h in history),
+        ]
     )
     activity_by_id = {a.id: a for a in activities}
     hazard_by_id = {h.id: h for h in hazards}
@@ -333,6 +340,16 @@ async def _detail(
             **permissions(assessment, repo.ctx, _line_states(lines), pending=pending)
         ),
         mapping_error=mapping_error,
+        history=[
+            AssessmentEventOut(
+                action=h.action,
+                actor=_user(h.actor_id, names),
+                finding_id=h.entity_id if h.entity_type == "risk_finding" else None,
+                changes=h.after or {},
+                created_at=h.created_at,
+            )
+            for h in history
+        ],
     )
 
 

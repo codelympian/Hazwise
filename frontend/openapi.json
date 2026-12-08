@@ -239,6 +239,56 @@
         "title": "AssessmentCreate",
         "type": "object"
       },
+      "AssessmentEventOut": {
+        "description": "One audit-log entry about the assessment or one of its findings (spec \u00a77.4 step 8).",
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changes": {
+            "additionalProperties": true,
+            "title": "Changes",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "finding_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finding Id"
+          }
+        },
+        "required": [
+          "action",
+          "actor",
+          "finding_id",
+          "changes",
+          "created_at"
+        ],
+        "title": "AssessmentEventOut",
+        "type": "object"
+      },
       "AssessmentListItemOut": {
         "properties": {
           "analysed_at": {
@@ -450,6 +500,13 @@
             "title": "Findings",
             "type": "array"
           },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/AssessmentEventOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -645,7 +702,8 @@
           "activities",
           "findings",
           "pending_count",
-          "permissions"
+          "permissions",
+          "history"
         ],
         "title": "AssessmentOut",
         "type": "object"

@@ -792,6 +792,26 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * AssessmentEventOut
+         * @description One audit-log entry about the assessment or one of its findings (spec §7.4 step 8).
+         */
+        AssessmentEventOut: {
+            /** Action */
+            action: string;
+            actor: components["schemas"]["UserRefOut"] | null;
+            /** Changes */
+            changes: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finding Id */
+            finding_id: string | null;
+        };
         /** AssessmentListItemOut */
         AssessmentListItemOut: {
             /** Analysed At */
@@ -852,6 +872,8 @@ export interface components {
             explanation_error: string | null;
             /** Findings */
             findings: components["schemas"]["FindingOut"][];
+            /** History */
+            history: components["schemas"]["AssessmentEventOut"][];
             /**
              * Id
              * Format: uuid
