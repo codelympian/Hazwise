@@ -374,7 +374,7 @@ export function ActivityTable({ assessment }: { assessment: Assessment }) {
     return <p className="text-sm text-muted-foreground">No activities listed.</p>;
   }
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" role="region" aria-label="Activities" tabIndex={0}>
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b text-left">

@@ -69,11 +69,16 @@ export function Topbar({ session }: { session: Session }) {
           <ThemeSwitch />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-2" aria-label="Account menu">
-                <span className="flex size-6 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
+              <Button variant="ghost" size="sm" className="gap-2">
+                <span
+                  aria-hidden
+                  className="flex size-6 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground"
+                >
                   {initials(user.full_name) || "?"}
                 </span>
-                <span className="hidden text-sm sm:inline">{user.full_name}</span>
+                {/* The name is the button's accessible name (WCAG 2.5.3): visible from sm up, read on any screen. */}
+                <span className="sr-only text-sm sm:not-sr-only">{user.full_name}</span>
+                <span className="sr-only">, account menu</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-60">

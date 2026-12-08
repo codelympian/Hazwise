@@ -154,7 +154,9 @@ export function ReviewControls({
   matrix: Matrix | undefined;
 }) {
   const [mode, setMode] = useState<Mode>(null);
+  const [changing, setChanging] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const decided = finding.review_status !== "pending";
   const review = useReviewFinding(assessment.id);
 
   function send(body: Omit<FindingReviewIn, "expected_version">, done: string) {
@@ -165,6 +167,7 @@ export function ReviewControls({
         onSuccess: () => {
           toast.success(done);
           setMode(null);
+          setChanging(false);
         },
         onError: (e) => {
           if (e instanceof ApiError && e.status === 422) setProblem(e.message);
@@ -181,7 +184,14 @@ export function ReviewControls({
           {problem}
         </p>
       )}
-      {mode === null && (
+      {mode === null && decided && !changing && (
+        <div>
+          <Button size="sm" variant="ghost" onClick={() => setChanging(true)}>
+            Change decision
+          </Button>
+        </div>
+      )}
+      {mode === null && (!decided || changing) && (
         <div className="flex flex-wrap gap-2" role="group" aria-label={`Decision on ${finding.title}`}>
           <Button size="sm" disabled={review.isPending} onClick={() => send({ decision: "accept" }, "Finding accepted.")}>
             <Check className="size-3.5" aria-hidden /> Accept

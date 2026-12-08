@@ -271,6 +271,18 @@ describe("findings", () => {
     expect(screen.getByText("Safeguard check not confirmed: Gas test done.")).toBeInTheDocument();
   });
 
+  it("lists the job's checks, other controls and permits as existing controls", () => {
+    const a = assessment({
+      controls_in_place: ["gas_test_done"],
+      existing_controls: "Barriers around the bowser",
+      permits: [{ type: "Hot work permit", reference: "HW-1042" }],
+    });
+    renderWithQuery(<FindingCard finding={finding()} assessment={a} taxonomy={TAXONOMY} />);
+    expect(
+      screen.getByText("Gas test done; Barriers around the bowser; Hot work permit (HW-1042)"),
+    ).toBeInTheDocument();
+  });
+
   it("counts findings per matrix cell and lists a chosen cell", async () => {
     const user = userEvent.setup();
     const findings = [
@@ -323,6 +335,16 @@ describe("review", () => {
       note: "Not relevant: the line is isolated",
       expected_version: 3,
     });
+  });
+
+  it("shows a decided finding's decision, with a way to change it", async () => {
+    const user = userEvent.setup();
+    const a = inReview({ can_review: true }, { findings: [finding({ review_status: "accepted" })], pending_count: 0 });
+    renderWithQuery(<ReviewStep assessment={a} taxonomy={TAXONOMY} matrix={MATRIX} goTo={noop} />);
+    expect(screen.getByText("Accepted")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Accept/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Change decision" }));
+    expect(screen.getByRole("button", { name: /Reject/ })).toBeInTheDocument();
   });
 
   it("keeps sign-off disabled until every finding has a decision", () => {

@@ -77,7 +77,7 @@ export function FindingCard({
   return (
     <article
       aria-labelledby={headingId}
-      className={cn("flex flex-col gap-3 rounded-lg border p-4 text-sm", f.review_status === "rejected" && "opacity-75")}
+      className="flex flex-col gap-3 rounded-lg border p-4 text-sm"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-1.5">
@@ -137,14 +137,7 @@ export function FindingCard({
           </>
         )}
         <dt className="text-muted-foreground">Existing controls</dt>
-        <dd>
-          {assessment.controls_in_place.length === 0 && !assessment.existing_controls
-            ? "None recorded"
-            : [
-                ...assessment.controls_in_place.map((c) => controls.get(c) ?? c),
-                ...(assessment.existing_controls ? [assessment.existing_controls] : []),
-              ].join("; ")}
-        </dd>
+        <dd>{existingControls(assessment, controls)}</dd>
         {f.suggested_controls.length > 0 && (
           <>
             <dt className="text-muted-foreground">Proposed additional controls</dt>
@@ -184,6 +177,16 @@ export function FindingCard({
       {children}
     </article>
   );
+}
+
+/** The job's safeguard checks, other controls and permits, as one line (they apply to every finding). */
+export function existingControls(assessment: Assessment, names: Map<string, string>): string {
+  const parts = [
+    ...assessment.controls_in_place.map((c) => names.get(c) ?? c),
+    ...(assessment.existing_controls ? [assessment.existing_controls] : []),
+    ...assessment.permits.map((p) => `${p.type}${p.reference ? ` (${p.reference})` : ""}`),
+  ];
+  return parts.length === 0 ? "None recorded" : parts.join("; ");
 }
 
 const REVIEW_VERB = { pending: "", accepted: "Accepted", edited: "Edited", rejected: "Rejected" } as const;
