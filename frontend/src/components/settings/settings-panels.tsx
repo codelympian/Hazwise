@@ -57,29 +57,32 @@ export function SettingsPanels() {
           )}
           {info.isPending && <Skeleton className="h-32 w-full" />}
           {info.data && (
-            <dl className="divide-y">
-              <Row label="LLM provider">
-                <span className="font-mono">{info.data.llm_provider}</span>
-                {info.data.mock_mode && (
-                  <Badge variant="outline" className="ml-2 border-warning-foreground/30 bg-warning text-warning-foreground">
-                    Mock mode
-                  </Badge>
-                )}
-              </Row>
-              <Row label="Embedding model">
-                <span className="font-mono">{info.data.embedding_model}</span>
-              </Row>
-              <Row label="Environment">
-                <span className="font-mono">{info.data.app_env}</span>
-              </Row>
+            <>
+              <dl className="divide-y">
+                <Row label="LLM provider">
+                  <span className="font-mono">{info.data.llm_provider}</span>
+                  {info.data.mock_mode && (
+                    <Badge variant="outline" className="ml-2 border-warning-foreground/30 bg-warning text-warning-foreground">
+                      Mock mode
+                    </Badge>
+                  )}
+                </Row>
+                <Row label="Embedding model">
+                  <span className="font-mono">{info.data.embedding_model}</span>
+                </Row>
+                <Row label="Environment">
+                  <span className="font-mono">{info.data.app_env}</span>
+                </Row>
+              </dl>
+              {/* Outside the list: a <dl> may hold only dt/dd groups (axe, Phase 8). */}
               {info.data.mock_mode && (
-                <p className="pt-3 text-xs text-muted-foreground">
+                <p className="border-t pt-3 text-xs text-muted-foreground">
                   The mock provider returns deterministic placeholder text prefixed with [MOCK], so
                   the app runs without an API key. Set LLM_PROVIDER to anthropic or openai, plus
                   the matching API key, to use a real model.
                 </p>
               )}
-            </dl>
+            </>
           )}
         </CardContent>
       </Card>
