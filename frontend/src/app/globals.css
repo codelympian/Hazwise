@@ -77,7 +77,9 @@
   --muted-foreground: oklch(0.50 0.015 255);
   --accent: oklch(0.94 0.01 250);
   --accent-foreground: oklch(0.25 0.02 255);
-  --destructive: oklch(0.577 0.245 27.325);
+  /* 0.50, not 0.577: the Failed badge puts this text on its own 10% tint, which gave
+     3.9:1 (axe, Phase 8); 0.50 gives about 5:1, even on a hovered table row. */
+  --destructive: oklch(0.50 0.22 27.325);
   --border: oklch(0.90 0.006 250);
   --input: oklch(0.88 0.006 250);
   --ring: oklch(0.55 0.07 250);

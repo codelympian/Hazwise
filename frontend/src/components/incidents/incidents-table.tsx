@@ -244,7 +244,7 @@ export function IncidentsTable() {
         </div>
       ) : (
         <div
-          className={`overflow-x-auto rounded-md border transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
+          className={`rounded-md border transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
           // While a new filter or sort loads, the previous rows stay on screen (dimmed).
           aria-busy={isPlaceholderData}
         >

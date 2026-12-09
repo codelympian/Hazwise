@@ -3,18 +3,19 @@
 import * as React from "react"
 import { cn } from "cn"
 
+import { HScroll } from "@/components/h-scroll"
+
+// The container scrolls sideways on narrow screens; HScroll makes it reachable by
+// keyboard only while it actually overflows (Phase 8 UI pass).
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <div
-      data-slot="table-container"
-      className="relative w-full overflow-x-auto"
-    >
+    <HScroll data-slot="table-container" className="relative w-full">
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
       />
-    </div>
+    </HScroll>
   )
 }
 
