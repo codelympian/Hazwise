@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,7 +25,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "
 type Props = { activeId: string | null; onNew: () => void; onDeleted: (id: string) => void };
 
 export function ConversationList({ activeId, onNew, onDeleted }: Props) {
-  const { data, isPending, isError } = useConversations();
+  const { data, isPending, isError, error, refetch } = useConversations();
   const remove = useDeleteConversation();
   const [confirming, setConfirming] = useState<Conversation | null>(null);
 
@@ -53,7 +54,7 @@ export function ConversationList({ activeId, onNew, onDeleted }: Props) {
           ))}
         </div>
       )}
-      {isError && <p className="text-xs text-destructive">Couldn&apos;t load conversations.</p>}
+      {isError && <LoadError what="your conversations" error={error} onRetry={() => void refetch()} />}
       {data && data.length === 0 && (
         <p className="px-1 text-xs text-muted-foreground">No conversations yet. Ask a question to start one.</p>
       )}

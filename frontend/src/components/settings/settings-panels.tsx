@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { LoadError } from "@/components/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession, useSystemInfo } from "@/lib/session";
 
@@ -52,7 +53,7 @@ export function SettingsPanels() {
         </CardHeader>
         <CardContent>
           {info.isError && (
-            <p className="text-sm text-destructive">Couldn&apos;t load provider status.</p>
+            <LoadError what="the provider status" error={info.error} onRetry={() => void info.refetch()} />
           )}
           {info.isPending && <Skeleton className="h-32 w-full" />}
           {info.data && (

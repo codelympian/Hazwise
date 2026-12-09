@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,16 +45,20 @@ export function RuleDetail({ id }: { id: string }) {
     );
   }
   if (rule.error || !rule.data || !taxonomy.data) {
-    const notFound = rule.error instanceof ApiError && rule.error.status === 404;
     return (
-      <div className="flex flex-col items-start gap-3">
-        <p className="text-sm text-muted-foreground">
-          {notFound ? "This rule doesn't exist, or it belongs to another organization." : "Couldn't load this rule."}
-        </p>
-        <Button variant="outline" size="sm" asChild>
-          <Link href="/risk-rules">Back to Risk Rules</Link>
-        </Button>
-      </div>
+      <LoadError
+        what="this rule"
+        error={rule.error}
+        onRetry={() => {
+          void rule.refetch();
+          void taxonomy.refetch();
+        }}
+        notFound={{
+          text: "This rule doesn't exist, or it belongs to another organization.",
+          back: "/risk-rules",
+          backLabel: "Back to Risk Rules",
+        }}
+      />
     );
   }
   return (

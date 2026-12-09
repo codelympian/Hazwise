@@ -6,10 +6,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { LoadError } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { API_URL, ApiError } from "@/lib/api/client";
+import { API_URL } from "@/lib/api/client";
 import { DOC_TYPE_LABELS, useChunks, useDocument, useReprocessDocument } from "@/lib/documents";
 
 import { StatusBadge, SyntheticBadge } from "./badges";
@@ -18,7 +19,7 @@ import { MetadataTable } from "./metadata-table";
 const CHUNK_PAGE = 10;
 
 export function DocumentDetail({ id }: { id: string }) {
-  const { data: doc, isPending, error } = useDocument(id);
+  const { data: doc, isPending, error, refetch } = useDocument(id);
   const reprocess = useReprocessDocument(id);
   const [offset, setOffset] = useState(0);
   const chunks = useChunks(id, offset, doc?.status === "ready");
@@ -32,16 +33,17 @@ export function DocumentDetail({ id }: { id: string }) {
     );
   }
   if (error || !doc) {
-    const notFound = error instanceof ApiError && error.status === 404;
     return (
-      <div className="flex flex-col items-start gap-3">
-        <p className="text-sm text-muted-foreground">
-          {notFound ? "This document doesn't exist, or it belongs to another organization." : "Couldn't load this document."}
-        </p>
-        <Button variant="outline" size="sm" asChild>
-          <Link href="/documents">Back to documents</Link>
-        </Button>
-      </div>
+      <LoadError
+        what="this document"
+        error={error}
+        onRetry={() => void refetch()}
+        notFound={{
+          text: "This document doesn't exist, or it belongs to another organization.",
+          back: "/documents",
+          backLabel: "Back to documents",
+        }}
+      />
     );
   }
 
@@ -127,7 +129,7 @@ export function DocumentDetail({ id }: { id: string }) {
             ) : chunks.isPending ? (
               <Skeleton className="h-48 w-full" />
             ) : chunks.isError ? (
-              <p className="text-sm text-destructive">Couldn&apos;t load chunks.</p>
+              <LoadError what="the chunks" error={chunks.error} onRetry={() => void chunks.refetch()} />
             ) : (
               <>
                 <ol className="flex flex-col gap-3">
