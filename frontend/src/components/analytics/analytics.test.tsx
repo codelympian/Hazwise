@@ -113,9 +113,12 @@ beforeEach(() => {
   loaded();
 });
 
-describe("the charts' numbers", () => {
-  // One test per chart: rendering four charts and opening every table in one test
-  // ran past the 5 s limit when the whole suite runs in parallel.
+// These tests render all four Recharts charts. Alone, the first takes about 1.5 s (it pays
+// for the first chart render) and the rest about 0.6 s; with the whole suite running in
+// parallel on a 4-core laptop the first took 9 s, past the 5 s default. That is CPU
+// contention, not a hang, so this block gets 15 s; a test that really hangs still fails.
+describe("the charts' numbers", { timeout: 15_000 }, () => {
+  // One test per chart, so each stays well inside the limit.
   it.each([
     [
       "Incidents per quarter",
