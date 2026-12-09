@@ -3,7 +3,7 @@
 _Last updated: 2026-12-08_
 
 ## Current phase
-**Phase 8, Overview, analytics and polish: in progress (steps 1–3 of 6 done).** Branch `phase-8`.
+**Phase 8, Overview, analytics and polish: in progress (steps 1–4 of 6 done).** Branch `phase-8`.
 
 ## Phase status
 | Phase | Status |
@@ -77,7 +77,13 @@ Decisions (chosen by the project owner): ADR-066 analytics (incident type; actua
   - One filter row (dates, site, Clear filters) in the URL; a reversed range is refused before asking the server. Each chart: Chart/Table switch (the table holds every number, so hover and keyboard tooltips only add detail), SYNTHETIC DATA label, a note on what it leaves out; a page note when a date range drops undated incidents. Skeletons on first load, dimmed and `aria-busy` on refetch, empty (link to Documents), no match (Clear filters), error (Retry).
   - Tests: 9 helper tests, 13 component tests. Red checks: asking the server for a reversed range, always showing the synthetic label, hiding the notes, not marking a refetch busy, swapping the severity columns, never showing the empty state: each fails a test. Full frontend suite 174 passed.
   - In the browser (production build, dev data, 90 incidents): light, dark, 320 px (no sideways scroll), keyboard tooltips; axe finds no WCAG 2.2 AA issues in any state. axe first flagged a height-capped table that scrolled without a Tab stop: the cap was removed. Looking at the render found three layout fixes: zero bars had no "0" (Recharts drops zero-size bars unless the bar has a custom shape), severity ticks hid at 320 px, descriptions squeezed beside the tabs.
-- [ ] 4. Overview UI: processing status, recent incidents, assessments needing attention, quick actions by role.
+- [x] 4. Overview UI: processing status, recent incidents, assessments needing attention, quick actions by role.
+  - `components/overview/overview-view.tsx`, `lib/overview.ts`. One request (`GET /overview`).
+  - Quick actions only for what the role can do (ADR-067), decided by `quickActions()`: everyone uploads, starts an assessment and asks the assistant; reviewers and admins get the review queue first, linking to `/jobs?status=in_review` with "N awaiting your review" (or "Nothing awaiting your review"); admins also get risk rules. The review permission comes from the API's `can_review`, not a guess in the browser.
+  - Tiles: documents (ready, failed, and "N still processing. This page updates on its own." as a status line, refreshing every 5 s only while something is processing), incidents, open High/Critical assessments. Lists: those assessments (highest level, Critical/High counts, findings left to review, status, site, author, date, "Showing 5 of N") and the 5 newest incidents (date or "No date", type, site, severity, SYNTHETIC label). A new organisation starts at an upload prompt. Skeletons while loading, Retry on error.
+  - Tests: 6 helper tests, 11 component tests. Red checks: review queue for every role, risk rules for every role, no "Showing N of M", failed documents hidden, actual and potential severity mixed up, no upload prompt for a new organisation, an assessment linking to the list instead of itself: each fails a test. Full frontend suite 191 passed.
+  - In the browser (production build, dev data): as admin, reviewer and engineer, dark, 320 px (no sideways scroll), plus "processing" and "new organisation" (the API reply rewritten in the browser, since the dev data has neither); axe finds no WCAG 2.2 AA issues; Tab order follows reading order. Looking at the render: "·" separators dangled at line ends when details wrapped, so they became plain spacing, and the status badge moved to the start of the details.
+  - Noticed: the Phase 7 e2e test left an assessment ("… (e2e 1796731608511)") in the dev database. Harmless, but the e2e run should clean up after itself or use its own org: look at in step 5.
 - [ ] 5. UI pass over every page: loading, empty and error states, no button that does nothing, 320 px reflow, keyboard, WCAG 2.2 AA (design-skills:accessibility-audit).
 - [ ] 6. Verification, code review, PR, CI.
 
