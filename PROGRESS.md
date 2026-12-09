@@ -1,9 +1,9 @@
 # PROGRESS
 
-_Last updated: 2026-12-08_
+_Last updated: 2026-12-09_
 
 ## Current phase
-**Phase 8, Overview, analytics and polish: in progress (steps 1–4 of 6 done).** Branch `phase-8`.
+**Phase 8, Overview, analytics and polish: in progress (steps 1–5 of 6 done).** Branch `phase-8`.
 
 ## Phase status
 | Phase | Status |
@@ -83,8 +83,19 @@ Decisions (chosen by the project owner): ADR-066 analytics (incident type; actua
   - Tiles: documents (ready, failed, and "N still processing. This page updates on its own." as a status line, refreshing every 5 s only while something is processing), incidents, open High/Critical assessments. Lists: those assessments (highest level, Critical/High counts, findings left to review, status, site, author, date, "Showing 5 of N") and the 5 newest incidents (date or "No date", type, site, severity, SYNTHETIC label). A new organisation starts at an upload prompt. Skeletons while loading, Retry on error.
   - Tests: 6 helper tests, 11 component tests. Red checks: review queue for every role, risk rules for every role, no "Showing N of M", failed documents hidden, actual and potential severity mixed up, no upload prompt for a new organisation, an assessment linking to the list instead of itself: each fails a test. Full frontend suite 191 passed.
   - In the browser (production build, dev data): as admin, reviewer and engineer, dark, 320 px (no sideways scroll), plus "processing" and "new organisation" (the API reply rewritten in the browser, since the dev data has neither); axe finds no WCAG 2.2 AA issues; Tab order follows reading order. Looking at the render: "·" separators dangled at line ends when details wrapped, so they became plain spacing, and the status badge moved to the start of the details.
-  - Noticed: the Phase 7 e2e test left an assessment ("… (e2e 1796731608511)") in the dev database. Harmless, but the e2e run should clean up after itself or use its own org: look at in step 5.
-- [ ] 5. UI pass over every page: loading, empty and error states, no button that does nothing, 320 px reflow, keyboard, WCAG 2.2 AA (design-skills:accessibility-audit).
+  - Noticed: the Phase 7 e2e test left an assessment ("… (e2e 1796731608511)") in the dev database. Harmless, but the e2e run should clean up after itself or use its own org: done in step 5.
+- [x] 5. UI pass over every page: loading, empty and error states, no button that does nothing, 320 px reflow, keyboard, WCAG 2.2 AA (design-skills:accessibility-audit).
+  - Inventory first: no placeholder pages left, no `href="#"` or empty handlers, every list has an empty state. The unused `EmptyState` and phase placeholder were removed.
+  - Load errors: one `LoadError` component (says what failed, `role=alert`, Retry; for a 404 a way back instead of a Retry that can't help) on the ten views that had none or their own wording: document detail and viewer, incident, assessment, rule, matrix, new rule, risk rules tabs, conversations, settings. Bug found on the way: the document viewer showed nothing when its passages failed to load; a regression test fails without the fix.
+  - Browser sweep (`playwright-core` + axe-core 4.14.1 on the production build, dev data): all 17 app pages in light, dark and 320 px, plus login and register at 320. Each page: axe (WCAG 2.0–2.2 A/AA), sideways scroll, console errors, and a Tab walk that flags stops that are hidden, under the sticky top bar or without a visible focus indicator. First run: 7 problems.
+    - Contrast: the Failed badge was 3.9:1 (red text on its own 10% tint). The light `--destructive` went from oklch 0.577 to 0.50: about 5:1, also on a hovered row.
+    - Scrolling tables had no Tab stop at 320 px (risk matrix, severity table, taxonomy). New `HScroll`: a table container becomes a focusable, named region ("Hazards, scrolls sideways") only while it overflows, so wide screens get no extra Tab stop. Used by every shadcn `Table`, the risk matrix and the activities table (which was always a Tab stop before). The redundant outer scroll wrappers on the documents and incidents tables were removed.
+    - "No focus indicator" on the assistant's text box was the driver's mistake: the ring is on the parent (`focus-within`). The driver now checks that too.
+    - Second run: 0 problems. A third run with the API in mock mode found one more: on Settings the mock-mode note was a `<p>` inside a `<dl>` (axe `definition-list`), so it moved after the list; a test fails without the fix.
+  - Data tables at 320 px scroll sideways inside their own region (WCAG 1.4.10 allows this for two-dimensional tables); the page itself never scrolls sideways.
+  - e2e isolation: the test now registers its own organization through the API (which seeds the risk rules, as for any new org), adds an engineer and a reviewer with a throwaway password, and runs as them. Assessments can't be deleted (they are records with an audit trail), so the run is isolated rather than cleaned up. It no longer depends on the demo seed or `DEMO_PASSWORD`. Local run against the production build with the mock LLM: passed in 1.7 min; the database shows its assessment in its own "E2E run …" org and nothing new in Kestrel. Five older test rows from Phase 7 are still in the dev demo org (three e2e, two manual "UI check").
+  - Flaky test fixed: the first analytics chart test took 1.5 s alone but 9 s with the whole suite in parallel on this laptop (past the 5 s default). That's CPU contention, not a hang, so the chart tests get 15 s, with the measurements in a comment.
+  - Tests: 3 for `LoadError`, 2 for the viewer, 3 for `HScroll`, 1 for settings. Full frontend suite 200 passed; typecheck and lint clean.
 - [ ] 6. Verification, code review, PR, CI.
 
 ## Phase 7 plan (tick as done)
