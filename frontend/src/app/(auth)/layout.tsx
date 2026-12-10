@@ -9,7 +9,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <Brand />
         <div className="w-full max-w-sm">{children}</div>
         <p className="max-w-sm text-center text-xs text-muted-foreground">
-          Decision support only. SafeOps never declares a job safe and does not replace
+          Decision support only. Hazwise never declares a job safe and does not replace
           competent HSE personnel, permit-to-work systems or approved risk assessments.
         </p>
       </main>

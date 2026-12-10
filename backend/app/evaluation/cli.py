@@ -22,7 +22,7 @@ from app.logging_config import configure_logging
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="safeops-eval")
+    parser = argparse.ArgumentParser(prog="hazwise-eval")
     sub = parser.add_subparsers(dest="command", required=True)
 
     retrieval = sub.add_parser("retrieval", help="retrieval experiments on the eval index")

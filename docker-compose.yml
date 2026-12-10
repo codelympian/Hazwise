@@ -1,7 +1,7 @@
 # Local stack: Postgres (pgvector) + Redis + API + worker.
 # The Next.js frontend runs on the host (`make dev`) for fast reloads (ADR-016).
 
-name: safeops
+name: hazwise
 
 x-backend: &backend
   build: ./backend

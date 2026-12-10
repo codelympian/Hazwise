@@ -1,7 +1,7 @@
 Pelletizer Isolation Procedure (RW-SP-01)
 =========================================
 
-SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+SYNTHETIC DATA: fictional document generated for the Hazwise demo. Not a real event.
 
 Document Type: Safety procedure
 Document No: RW-SP-01

@@ -23,12 +23,12 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: safeops
+          POSTGRES_USER: hazwise
           POSTGRES_PASSWORD: ci-only-password
-          POSTGRES_DB: safeops_test
+          POSTGRES_DB: hazwise_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -h localhost -U safeops -d safeops_test"
+          --health-cmd "pg_isready -h localhost -U hazwise -d hazwise_test"
           --health-interval 3s --health-timeout 3s --health-retries 20
       redis:
         image: redis:7-alpine
@@ -37,7 +37,7 @@ jobs:
           --health-cmd "redis-cli ping"
           --health-interval 3s --health-timeout 3s --health-retries 20
     env:
-      TEST_DATABASE_URL: postgresql+asyncpg://safeops:ci-only-password@localhost:5432/safeops_test
+      TEST_DATABASE_URL: postgresql+asyncpg://hazwise:ci-only-password@localhost:5432/hazwise_test
       REDIS_URL: redis://localhost:6379/0
       LLM_PROVIDER: mock
     steps:
@@ -85,7 +85,7 @@ jobs:
       # quality drops below the floor (same value as EVAL_FAST_FLOOR in the Makefile).
       - name: Fast retrieval eval (regression floor)
         env:
-          EVAL_DATABASE_URL: postgresql+asyncpg://safeops:ci-only-password@localhost:5432/safeops_eval
+          EVAL_DATABASE_URL: postgresql+asyncpg://hazwise:ci-only-password@localhost:5432/hazwise_eval
           HF_HUB_OFFLINE: "1"
         run: uv run python -m app.evaluation.cli retrieval --suite fast --min-hit10 0.9
 
@@ -157,12 +157,12 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: safeops
+          POSTGRES_USER: hazwise
           POSTGRES_PASSWORD: ci-only-password
-          POSTGRES_DB: safeops_e2e
+          POSTGRES_DB: hazwise_e2e
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -h localhost -U safeops -d safeops_e2e"
+          --health-cmd "pg_isready -h localhost -U hazwise -d hazwise_e2e"
           --health-interval 3s --health-timeout 3s --health-retries 20
       redis:
         image: redis:7-alpine
@@ -171,7 +171,7 @@ jobs:
           --health-cmd "redis-cli ping"
           --health-interval 3s --health-timeout 3s --health-retries 20
     env:
-      DATABASE_URL: postgresql+asyncpg://safeops:ci-only-password@localhost:5432/safeops_e2e
+      DATABASE_URL: postgresql+asyncpg://hazwise:ci-only-password@localhost:5432/hazwise_e2e
       REDIS_URL: redis://localhost:6379/0
       LLM_PROVIDER: mock
       CORS_ORIGINS: http://localhost:3000

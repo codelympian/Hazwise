@@ -1,7 +1,7 @@
 Near Miss Report NM-0001
 ========================
 
-SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+SYNTHETIC DATA: fictional document generated for the Hazwise demo. Not a real event.
 
 Report No: NM-0001
 Date of Incident: 2025-08-18

@@ -1,4 +1,4 @@
-# SafeOps Intelligence — Phase 0 Plan
+# Hazwise — Phase 0 Plan
 
 This document holds the Phase 0 outputs: repo layout, architecture, dependencies, phase plan, and risks and assumptions. The spec is in [SPEC.md](SPEC.md). Decisions are recorded in [DECISIONS.md](DECISIONS.md).
 
@@ -27,13 +27,13 @@ This document holds the Phase 0 outputs: repo layout, architecture, dependencies
 ## 2. Proposed repository layout
 
 ```
-SafeOps/
+Hazwise/
 ├── CLAUDE.md                  session rules
 ├── PROGRESS.md                running status (resume point for new sessions)
 ├── README.md                  (Phase 9: results table, quickstart)
 ├── Makefile                   dev, test, seed, download-models, eval, eval-fast, e2e, lint, reembed
 ├── docker-compose.yml         postgres(pgvector), redis, api, worker, model-cache volume
-├── infra/postgres/init/       first-run SQL (creates the safeops_test database)
+├── infra/postgres/init/       first-run SQL (creates the hazwise_test database)
 ├── .env.example  .gitignore  .gitattributes
 ├── .github/workflows/ci.yml   lint, type-check, tests, eval-fast
 │

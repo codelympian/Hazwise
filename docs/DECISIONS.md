@@ -650,3 +650,13 @@ No rule lists the generator's exact variants. An ambiguous or unknown site is ke
 - Quick actions appear only when the user's role can do them, so there's no button that does nothing.
 **Alternatives:** the page calls the existing list endpoints (4–5 requests with their own loading states, and still no "open with High or Critical" query); also listing signed-off assessments (they no longer need attention; the Job Risk Analysis history has them).
 **Consequences:** A small endpoint whose queries overlap the list endpoints a little. Its numbers are also checked against direct SQL.
+
+## ADR-068 — The project is renamed from SafeOps to Hazwise
+**Status:** Accepted · between Phase 8 and Phase 9 (choice made by the project owner)
+**Context:** The project owner chose a new name, Hazwise, for the portfolio release. Phase 9 writes the README and runs the final evaluation on the synthetic corpus, so renaming before Phase 9 means both are written and run once, under the final name.
+**Decision:**
+- A full rename, internal identifiers included, keeping each casing style: the product name ("Hazwise" replaces "SafeOps Intelligence"), the databases (`hazwise`, `hazwise_test`, `hazwise_eval`, `hazwise_e2e`), the session cookie (`hazwise_session`), the package names, the Docker user and Compose project, the demo password (`HazwiseDemo!2026`), the assistant's system prompt and the UI brand.
+- The synthetic corpus is regenerated with the new banner and author metadata. Its extracted text was compared with the old corpus: only the banner line and the author fields differ, so earlier evaluation results still describe the same content.
+- History stays as written: earlier ADRs and the phase history in PROGRESS.md keep the old name. SPEC.md notes "(formerly SafeOps)" once.
+**Alternatives:** rename only what users see (cheaper, but two names in the code for good); rename after Phase 9 (the README, results and demo would need redoing).
+**Consequences:** Existing sessions end (new cookie name). A local stack needs its old `safeops_*` volumes removed and the demo data seeded again, and `.env` updated to the new names. The GitHub repository is renamed by the owner after the merge; GitHub redirects the old URL.

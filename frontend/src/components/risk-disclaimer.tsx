@@ -9,7 +9,7 @@ export function RiskDisclaimer() {
       <TriangleAlert aria-hidden />
       <AlertTitle>Decision support only</AlertTitle>
       <AlertDescription className="text-warning-foreground/90">
-        SafeOps never states that a job is safe. Findings are advisory and must be reviewed by
+        Hazwise never states that a job is safe. Findings are advisory and must be reviewed by
         competent HSE personnel. It does not replace permit-to-work systems or approved risk
         assessments.
       </AlertDescription>

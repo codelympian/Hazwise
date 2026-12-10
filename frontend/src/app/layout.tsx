@@ -18,7 +18,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "SafeOps Intelligence", template: "%s · SafeOps Intelligence" },
+  title: { default: "Hazwise", template: "%s · Hazwise" },
   description:
     "HSE document intelligence and pre-job risk decision support. Advisory only.",
 };

@@ -34,10 +34,10 @@ class Settings(BaseSettings):
     jwt_secret: str = INSECURE_SECRET
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 480
-    session_cookie_name: str = "safeops_session"
+    session_cookie_name: str = "hazwise_session"
     cookie_secure: bool = False
 
-    database_url: str = "postgresql+asyncpg://safeops:change-me@localhost:5433/safeops"
+    database_url: str = "postgresql+asyncpg://hazwise:change-me@localhost:5433/hazwise"
     redis_url: str = "redis://localhost:6379/0"
 
     # LLM provider (spec §5.1). Model IDs only ever come from here (ADR-038).
@@ -103,7 +103,7 @@ class Settings(BaseSettings):
     ingest_job_timeout_s: int = Field(default=600, ge=30)
     synthetic_data_dir: str = "../data/synthetic"  # `make seed` loads the corpus from here
 
-    demo_password: str = "SafeOpsDemo!2026"  # noqa: S105 - documented demo-only login
+    demo_password: str = "HazwiseDemo!2026"  # noqa: S105 - documented demo-only login
 
     @field_validator("cors_origins", mode="before")
     @classmethod

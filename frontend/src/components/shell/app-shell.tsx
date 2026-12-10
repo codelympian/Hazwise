@@ -26,7 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (session.isError) {
     return (
       <div className="flex min-h-screen items-center justify-center p-6 text-sm text-muted-foreground">
-        Can&apos;t reach the SafeOps API. Check that the backend is running, then refresh.
+        Can&apos;t reach the Hazwise API. Check that the backend is running, then refresh.
       </div>
     );
   }

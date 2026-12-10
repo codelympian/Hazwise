@@ -66,7 +66,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
-        title="SafeOps Intelligence API",
+        title="Hazwise API",
         version="0.1.0",
         description="HSE document intelligence and pre-job risk decision support. "
         "Advisory only: never a substitute for competent HSE review.",

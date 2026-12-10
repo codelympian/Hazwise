@@ -1,10 +1,10 @@
-# SafeOps Intelligence
+# Hazwise
 
 AI-assisted HSE (Health, Safety and Environment) document intelligence and pre-job risk decision support.
 
 > **Status:** in progress (portfolio project). See [PROGRESS.md](PROGRESS.md). The full README, with evaluation results, is written in Phase 9.
 >
-> **Decision support only.** SafeOps never states that a job is safe. It does not replace competent HSE personnel, permit-to-work systems or approved risk assessments. All data in this repo is **synthetic** and all organizations are fictional.
+> **Decision support only.** Hazwise never states that a job is safe. It does not replace competent HSE personnel, permit-to-work systems or approved risk assessments. All data in this repo is **synthetic** and all organizations are fictional.
 
 ## Quickstart (local)
 
@@ -27,7 +27,7 @@ After `make seed`, open **Documents** and watch the files move from *Queued* to 
 
 ### Demo logins (local demo only)
 
-The password for all of these is the `DEMO_PASSWORD` value in `.env` (default `SafeOpsDemo!2026`).
+The password for all of these is the `DEMO_PASSWORD` value in `.env` (default `HazwiseDemo!2026`).
 
 | Org | Email | Role |
 |---|---|---|

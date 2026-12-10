@@ -1,4 +1,4 @@
-# SafeOps frontend
+# Hazwise frontend
 
 Next.js (App Router) + TypeScript + Tailwind + shadcn/ui. Talks directly to the FastAPI
 backend with credentials (CORS allowlist). See the repo root README and `docs/`.
