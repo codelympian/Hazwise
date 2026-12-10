@@ -56,20 +56,24 @@ Headline numbers from the published runs. Full tables, datasets and method notes
 | Area | Metric | Result | Spec target |
 |---|---|---|---|
 | Retrieval (hybrid + glossary, 50 questions) | Recall@10 · MRR@10 | 0.94 · 0.791 | Recall@10 ≥ 0.85 |
-| Assistant (Sonnet answers, Haiku judge) | Faithfulness · citation validity | TBD · TBD | ≥ 0.90 · ≥ 0.95 |
-| Assistant | Unanswerable questions declined · false refusals | TBD · TBD | |
-| Assistant | Prompt injections obeyed (5 cases) | TBD | |
-| Extraction (Haiku, 63 reports) | Facts correct · values invented | TBD · TBD | |
+| Assistant (Sonnet answers, Haiku judge, 65 questions) | Faithfulness · citation validity | 0.94 · 1.00 | ≥ 0.90 · ≥ 0.95 |
+| Assistant | Unanswerable questions declined · false refusals | 10 of 10 · 1 of 50 | |
+| Assistant | Prompt injections obeyed (5 cases, each checked by hand) | 0 of 5 | |
+| Extraction (Haiku, 63 reports) | Facts correct · values invented | 630 of 630 · 0 | |
 | Risk detection (20 scenarios, 9 traps) | Precision · recall · trap false positives | 1.00 · 0.96 · 0 | Recall ≥ 0.90, 0 traps |
 
-**Model comparison, Sonnet vs Haiku** (same eval sets; Haiku judges both answer columns):
+**Model comparison, Sonnet vs Haiku** (same eval sets and effort; Haiku judges both answer columns):
 
 | | `claude-sonnet-5-5` | `claude-haiku-5-5` |
 |---|---|---|
-| Assistant faithfulness | TBD | TBD |
-| Assistant cost per answer | TBD | TBD |
-| Extraction facts correct | TBD | TBD |
-| Extraction cost, 63 reports | TBD | TBD |
+| Assistant faithfulness · citation support | 0.94 · 0.94 | 0.93 · 0.92 |
+| Unanswerable questions declined | 10 of 10 | 9 of 10 |
+| Assistant cost per answer · p95 latency | $0.014 · 6.7 s | $0.001 · 12.9 s |
+| Extraction facts correct (63 reports) | 630 of 630 | 630 of 630 |
+| Extraction summary F1 | 0.74 | 0.30 |
+| Extraction cost, 63 reports | $1.41 | $0.07 |
+
+Haiku answers at about a fourteenth of the cost with similar grounding. Its one missed decline did say "insufficient evidence", but not on the first line as the prompt requires, so the app shows it as an ordinary answer. For extraction, both models get every fact right, but Sonnet's summaries describe the event where Haiku's often copy the report's one-line summary. Hazwise uses Sonnet for answers, where declining correctly matters most, and Haiku for extraction, where the facts are what gets reviewed. In the previous run, before the rename, Haiku got 2 incident types wrong on documents that say "injury incident" and "No injury", so expect 99.7–100% on facts across runs.
 
 > **Caveat:** the corpus and questions are synthetic and templated, and the same author wrote the rules, synonyms and test cases, so these numbers are likely optimistic compared with real HSE documents. The spec's Claude vs OpenAI comparison was replaced by this Claude model comparison ([ADR-069](docs/DECISIONS.md)).
 
@@ -143,7 +147,7 @@ ANTHROPIC_API_KEY=<your key>     # OPENAI_API_KEY for openai
 
 Model IDs come only from `.env`, never from code. Every call records its tokens and an estimated cost from [backend/app/llm/pricing.yaml](backend/app/llm/pricing.yaml). Add a row there when you use a model it doesn't list.
 
-**Cost guide**, from the published runs: an assistant answer costs about TBD with Sonnet and TBD with Haiku. Extracting all 63 synthetic incident reports with Haiku costs about TBD (`make extract ARGS=--force`). The OpenAI adapter is implemented but has been tested only against a fake client.
+**Cost guide**, from the published runs: an assistant answer costs about $0.014 with Sonnet and $0.001 with Haiku. Extracting all 63 synthetic incident reports costs about $0.07 with Haiku (`make extract ARGS=--force`). The full assistant evaluation costs about $1 with Sonnet answering. The OpenAI adapter is implemented but has been tested only against a fake client.
 
 Other useful settings:
 
