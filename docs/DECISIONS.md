@@ -660,3 +660,15 @@ No rule lists the generator's exact variants. An ambiguous or unknown site is ke
 - History stays as written: earlier ADRs and the phase history in PROGRESS.md keep the old name. SPEC.md notes "(formerly SafeOps)" once.
 **Alternatives:** rename only what users see (cheaper, but two names in the code for good); rename after Phase 9 (the README, results and demo would need redoing).
 **Consequences:** Existing sessions end (new cookie name). A local stack needs its old `safeops_*` volumes removed and the demo data seeded again, and `.env` updated to the new names. The GitHub repository is renamed by the owner after the merge; GitHub redirects the old URL.
+
+## ADR-069 — The provider comparison becomes a Claude model comparison: Sonnet vs Haiku
+**Status:** Accepted · Phase 9 (choice made by the project owner)
+**Context:** Spec §9 asks for "Claude vs OpenAI for answer generation and extraction (same eval set)". The project owner chose not to use OpenAI: only the Anthropic API is set up and paid for. The OpenAI adapter stays in the code, tested against a fake client. Two eval details matter for any comparison. The assistant eval's judge is the provider's **fast** model, so changing the provider would also change the judge. And effort is set per tier (strong `medium`, fast `low`), not per model.
+**Decision:**
+- Compare two Claude models on the same eval sets: `claude-sonnet-5-5` and `claude-haiku-5-5`, for answers (assistant eval) and for incident extraction.
+- **Answers:** the model under test is the strong tier. The fast tier stays `claude-haiku-5-5` in both runs, so the judge, the query rewrite and the rubric are the same, and the two columns are graded the same way. Both answer at effort `medium`.
+- **Extraction:** the model under test is the fast tier, at effort `low` in both runs.
+- Both models run on the renamed corpus (ADR-068) with the same code, so earlier published runs are replaced, not mixed in.
+- `eval/RESULTS.md` shows the two models side by side, with the judge model on its own row.
+**Alternatives:** keep Claude vs OpenAI (needs a second paid account; the owner declined); re-run Claude only, with no comparison (cheaper, about $1.25, but no quality vs cost trade-off to show); add Opus as a third column (about $8 against about $3).
+**Consequences:** The README no longer reports a cross-vendor comparison, and says so. A model judging answers from its own family may favour them (self-preference); here Haiku judges both columns, including its own answers in the Haiku column, which could flatter Haiku. The judge's notes are stored, so verdicts can be checked by hand. Estimated cost about $3.

@@ -3,7 +3,7 @@
 _Last updated: 2026-12-10_
 
 ## Current phase
-**Phase 8, Overview, analytics and polish: approved 2026-12-10 (PR #7, CI green).** Next: Phase 9, final evaluation and packaging (not started).
+**Phase 9, Final evaluation and packaging: in progress on branch `phase-9`.** Phase 8 approved 2026-12-10 (PR #7); rename to Hazwise merged (ADR-068).
 
 ## Phase status
 | Phase | Status |
@@ -17,7 +17,7 @@ _Last updated: 2026-12-10_
 | 6 Risk engine | ✅ Approved 2026-12-07 (PR #4, merge 9e15137; CI green, 540 + 114 tests) |
 | 7 Pre-job analysis | ✅ Approved 2026-12-08 (PR #5, merge e8c88dc; CI green, 640 + 152 tests, e2e passing) |
 | 8 Overview & analytics | ✅ Approved 2026-12-10 (PR #7; CI green, 656 + 200 tests, e2e passing) |
-| 9 Final eval & packaging | Not started |
+| 9 Final eval & packaging | In progress (branch `phase-9`) |
 
 ## Key decisions so far
 - Embedding model: **BAAI/bge-small-en-v1.5**, 384 dims, via fastembed. It's Qdrant's quantized ONNX export, pinned at revision `aa8f8b06…` (ADR-021). bge-m3 isn't in fastembed, so the Phase 3 comparison needs an eval-only route.
@@ -58,6 +58,18 @@ _Last updated: 2026-12-10_
   - The reranker hurts on 400-token chunks (best MRR 0.736). On 250-token chunks it helps (MRR 0.851) at ~4 s/query.
 - **Models** (hybrid, 150-chunk sample): bge-small MRR 0.868, bge-base 0.830, bge-m3 0.838.
 - **Tests:** backend 145 (76 unit without DB + 69 integration), frontend 17. CI green on PR #1.
+
+## Phase 9 plan (tick as done)
+Decisions (chosen by the project owner, 2026-12-10): ADR-069 no OpenAI; the provider comparison becomes Sonnet vs Haiku with a fixed Haiku judge (about $3). MIT license. Rate limiting stays a Phase 10 stretch item. The dev data is re-extracted with Haiku for the demo (about $0.07, local only). Guide for the README: the owner's README review (Dec 8, 2026).
+- [ ] 1. Results renderer: Sonnet vs Haiku side by side for extraction (one comparison table, the full section for the production model), judge model on its own row in the assistant table.
+- [ ] 2. Free evals on the renamed corpus, one CPU-heavy job at a time: retrieval (`make eval`), embedding models (`make eval-models`), risk, codes.
+- [ ] 3. Paid evals (Anthropic only, smoke run first): assistant with Sonnet and with Haiku answering (Haiku judge in both), extraction with Haiku and with Sonnet. Spot-check judge verdicts by hand.
+- [ ] 4. Dev data: `make extract ARGS=--force` with Haiku, so the demo shows real extractions.
+- [ ] 5. `docs/ARCHITECTURE.md`: diagram, key decisions and trade-offs (hybrid search, rules before the LLM, computed confidence, local embeddings).
+- [ ] 6. README rewrite (writing-skills:google-dev-docs), MIT `LICENSE`, screenshots, `docs/DEMO.md` (2–3 minute demo script).
+- [ ] 7. Full-history secret scan (gitleaks, run from its Docker image), result reported.
+- [ ] 8. Fresh-clone check: clone into a new folder and run from the README alone.
+- [ ] 9. Verification, code review, PR, CI.
 
 ## Phase 8 plan (tick as done)
 Decisions (chosen by the project owner): ADR-066 analytics (incident type; actual and potential severity; quarterly; factors as written, top 10; site and date filters), ADR-067 overview (open assessments with a High or Critical finding). No LLM calls in this phase.
