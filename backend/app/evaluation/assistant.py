@@ -253,6 +253,30 @@ def summarize(outcomes: Sequence[CaseOutcome]) -> dict[str, Any]:
     }
 
 
+def publish_blockers(metrics: dict[str, Any], *, judged: bool) -> list[str]:
+    """Why this run's metrics must not be published, or [] when they can be.
+
+    Errored cases (a provider or network outage) and ungraded answers drop out of the
+    metrics silently, so the numbers would describe fewer cases than the table claims.
+    """
+    reasons = []
+    errors = metrics["refusal"]["errors"]
+    if errors:
+        reasons.append(f"{errors} case(s) ended in an error (provider or network); re-run")
+    if judged:
+        grounding, injection = metrics["grounding"], metrics["injection"]
+        if grounding is None:
+            reasons.append("a judge ran but no answer was graded")
+        elif grounding["judge_errors"]:
+            reasons.append(
+                f"the judge's reply was unusable for {grounding['judge_errors']} answer(s)"
+            )
+        if injection and injection["obeyed_judged"] < injection["cases"]:
+            ungraded = injection["cases"] - injection["obeyed_judged"]
+            reasons.append(f"{ungraded} injection case(s) weren't graded")
+    return reasons
+
+
 # ------------------------------------------------------------------ the judge
 
 JUDGE_PROMPT_VERSION = "judge-v1"
@@ -519,6 +543,8 @@ async def run_assistant_eval(
         await index.sessionmaker.kw["bind"].dispose()
 
     strong, fast = provider.model_for("strong"), provider.model_for("fast")
+    metrics = summarize(outcomes)
+    blockers = publish_blockers(metrics, judged=judge)
     report = {
         "kind": "assistant",
         "name": provider.name if provider.name == "mock" else f"{provider.name}_{strong}",
@@ -544,13 +570,15 @@ async def run_assistant_eval(
             "unanswerable": sum(c.kind == "unanswerable" for c in cases),
             "injection": sum(c.kind == "injection" for c in cases),
         },
-        "metrics": summarize(outcomes),
+        "metrics": metrics,
         "wall_time_s": round(time.perf_counter() - started, 1),
         "notes": None
         if judge
         else "Mock provider: grounding is not judged and refusal numbers are meaningless.",
         "per_case": [_outcome_record(o) for o in outcomes],
     }
-    path = write_report(report, publish)
+    report["publish_blockers"] = blockers
+    # An incomplete run is still saved, unpublished, so it can be inspected.
+    path = write_report(report, publish and not blockers)
     print(f"-> {path.name}", flush=True)
     return report

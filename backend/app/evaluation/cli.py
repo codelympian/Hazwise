@@ -142,6 +142,9 @@ def run_assistant(publish: bool, limit: int | None) -> None:
     )
     report = asyncio.run(run_assistant_eval(provider, embedder, reranker, publish, limit))
     print(json.dumps(report["metrics"], indent=2))
+    if publish and report["publish_blockers"]:
+        print("FAIL: not published: " + "; ".join(report["publish_blockers"]), file=sys.stderr)
+        raise SystemExit(1)
 
 
 def run_extraction(publish: bool, limit: int | None, *, fresh: bool) -> None:
