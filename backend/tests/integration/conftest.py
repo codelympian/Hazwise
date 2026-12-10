@@ -34,7 +34,7 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 def _migrated_database() -> Iterator[None]:
     """Sync fixture: Alembic's env.py runs its own event loop via asyncio.run()."""
     config = Config(str(_HERE.parents[1] / "alembic.ini"))
-    # tests/conftest.py already pointed DATABASE_URL at the safeops_test database.
+    # tests/conftest.py already pointed DATABASE_URL at the hazwise_test database.
     config.attributes["database_url"] = get_settings().database_url
     command.downgrade(config, "base")
     command.upgrade(config, "head")

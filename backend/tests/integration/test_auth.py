@@ -84,8 +84,8 @@ async def test_me_requires_a_session(client: AsyncClient) -> None:
 
 async def test_tampered_cookie_is_rejected(client: AsyncClient) -> None:
     await register(client, "tamper@example.com")
-    token = client.cookies["safeops_session"]
-    client.cookies.set("safeops_session", token[:-2] + ("aa" if token[-2:] != "aa" else "bb"))
+    token = client.cookies["hazwise_session"]
+    client.cookies.set("hazwise_session", token[:-2] + ("aa" if token[-2:] != "aa" else "bb"))
     assert (await client.get("/auth/me")).status_code == 401
 
 
@@ -107,7 +107,7 @@ async def test_logout_with_csrf_clears_the_cookie(client: AsyncClient) -> None:
     csrf = await register(client, "bye@example.com")
     response = await client.post("/auth/logout", headers={"X-CSRF-Token": csrf})
     assert response.status_code == 204
-    assert "safeops_session" not in client.cookies
+    assert "hazwise_session" not in client.cookies
     assert (await client.get("/auth/me")).status_code == 401
 
 

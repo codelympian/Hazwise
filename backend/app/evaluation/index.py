@@ -1,6 +1,6 @@
 """The evaluation index: the org-A synthetic corpus, ingested into a separate database.
 
-- Lives in its own database (`safeops_eval`), never the dev or test database.
+- Lives in its own database (`hazwise_eval`), never the dev or test database.
 - One organization per chunking configuration, so two chunk sizes can coexist,
   kept apart by the same tenant scoping as real data.
 - Reused while its fingerprint (corpus files + model + chunking settings) is
@@ -48,7 +48,7 @@ def eval_database_url() -> str:
     explicit = os.environ.get("EVAL_DATABASE_URL")
     if explicit:
         return explicit
-    url = make_url(get_settings().database_url).set(database="safeops_eval")
+    url = make_url(get_settings().database_url).set(database="hazwise_eval")
     return url.render_as_string(hide_password=False)
 
 

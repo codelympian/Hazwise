@@ -28,7 +28,7 @@ ANALYSIS_HEADING = "Analysis"
 PROPOSED_LABEL = "Proposed controls (not approved):"
 
 SYSTEM_PROMPT = f"""\
-You are the HSE Assistant in SafeOps, a decision-support tool for health, safety and \
+You are the HSE Assistant in Hazwise, a decision-support tool for health, safety and \
 environment (HSE) teams. You answer questions using only the organisation's own documents \
 (incident and near-miss reports, procedures, permits, job safety analyses and logs), which \
 are given to you as numbered sources.

@@ -7,7 +7,7 @@ export function Brand() {
         <ShieldCheck className="size-4" aria-hidden />
       </span>
       <span className="text-sm font-semibold tracking-tight">
-        SafeOps <span className="font-normal text-muted-foreground">Intelligence</span>
+        Hazwise
       </span>
     </div>
   );

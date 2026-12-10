@@ -22,12 +22,12 @@ COPY app ./app
 
 # Writable dirs for uploads and the model cache, owned by the app user. Docker copies
 # this ownership into a *new* named volume the first time it's mounted.
-RUN useradd --create-home --uid 1000 safeops \
+RUN useradd --create-home --uid 1000 hazwise \
     && mkdir -p /app/storage /models \
-    && chown safeops:safeops /app/storage /models
+    && chown hazwise:hazwise /app/storage /models
 ENV STORAGE_LOCAL_PATH=/app/storage \
     MODEL_CACHE_DIR=/models
-USER safeops
+USER hazwise
 
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

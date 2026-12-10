@@ -1,4 +1,4 @@
-# SafeOps Intelligence: developer commands.
+# Hazwise: developer commands.
 # On Windows, run from Git Bash (recipes use POSIX shell syntax, ADR-007).
 
 SHELL := bash

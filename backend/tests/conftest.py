@@ -18,7 +18,7 @@ from sqlalchemy.engine import make_url
 from app.config import Settings, get_settings
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL") or make_url(Settings().database_url).set(
-    database="safeops_test"
+    database="hazwise_test"
 ).render_as_string(hide_password=False)
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["APP_ENV"] = "test"
@@ -29,7 +29,7 @@ os.environ["LLM_PROVIDER"] = "mock"
 os.environ["ANTHROPIC_API_KEY"] = ""
 os.environ["OPENAI_API_KEY"] = ""
 # Uploaded files go to a throwaway folder, never the dev storage.
-os.environ["STORAGE_LOCAL_PATH"] = tempfile.mkdtemp(prefix="safeops-test-storage-")
+os.environ["STORAGE_LOCAL_PATH"] = tempfile.mkdtemp(prefix="hazwise-test-storage-")
 get_settings.cache_clear()
 
 from app.embeddings.fastembed_provider import FastEmbedProvider  # noqa: E402
