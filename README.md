@@ -19,7 +19,7 @@ AI-assisted HSE (health, safety and environment) document intelligence and pre-j
 
 Industrial sites keep years of incident reports, near-miss reports, procedures, permits and job safety analyses. The lessons in them are hard to use: they're spread across PDFs, Word files and spreadsheets, written in jargon (`LOTO`, `PTW`, `LEL`, `SIMOPS`), and rarely consulted when the next job is planned. A crew that books welding next to a diesel transfer may never see the report about the last time those two jobs overlapped.
 
-Hazwise is for the engineers, maintenance planners and HSE officers who plan and review that work. It finds the relevant evidence, cites it, and flags dangerous combinations of activities before work starts, while leaving every decision to people.
+Hazwise is for the engineers, maintenance planners and HSE officers who plan and review that work. It finds the relevant evidence, cites it, and flags dangerous combinations of activities before work starts. People make every decision.
 
 ## Features
 
