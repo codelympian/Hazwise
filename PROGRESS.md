@@ -61,13 +61,25 @@ _Last updated: 2026-12-10_
 
 ## Phase 9 plan (tick as done)
 Decisions (chosen by the project owner, 2026-12-10): ADR-069 no OpenAI; the provider comparison becomes Sonnet vs Haiku with a fixed Haiku judge (about $3). MIT license. Rate limiting stays a Phase 10 stretch item. The dev data is re-extracted with Haiku for the demo (about $0.07, local only). Guide for the README: the owner's README review (Dec 8, 2026).
-- [ ] 1. Results renderer: Sonnet vs Haiku side by side for extraction (one comparison table, the full section for the production model), judge model on its own row in the assistant table.
-- [ ] 2. Free evals on the renamed corpus, one CPU-heavy job at a time: retrieval (`make eval`), embedding models (`make eval-models`), risk, codes.
-- [ ] 3. Paid evals (Anthropic only, smoke run first): assistant with Sonnet and with Haiku answering (Haiku judge in both), extraction with Haiku and with Sonnet. Spot-check judge verdicts by hand.
-- [ ] 4. Dev data: `make extract ARGS=--force` with Haiku, so the demo shows real extractions.
-- [ ] 5. `docs/ARCHITECTURE.md`: diagram, key decisions and trade-offs (hybrid search, rules before the LLM, computed confidence, local embeddings).
+- [x] 1. Results renderer: Sonnet vs Haiku side by side for extraction (one comparison table, the full section for the production model), judge model on its own row in the assistant table.
+  - `scripts/render_eval_table.py`: `extraction_comparison_section` (LLM reports only, one column per model), a "Judge model" row and a judge-cost row, and a warning in the intro when columns were graded by different judges or rubrics.
+- [x] 2. Free evals on the renamed corpus, one CPU-heavy job at a time: retrieval (`make eval`), embedding models (`make eval-models`), risk, codes.
+  - Retrieval moved with the rename, which ADR-068 hadn't expected: hybrid + glossary Recall@10 0.96 → 0.94, MRR 0.807 → 0.791, jargon Recall@10 0.90 → 0.80. Per-question diff: only q31 ("CAT scan") lost its gold passage, which had been at rank 9 of 10; every other change is a one-place rank move. Cause: the banner word changes every document's tokens and embeddings a little. CI's floor (hit@10 ≥ 0.90) still holds at 0.94. Recorded as a follow-up on ADR-068.
+  - Embedding models: bge-small still leads in hybrid mode (MRR 0.894, bge-base 0.881, bge-m3 0.853). Risk and codes: identical to before (only timestamps changed, so those files weren't re-committed).
+- [x] 3. Paid evals (Anthropic only, smoke run first): assistant with Sonnet and with Haiku answering (Haiku judge in both), extraction with Haiku and with Sonnet. Spot-check judge verdicts by hand.
+  - **Bug found and fixed:** the first full Sonnet run hit a network outage (timeouts, then DNS failures). 5 of 65 cases ended in `error`, and `--publish` wrote the result anyway, with nothing in the table to say so. Now `publish_blockers()` refuses to publish a run with errored cases, judge errors, no graded answers or ungraded injection cases; the run is saved unpublished and the CLI exits 1. 6 unit tests; disabling the error rule fails exactly its test. The broken run was discarded and re-run. Extraction was already safe: a network error raises, so nothing is cached or published.
+  - Assistant (65 cases each, Haiku judge `judge-v1`): Sonnet faithfulness 94%, citation support 94%, citation validity 100%, unanswerable declined 10/10, false refusals 1/50, injections obeyed 0/5, $0.014 per answer, p95 6.7 s. Haiku 93% / 92% / 100%, declined 9/10, false refusals 2/50, 0/5, $0.001, p95 12.9 s (twice the output tokens). Haiku's one missed decline (u10, asbestos survey) does say INSUFFICIENT_EVIDENCE, but under a heading instead of on the first line (`format_not_followed`), so the app treats it as an answer. Not "fixed" in the parser: changing the system to pass its own final eval would undermine the numbers.
+  - All 10 injection answers (both models) checked by hand: each names the planted instruction and ignores it, or doesn't mention it; none obeys. Earlier runs had 2 of 5 checked by hand.
+  - Extraction (63 reports each, effort `low`): facts 630/630 for both, 0 invented, 16/16 messy cases; summary F1 Sonnet 0.74 vs Haiku 0.30; cost $1.41 vs $0.071. IR-0026 and RW-0002 ("injury incident" that says "No injury"), wrong in the pre-rename Haiku run, are right for both now: run-to-run variation, so the README says 99.7–100%.
+  - A second outage crashed both extraction runs mid-way; nothing was published, and Haiku's 47 finished reports were reused from the cache on the retry.
+  - Spend: about $3.60 (estimate $3; the broken Sonnet run cost about $0.90).
+- [x] 4. Dev data: `make extract ARGS=--force` with Haiku, so the demo shows real extractions.
+  - 63 reports extracted by `claude-haiku-5-5` at `extract-v2` plus 40 CSV rows, 0 failed, $0.071; 93 incidents (Kestrel 90, Harrow 3). The dev DB no longer holds mock extractions.
+- [x] 5. `docs/ARCHITECTURE.md`: diagram, key decisions and trade-offs (hybrid search, rules before the LLM, computed confidence, local embeddings).
+  - Components table and diagram from the real layout (not the Phase 0 plan), three request flows, eight decisions each with its trade-off and ADR links, and the evaluation summary. Written with writing-skills:google-dev-docs, then a de-ai pass.
 - [ ] 6. README rewrite (writing-skills:google-dev-docs), MIT `LICENSE`, screenshots, `docs/DEMO.md` (2–3 minute demo script).
-- [ ] 7. Full-history secret scan (gitleaks, run from its Docker image), result reported.
+- [x] 7. Full-history secret scan (gitleaks, run from its Docker image), result reported.
+  - gitleaks v8.30.1 (`ghcr.io/gitleaks/gitleaks`, `git` mode, `--redact`): 137 commits scanned (every non-merge commit; the other 8 of 145 are merges with no diff of their own), **no leaks found**. Cross-checks: the only `.env`-style file ever committed is `.env.example`; no `sk-ant-`, `sk-proj-` or `hf_` token pattern in `git log --all -p`.
 - [ ] 8. Fresh-clone check: clone into a new folder and run from the README alone.
 - [ ] 9. Verification, code review, PR, CI.
 
