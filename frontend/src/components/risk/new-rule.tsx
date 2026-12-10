@@ -7,6 +7,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { LoadError } from "@/components/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api/client";
 import { canEditRisk, type RuleCreate, splitProblems, useCreateRule, useMatrix, useTaxonomy } from "@/lib/risk";
@@ -41,9 +42,10 @@ export function NewRule() {
   }
   if (taxonomy.isError || !taxonomy.data) {
     return (
-      <div className="flex flex-col items-start gap-3">
+      <div className="flex flex-col gap-3">
         {back}
-        <p className="text-sm text-muted-foreground">Couldn&apos;t load the taxonomy, so a rule can&apos;t be built yet.</p>
+        {/* The form's dropdowns come from the taxonomy: without it a rule can't be built. */}
+        <LoadError what="the taxonomy the rule form needs" error={taxonomy.error} onRetry={() => void taxonomy.refetch()} />
       </div>
     );
   }

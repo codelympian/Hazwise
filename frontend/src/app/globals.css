@@ -15,6 +15,11 @@
   --color-risk-medium: var(--risk-medium);
   --color-risk-high: var(--risk-high);
   --color-risk-critical: var(--risk-critical);
+  /* Chart series and chrome (ADR-066). Never the risk colours: a series is not a rating. */
+  --color-viz-1: var(--viz-1);
+  --color-viz-2: var(--viz-2);
+  --color-viz-grid: var(--viz-grid);
+  --color-viz-axis: var(--viz-axis);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-success: var(--success);
@@ -72,7 +77,9 @@
   --muted-foreground: oklch(0.50 0.015 255);
   --accent: oklch(0.94 0.01 250);
   --accent-foreground: oklch(0.25 0.02 255);
-  --destructive: oklch(0.577 0.245 27.325);
+  /* 0.50, not 0.577: the Failed badge puts this text on its own 10% tint, which gave
+     3.9:1 (axe, Phase 8); 0.50 gives about 5:1, even on a hovered table row. */
+  --destructive: oklch(0.50 0.22 27.325);
   --border: oklch(0.90 0.006 250);
   --input: oklch(0.88 0.006 250);
   --ring: oklch(0.55 0.07 250);
@@ -100,6 +107,12 @@
      4.5:1 even on a hovered table row (0.55 gave 4.0). */
   --success: oklch(0.50 0.13 150);
   --info: oklch(0.50 0.09 245);
+  /* Checked with the dataviz validator against the white card: both clear 3:1,
+     and blue/orange stay apart under every colour-vision deficiency. */
+  --viz-1: #257de0;
+  --viz-2: #e76624;
+  --viz-grid: #e7e7e7;
+  --viz-axis: #c2c2c2;
 }
 
 .dark {
@@ -142,6 +155,11 @@
   --warning-foreground: oklch(0.92 0.08 90);
   --success: oklch(0.70 0.14 150);
   --info: oklch(0.70 0.10 245);
+  /* Stepped for the dark card (#171717), not flipped; validated the same way. */
+  --viz-1: #338ced;
+  --viz-2: #e76624;
+  --viz-grid: #303030;
+  --viz-axis: #474747;
 }
 
 @layer base {

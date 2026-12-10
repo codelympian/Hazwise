@@ -4,6 +4,28 @@
  */
 
 export interface paths {
+    "/analytics/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Incident Analytics
+         * @description The four incident charts (over time by quarter, by type, by actual and potential
+         *     severity, top contributing factors), what each leaves out, and whether the data is
+         *     synthetic. Filters: site and an inclusive date range.
+         */
+        get: operations["incident_analytics_analytics_incidents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assessments": {
         parameters: {
             query?: never;
@@ -538,6 +560,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Overview
+         * @description Document processing status, the most recent incidents, open assessments with a
+         *     High or Critical finding, and (for reviewers and admins) the review queue.
+         */
+        get: operations["overview_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/risk/matrix": {
         parameters: {
             query?: never;
@@ -947,6 +990,39 @@ export interface components {
             /** Title */
             title?: string | null;
         };
+        /**
+         * AttentionAssessmentOut
+         * @description An open assessment with at least one High or Critical finding not rejected.
+         */
+        AttentionAssessmentOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            created_by: components["schemas"]["UserRefOut"] | null;
+            /** Critical */
+            critical: number;
+            /** High */
+            high: number;
+            /**
+             * Highest Level
+             * @enum {string}
+             */
+            highest_level: "High" | "Critical";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Pending Count */
+            pending_count: number;
+            /** Site */
+            site: string | null;
+            status: components["schemas"]["AssessmentStatus"];
+            /** Title */
+            title: string;
+        };
         /** Band */
         Band: {
             /**
@@ -1144,6 +1220,19 @@ export interface components {
          * @enum {string}
          */
         DocType: "incident_report" | "near_miss" | "procedure" | "permit" | "jsa" | "corrective_action_log" | "incident_log" | "other";
+        /** DocumentCountsOut */
+        DocumentCountsOut: {
+            /** Failed */
+            failed: number;
+            /** Processing */
+            processing: number;
+            /** Ready */
+            ready: number;
+            /** Total */
+            total: number;
+            /** Uploaded */
+            uploaded: number;
+        };
         /** DocumentDetailOut */
         DocumentDetailOut: {
             /** Category */
@@ -1334,6 +1423,13 @@ export interface components {
              */
             status: "succeeded" | "failed";
         };
+        /** FactorCountOut */
+        FactorCountOut: {
+            /** Count */
+            count: number;
+            /** Factor */
+            factor: string;
+        };
         /** FeedbackIn */
         FeedbackIn: {
             /** Comment */
@@ -1513,6 +1609,31 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "error";
+        };
+        /** IncidentAnalyticsOut */
+        IncidentAnalyticsOut: {
+            /** By Severity */
+            by_severity: components["schemas"]["SeverityCountOut"][];
+            /** By Type */
+            by_type: components["schemas"]["TypeCountOut"][];
+            /** Distinct Factors */
+            distinct_factors: number;
+            /** Over Time */
+            over_time: components["schemas"]["QuarterCountOut"][];
+            /** Synthetic */
+            synthetic: boolean;
+            /** Top Factors */
+            top_factors: components["schemas"]["FactorCountOut"][];
+            /** Total */
+            total: number;
+            /** Undated */
+            undated: number;
+            /** Unrated Actual */
+            unrated_actual: number;
+            /** Unrated Potential */
+            unrated_potential: number;
+            /** Untyped */
+            untyped: number;
         };
         /**
          * IncidentCorrection
@@ -1908,6 +2029,45 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** OverviewIncidentOut */
+        OverviewIncidentOut: {
+            /** Actual Severity */
+            actual_severity: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Incident Date */
+            incident_date: string | null;
+            /** Incident Ref */
+            incident_ref: string | null;
+            incident_type: components["schemas"]["IncidentType"] | null;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            /** Potential Severity */
+            potential_severity: number | null;
+            /** Site */
+            site: string | null;
+            /** Title */
+            title: string;
+        };
+        /** OverviewOut */
+        OverviewOut: {
+            /** Attention */
+            attention: components["schemas"]["AttentionAssessmentOut"][];
+            /** Attention Total */
+            attention_total: number;
+            /** Awaiting Review */
+            awaiting_review: number;
+            /** Can Review */
+            can_review: boolean;
+            documents: components["schemas"]["DocumentCountsOut"];
+            /** Incidents Total */
+            incidents_total: number;
+            /** Recent Incidents */
+            recent_incidents: components["schemas"]["OverviewIncidentOut"][];
+        };
         /** PermissionsOut */
         PermissionsOut: {
             /** Can Edit */
@@ -1930,6 +2090,18 @@ export interface components {
             reference: string;
             /** Type */
             type: string;
+        };
+        /** QuarterCountOut */
+        QuarterCountOut: {
+            /** Count */
+            count: number;
+            /** Quarter */
+            quarter: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -2184,6 +2356,15 @@ export interface components {
             organization: components["schemas"]["OrgOut"];
             user: components["schemas"]["UserOut"];
         };
+        /** SeverityCountOut */
+        SeverityCountOut: {
+            /** Actual */
+            actual: number;
+            /** Level */
+            level: number;
+            /** Potential */
+            potential: number;
+        };
         /** SeverityLevel */
         SeverityLevel: {
             /** Asset */
@@ -2322,6 +2503,12 @@ export interface components {
             /** Hazards */
             hazards: components["schemas"]["HazardOut"][];
         };
+        /** TypeCountOut */
+        TypeCountOut: {
+            /** Count */
+            count: number;
+            incident_type: components["schemas"]["IncidentType"];
+        };
         /** UsageOut */
         UsageOut: {
             /** Cost Usd */
@@ -2391,6 +2578,48 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    incident_analytics_analytics_incidents_get: {
+        parameters: {
+            query?: {
+                site_id?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentAnalyticsOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_assessments_assessments_get: {
         parameters: {
             query?: {
@@ -4268,6 +4497,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };

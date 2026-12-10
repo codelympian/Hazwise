@@ -1,15 +1,50 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+
+import { type APIRequestContext, type Browser, expect, type Page, test } from "@playwright/test";
 
 /**
  * Spec §13: log in → create a job → run the analysis → review → save. Runs against the
  * full stack with the mock LLM (ADR-061): an engineer creates and runs the assessment,
  * a reviewer (four eyes, ADR-060) decides every finding and signs off, and the audit
- * trail shows the review. Demo logins come from `python -m app.seed`.
+ * trail shows the review.
+ *
+ * Each run registers its own organization (which seeds the risk rules, as for any new
+ * org) and adds an engineer and a reviewer to it, so nothing it creates appears in the
+ * demo org of a local database. Assessments are records with an audit trail and cannot
+ * be deleted, so the run is isolated rather than cleaned up.
  */
 
-const PASSWORD = process.env.DEMO_PASSWORD ?? "SafeOpsDemo!2026"; // the documented demo-only login
-const ENGINEER = { email: "engineer@kestrel.example", name: "Elena Petrova (demo)" };
-const REVIEWER = { email: "reviewer@kestrel.example", name: "Ravi Menon (demo)" };
+const API = process.env.E2E_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const PASSWORD = randomUUID(); // a throwaway login for this run's users only
+
+type Person = { email: string; name: string };
+
+/** A new org for this run: an admin registers it, then adds the engineer and reviewer. */
+async function freshOrg(request: APIRequestContext): Promise<{ engineer: Person; reviewer: Person }> {
+  const run = `${Date.now()}-${randomUUID().slice(0, 8)}`;
+  const person = (role: string): Person => ({ email: `${role}-${run}@e2e.example`, name: `E2E ${role} ${run}` });
+  const admin = person("admin");
+  const engineer = person("engineer");
+  const reviewer = person("reviewer");
+
+  const registered = await request.post(`${API}/auth/register`, {
+    data: { org_name: `E2E run ${run}`, full_name: admin.name, email: admin.email, password: PASSWORD },
+  });
+  expect(registered.status(), await registered.text()).toBe(201);
+  const { csrf_token } = (await registered.json()) as { csrf_token: string };
+
+  for (const [user, role] of [
+    [engineer, "engineer"],
+    [reviewer, "reviewer"],
+  ] as const) {
+    const created = await request.post(`${API}/users`, {
+      headers: { "X-CSRF-Token": csrf_token },
+      data: { full_name: user.name, email: user.email, password: PASSWORD, role },
+    });
+    expect(created.status(), await created.text()).toBe(201);
+  }
+  return { engineer, reviewer };
+}
 
 async function signIn(browser: Browser, email: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
@@ -23,8 +58,11 @@ async function signIn(browser: Browser, email: string): Promise<Page> {
 
 const disclaimer = (page: Page) => expect(page.getByText("Decision support only")).toBeVisible();
 
-test("an engineer runs a job risk analysis and a reviewer signs it off", async ({ browser }) => {
-  const title = `Valve change on fuel line 3 (e2e ${Date.now()})`;
+test("an engineer runs a job risk analysis and a reviewer signs it off", async ({ browser, playwright }) => {
+  const api = await playwright.request.newContext();
+  const { engineer: ENGINEER, reviewer: REVIEWER } = await freshOrg(api);
+  await api.dispose();
+  const title = "Valve change on fuel line 3";
 
   // ------------------------------------------------------------ engineer
   const engineer = await signIn(browser, ENGINEER.email);

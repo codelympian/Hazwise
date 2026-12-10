@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 
+import { LoadError } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -60,7 +61,7 @@ type Status = keyof typeof STATUS;
 function RulesPanel({ editable }: { editable: boolean }) {
   const [status, setStatus] = useState<Status>("all");
   const [search, setSearch] = useState("");
-  const { data, isPending, isError } = useRules(STATUS[status]);
+  const { data, isPending, isError, error, refetch } = useRules(STATUS[status]);
   const id = useId();
   const term = search.trim().toLowerCase();
   const rules = (data?.items ?? []).filter(
@@ -114,7 +115,7 @@ function RulesPanel({ editable }: { editable: boolean }) {
       {isPending ? (
         <Skeleton role="status" className="h-96 w-full" aria-busy="true" aria-label="Loading rules" />
       ) : isError ? (
-        <p className="text-sm text-muted-foreground">Couldn&apos;t load the rules.</p>
+        <LoadError what="the rules" error={error} onRetry={() => void refetch()} />
       ) : (
         <>
           <p className="text-sm text-muted-foreground" aria-live="polite">
@@ -129,8 +130,8 @@ function RulesPanel({ editable }: { editable: boolean }) {
 }
 
 function TaxonomyPanel() {
-  const { data, isPending, isError } = useTaxonomy();
+  const { data, isPending, isError, error, refetch } = useTaxonomy();
   if (isPending) return <Skeleton role="status" className="h-96 w-full" aria-busy="true" aria-label="Loading the taxonomy" />;
-  if (isError || !data) return <p className="text-sm text-muted-foreground">Couldn&apos;t load the taxonomy.</p>;
+  if (isError || !data) return <LoadError what="the taxonomy" error={error} onRetry={() => void refetch()} />;
   return <TaxonomyView taxonomy={data} />;
 }

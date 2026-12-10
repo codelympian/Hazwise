@@ -4,6 +4,7 @@ import { Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -15,9 +16,9 @@ import { MatrixGrid } from "./matrix-grid";
 import { RiskLevelBadge } from "./risk-level-badge";
 
 export function MatrixPanel({ editable }: { editable: boolean }) {
-  const { data: matrix, isPending, error } = useMatrix();
+  const { data: matrix, isPending, error, refetch } = useMatrix();
   if (isPending) return <Skeleton role="status" className="h-96 w-full" aria-busy="true" aria-label="Loading the risk matrix" />;
-  if (error || !matrix) return <p className="text-sm text-muted-foreground">Couldn&apos;t load the risk matrix.</p>;
+  if (error || !matrix) return <LoadError what="the risk matrix" error={error} onRetry={() => void refetch()} />;
   return <MatrixView matrix={matrix} editable={editable} />;
 }
 

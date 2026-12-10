@@ -1,3 +1,4 @@
+import { HScroll } from "@/components/h-scroll";
 import type { PreviewCell } from "@/lib/risk";
 import { SCALE } from "@/lib/risk";
 import { cn } from "@/lib/utils";
@@ -26,7 +27,7 @@ export function MatrixGrid({
   const cellAt = (s: number, l: number) => cells.find((c) => c.severity === s && c.likelihood === l);
 
   return (
-    <div className="overflow-x-auto">
+    <HScroll label="Risk matrix">
       <table className="w-full min-w-[34rem] border-separate border-spacing-1 text-sm">
         <caption className="mb-2 text-left text-sm text-muted-foreground">{caption}</caption>
         <thead>
@@ -71,6 +72,6 @@ export function MatrixGrid({
           ))}
         </tbody>
       </table>
-    </div>
+    </HScroll>
   );
 }

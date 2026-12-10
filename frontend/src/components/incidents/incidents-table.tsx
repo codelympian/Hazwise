@@ -6,10 +6,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { SyntheticBadge } from "@/components/documents/badges";
+import { FilterSelect } from "@/components/filter-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
@@ -28,7 +28,6 @@ import { ReviewStatusBadge } from "./badges";
 import { SortableHead } from "./sortable-head";
 
 const PAGE_SIZE = 25;
-const ALL = "all";
 const FLAGGED = "flagged";
 const SORTS: IncidentSort[] = ["incident_date", "actual_severity", "potential_severity", "incident_ref", "site", "updated_at"];
 const TEXT_PARAMS = ["q", "site_id", "hazard_category", "activity", "equipment", "date_from", "date_to"] as const;
@@ -51,38 +50,6 @@ function queryFrom(params: URLSearchParams): IncidentQuery {
   if (sort && (SORTS as string[]).includes(sort)) query.sort = sort as IncidentSort;
   if (params.get("order") === "asc") query.order = "asc";
   return query;
-}
-
-function FilterSelect({
-  label,
-  value,
-  onChange,
-  allLabel,
-  options,
-  className,
-}: {
-  label: string;
-  value: string | undefined;
-  onChange: (value: string | undefined) => void;
-  allLabel: string;
-  options: { value: string; label: string }[];
-  className?: string;
-}) {
-  return (
-    <Select value={value ?? ALL} onValueChange={(v) => onChange(v === ALL ? undefined : v)}>
-      <SelectTrigger size="sm" className={className ?? "w-44"} aria-label={label}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ALL}>{allLabel}</SelectItem>
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
 }
 
 export function IncidentsTable() {
@@ -277,7 +244,7 @@ export function IncidentsTable() {
         </div>
       ) : (
         <div
-          className={`overflow-x-auto rounded-md border transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
+          className={`rounded-md border transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
           // While a new filter or sort loads, the previous rows stay on screen (dimmed).
           aria-busy={isPlaceholderData}
         >

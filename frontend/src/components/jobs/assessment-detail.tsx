@@ -6,9 +6,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 import { RiskDisclaimer } from "@/components/risk-disclaimer";
+import { LoadError } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ApiError } from "@/lib/api/client";
 import { type Assessment, STEPS, type StepId, stepFrom, useAssessment } from "@/lib/assessments";
 import { type Matrix, type Taxonomy, useMatrix, useTaxonomy } from "@/lib/risk";
 import { cn } from "@/lib/utils";
@@ -34,18 +34,22 @@ export function AssessmentDetail({ id }: { id: string }) {
     );
   }
   if (assessment.error || !assessment.data || !taxonomy.data) {
-    const notFound = assessment.error instanceof ApiError && assessment.error.status === 404;
     return (
-      <div className="flex flex-col items-start gap-3">
+      <div className="flex flex-col gap-3">
         <h1 className="text-xl font-semibold tracking-tight">Assessment</h1>
-        <p className="text-sm text-muted-foreground">
-          {notFound
-            ? "This assessment doesn't exist, or it belongs to another organization."
-            : "Couldn't load this assessment."}
-        </p>
-        <Button variant="outline" size="sm" asChild>
-          <Link href="/jobs">Back to Job Risk Analysis</Link>
-        </Button>
+        <LoadError
+          what="this assessment"
+          error={assessment.error}
+          onRetry={() => {
+            void assessment.refetch();
+            void taxonomy.refetch();
+          }}
+          notFound={{
+            text: "This assessment doesn't exist, or it belongs to another organization.",
+            back: "/jobs",
+            backLabel: "Back to Job Risk Analysis",
+          }}
+        />
       </div>
     );
   }

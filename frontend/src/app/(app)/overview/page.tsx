@@ -1,7 +1,6 @@
-import { LayoutDashboard } from "lucide-react";
 import type { Metadata } from "next";
 
-import { EmptyState } from "@/components/empty-state";
+import { OverviewView } from "@/components/overview/overview-view";
 import { PageHeader } from "@/components/page-header";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -11,14 +10,9 @@ export default function Page() {
     <>
       <PageHeader
         title="Overview"
-        description="Document processing status, recent incidents and recent assessments with high or critical findings."
+        description="What to do next, document processing, recent incidents and assessments that need attention."
       />
-      <EmptyState
-        icon={LayoutDashboard}
-        title="Nothing to summarize yet"
-        description="Once documents are ingested, this page shows processing status, recent incidents and assessments that need attention."
-        phase={8}
-      />
+      <OverviewView />
     </>
   );
 }

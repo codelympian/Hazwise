@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useRef } from "react";
 
+import { LoadError } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { API_URL, ApiError } from "@/lib/api/client";
+import { API_URL } from "@/lib/api/client";
 import { type Chunk, DOC_TYPE_LABELS, useAllChunks, useDocument } from "@/lib/documents";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +55,7 @@ export function DocumentViewer({ id }: { id: string }) {
   const pageParam = params.get("page");
   const page = pageParam && /^\d+$/.test(pageParam) ? Number(pageParam) : null;
 
-  const { data: doc, isPending, error } = useDocument(id);
+  const { data: doc, isPending, error, refetch } = useDocument(id);
   const chunks = useAllChunks(id, doc?.status === "ready");
   const target = chunks.data ? findTarget(chunks.data, chunkId, page) : null;
   const targetRef = useRef<HTMLElement>(null);
@@ -73,11 +74,17 @@ export function DocumentViewer({ id }: { id: string }) {
     );
   }
   if (error || !doc) {
-    const notFound = error instanceof ApiError && error.status === 404;
     return (
-      <p className="text-sm text-muted-foreground">
-        {notFound ? "This document doesn't exist, or it belongs to another organization." : "Couldn't load this document."}
-      </p>
+      <LoadError
+        what="this document"
+        error={error}
+        onRetry={() => void refetch()}
+        notFound={{
+          text: "This document doesn't exist, or it belongs to another organization.",
+          back: "/documents",
+          backLabel: "Back to documents",
+        }}
+      />
     );
   }
 
@@ -116,6 +123,10 @@ export function DocumentViewer({ id }: { id: string }) {
         <p className="text-sm text-muted-foreground">This document has no indexed text yet ({doc.status}).</p>
       )}
       {chunks.isPending && doc.status === "ready" && <Skeleton className="h-96 w-full" />}
+      {/* Without this a failed load looked like an empty document. */}
+      {chunks.isError && (
+        <LoadError what="the document's passages" error={chunks.error} onRetry={() => void chunks.refetch()} />
+      )}
       {chunks.data && (
         <div className="flex flex-col gap-3">
           {withPageBreaks(chunks.data).map(({ chunk, pageHeading }) => {

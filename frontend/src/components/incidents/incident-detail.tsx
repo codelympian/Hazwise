@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { SyntheticBadge } from "@/components/documents/badges";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { LoadError } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,7 +49,7 @@ function historyText(event: Incident["history"][number]): string {
 }
 
 export function IncidentDetail({ id }: { id: string }) {
-  const { data: incident, isPending, error } = useIncident(id);
+  const { data: incident, isPending, error, refetch } = useIncident(id);
   const session = useSession();
   const reviewer = canReview(session.data?.user.role);
 
@@ -61,16 +62,17 @@ export function IncidentDetail({ id }: { id: string }) {
     );
   }
   if (error || !incident) {
-    const notFound = error instanceof ApiError && error.status === 404;
     return (
-      <div className="flex flex-col items-start gap-3">
-        <p className="text-sm text-muted-foreground">
-          {notFound ? "This incident doesn't exist, or it belongs to another organization." : "Couldn't load this incident."}
-        </p>
-        <Button variant="outline" size="sm" asChild>
-          <Link href="/incidents">Back to the Incident Library</Link>
-        </Button>
-      </div>
+      <LoadError
+        what="this incident"
+        error={error}
+        onRetry={() => void refetch()}
+        notFound={{
+          text: "This incident doesn't exist, or it belongs to another organization.",
+          back: "/incidents",
+          backLabel: "Back to the Incident Library",
+        }}
+      />
     );
   }
   return <IncidentView incident={incident} reviewer={reviewer} />;

@@ -4,6 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 
+import { HScroll } from "@/components/h-scroll";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -374,7 +375,7 @@ export function ActivityTable({ assessment }: { assessment: Assessment }) {
     return <p className="text-sm text-muted-foreground">No activities listed.</p>;
   }
   return (
-    <div className="overflow-x-auto" role="region" aria-label="Activities" tabIndex={0}>
+    <HScroll label="Activities">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b text-left">
@@ -415,7 +416,7 @@ export function ActivityTable({ assessment }: { assessment: Assessment }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </HScroll>
   );
 }
 

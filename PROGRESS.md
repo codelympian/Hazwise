@@ -1,9 +1,9 @@
 # PROGRESS
 
-_Last updated: 2026-12-08_
+_Last updated: 2026-12-10_
 
 ## Current phase
-**Phase 8, Overview & analytics: not started.** Phase 7 approved and merged (PR #5).
+**Phase 8, Overview, analytics and polish: approved 2026-12-10 (PR #7, CI green).** Next: Phase 9, final evaluation and packaging (not started).
 
 ## Phase status
 | Phase | Status |
@@ -15,8 +15,8 @@ _Last updated: 2026-12-08_
 | 4 HSE Assistant | ✅ Approved 2026-12-05 (PR #2, merge 55d5935; CI green, 206 + 38 tests) |
 | 5 Incident intelligence | ✅ Approved 2026-12-05 (PR #3, merge 3d8a8ef; CI green, 375 + 61 tests) |
 | 6 Risk engine | ✅ Approved 2026-12-07 (PR #4, merge 9e15137; CI green, 540 + 114 tests) |
-| 7 Pre-job analysis | ✅ Approved 2026-12-08 (PR #5; CI green, 640 + 152 tests, e2e passing) |
-| 8 Overview & analytics | Not started |
+| 7 Pre-job analysis | ✅ Approved 2026-12-08 (PR #5, merge e8c88dc; CI green, 640 + 152 tests, e2e passing) |
+| 8 Overview & analytics | ✅ Approved 2026-12-10 (PR #7; CI green, 656 + 200 tests, e2e passing) |
 | 9 Final eval & packaging | Not started |
 
 ## Key decisions so far
@@ -58,6 +58,49 @@ _Last updated: 2026-12-08_
   - The reranker hurts on 400-token chunks (best MRR 0.736). On 250-token chunks it helps (MRR 0.851) at ~4 s/query.
 - **Models** (hybrid, 150-chunk sample): bge-small MRR 0.868, bge-base 0.830, bge-m3 0.838.
 - **Tests:** backend 145 (76 unit without DB + 69 integration), frontend 17. CI green on PR #1.
+
+## Phase 8 plan (tick as done)
+Decisions (chosen by the project owner): ADR-066 analytics (incident type; actual and potential severity; quarterly; factors as written, top 10; site and date filters), ADR-067 overview (open assessments with a High or Critical finding). No LLM calls in this phase.
+- [x] 1. Analytics API `GET /analytics/incidents` (site, date range): the four series, what each leaves out, and the synthetic flag, computed by SQL aggregates, org-scoped. Tests compare every number with a direct SQL query, with and without filters; another org's incidents never count.
+  - `app/api/analytics.py`, `app/db/repositories/analytics.py`, `app/schemas/analytics.py`. Six aggregate queries per request, none per row; empty quarters are filled in Python between the first and last quarter with incidents. Factors: trimmed, spaces collapsed, compared without case; each incident counts once per factor; shown in the most common spelling. A reversed date range is a 422.
+  - 9 integration tests (real Postgres): every number against hand-written SQL under 5 filter combinations; the same charts worked out by hand from the test data (so a mistake shared by both queries can't hide); undated incidents with a date range; the synthetic flag from data; another org (its numbers match its own SQL, and org A's site id matches nothing); no incidents; bad filters; no login. Red checks: dropping the org filter, counting mentions instead of incidents, no empty quarters, letting undated incidents through a date range, `bool_and` for the synthetic flag, reversed tie order: each fails a test.
+  - Against the dev data (90 synthetic Kestrel incidents): 12 quarters summing to 86 plus 4 undated, types and severities summing to 90, 32 distinct factors. The `(org_id, incident_date)` and `site_id` indexes cover the filters.
+  - OpenAPI: 5 schemas and 1 path added, nothing changed. Lesson: files written on this Windows host can get CRLF endings; `.gitattributes` stores LF, and the working files were converted.
+- [x] 2. Overview API `GET /overview`: document counts by status, recent incidents, open assessments with a High or Critical finding, and totals. Checked against direct SQL; org-scoped.
+  - `app/api/overview.py`, `app/db/repositories/overview.py`, `app/schemas/overview.py`. Seven queries per request, every list bounded at 5. "Needs attention": a draft or in-review assessment with a High or Critical finding that a reviewer hasn't rejected, highest risk first, then newest, counted per assessment with a LATERAL subquery. Recent incidents: newest incident date first, undated last. The review queue (in review, created by someone else) is computed only for reviewers and admins; it's what the role-dependent quick action needs.
+  - 7 integration tests: every list and count against hand-written SQL for an engineer and a reviewer; the same worked out by hand (the planted cases: Medium only, signed off, the only Critical rejected, not run yet, the reviewer's own, org B); the 5-item cap with the total; another org; an empty org; no login. Red checks: counting rejected findings, including signed-off assessments, counting your own assessment as awaiting your review, documents without the org filter, undated incidents first, oldest first: each fails a test.
+  - Against the dev data: 79 documents (78 ready, 1 failed: the text-less PDF), 90 incidents, 2 open assessments with High findings, 1 awaiting the reviewer.
+  - The test data first broke a database rule (a decided finding needs its review time, ADR-062); the helper was fixed, not the rule. OpenAPI: 4 schemas and 1 path added, nothing changed.
+- [x] 3. Analytics UI: Recharts (new dependency), four charts, each with a table of the same numbers, the SYNTHETIC DATA label, filters in the URL, and loading, empty and error states (dataviz skill).
+  - `components/analytics/` (view, chart card, charts), `lib/analytics.ts`; `FilterSelect` moved to `components/filter-select.tsx` for reuse. Recharts 3.11.3 (with react-is) is the new dependency.
+  - Form first (dataviz): quarters as columns, zero-filled; type and factors as horizontal bars with the count at the tip (so no value axis), zeros labelled "0"; severity as paired columns, blue for actual and orange for potential, with a legend. Bars at most 24 px with a 4 px rounded end, a hairline grid, text only in text colours. New `--viz-*` tokens, checked with the dataviz validator against the light and dark cards (the lighter reference orange is under 3:1 on white, so both modes use #e76624). The risk colours stay reserved for ratings.
+  - One filter row (dates, site, Clear filters) in the URL; a reversed range is refused before asking the server. Each chart: Chart/Table switch (the table holds every number, so hover and keyboard tooltips only add detail), SYNTHETIC DATA label, a note on what it leaves out; a page note when a date range drops undated incidents. Skeletons on first load, dimmed and `aria-busy` on refetch, empty (link to Documents), no match (Clear filters), error (Retry).
+  - Tests: 9 helper tests, 13 component tests. Red checks: asking the server for a reversed range, always showing the synthetic label, hiding the notes, not marking a refetch busy, swapping the severity columns, never showing the empty state: each fails a test. Full frontend suite 174 passed.
+  - In the browser (production build, dev data, 90 incidents): light, dark, 320 px (no sideways scroll), keyboard tooltips; axe finds no WCAG 2.2 AA issues in any state. axe first flagged a height-capped table that scrolled without a Tab stop: the cap was removed. Looking at the render found three layout fixes: zero bars had no "0" (Recharts drops zero-size bars unless the bar has a custom shape), severity ticks hid at 320 px, descriptions squeezed beside the tabs.
+- [x] 4. Overview UI: processing status, recent incidents, assessments needing attention, quick actions by role.
+  - `components/overview/overview-view.tsx`, `lib/overview.ts`. One request (`GET /overview`).
+  - Quick actions only for what the role can do (ADR-067), decided by `quickActions()`: everyone uploads, starts an assessment and asks the assistant; reviewers and admins get the review queue first, linking to `/jobs?status=in_review` with "N awaiting your review" (or "Nothing awaiting your review"); admins also get risk rules. The review permission comes from the API's `can_review`, not a guess in the browser.
+  - Tiles: documents (ready, failed, and "N still processing. This page updates on its own." as a status line, refreshing every 5 s only while something is processing), incidents, open High/Critical assessments. Lists: those assessments (highest level, Critical/High counts, findings left to review, status, site, author, date, "Showing 5 of N") and the 5 newest incidents (date or "No date", type, site, severity, SYNTHETIC label). A new organisation starts at an upload prompt. Skeletons while loading, Retry on error.
+  - Tests: 6 helper tests, 11 component tests. Red checks: review queue for every role, risk rules for every role, no "Showing N of M", failed documents hidden, actual and potential severity mixed up, no upload prompt for a new organisation, an assessment linking to the list instead of itself: each fails a test. Full frontend suite 191 passed.
+  - In the browser (production build, dev data): as admin, reviewer and engineer, dark, 320 px (no sideways scroll), plus "processing" and "new organisation" (the API reply rewritten in the browser, since the dev data has neither); axe finds no WCAG 2.2 AA issues; Tab order follows reading order. Looking at the render: "·" separators dangled at line ends when details wrapped, so they became plain spacing, and the status badge moved to the start of the details.
+  - Noticed: the Phase 7 e2e test left an assessment ("… (e2e 1796731608511)") in the dev database. Harmless, but the e2e run should clean up after itself or use its own org: done in step 5.
+- [x] 5. UI pass over every page: loading, empty and error states, no button that does nothing, 320 px reflow, keyboard, WCAG 2.2 AA (design-skills:accessibility-audit).
+  - Inventory first: no placeholder pages left, no `href="#"` or empty handlers, every list has an empty state. The unused `EmptyState` and phase placeholder were removed.
+  - Load errors: one `LoadError` component (says what failed, `role=alert`, Retry; for a 404 a way back instead of a Retry that can't help) on the ten views that had none or their own wording: document detail and viewer, incident, assessment, rule, matrix, new rule, risk rules tabs, conversations, settings. Bug found on the way: the document viewer showed nothing when its passages failed to load; a regression test fails without the fix.
+  - Browser sweep (`playwright-core` + axe-core 4.14.1 on the production build, dev data): all 17 app pages in light, dark and 320 px, plus login and register at 320. Each page: axe (WCAG 2.0–2.2 A/AA), sideways scroll, console errors, and a Tab walk that flags stops that are hidden, under the sticky top bar or without a visible focus indicator. First run: 7 problems.
+    - Contrast: the Failed badge was 3.9:1 (red text on its own 10% tint). The light `--destructive` went from oklch 0.577 to 0.50: about 5:1, also on a hovered row.
+    - Scrolling tables had no Tab stop at 320 px (risk matrix, severity table, taxonomy). New `HScroll`: a table container becomes a focusable, named region ("Hazards, scrolls sideways") only while it overflows, so wide screens get no extra Tab stop. Used by every shadcn `Table`, the risk matrix and the activities table (which was always a Tab stop before). The redundant outer scroll wrappers on the documents and incidents tables were removed.
+    - "No focus indicator" on the assistant's text box was the driver's mistake: the ring is on the parent (`focus-within`). The driver now checks that too.
+    - Second run: 0 problems. A third run with the API in mock mode found one more: on Settings the mock-mode note was a `<p>` inside a `<dl>` (axe `definition-list`), so it moved after the list; a test fails without the fix.
+  - Data tables at 320 px scroll sideways inside their own region (WCAG 1.4.10 allows this for two-dimensional tables); the page itself never scrolls sideways.
+  - e2e isolation: the test now registers its own organization through the API (which seeds the risk rules, as for any new org), adds an engineer and a reviewer with a throwaway password, and runs as them. Assessments can't be deleted (they are records with an audit trail), so the run is isolated rather than cleaned up. It no longer depends on the demo seed or `DEMO_PASSWORD`. Local run against the production build with the mock LLM: passed in 1.7 min; the database shows its assessment in its own "E2E run …" org and nothing new in Kestrel. Five older test rows from Phase 7 are still in the dev demo org (three e2e, two manual "UI check").
+  - Flaky test fixed: the first analytics chart test took 1.5 s alone but 9 s with the whole suite in parallel on this laptop (past the 5 s default). That's CPU contention, not a hang, so the chart tests get 15 s, with the measurements in a comment.
+  - Tests: 3 for `LoadError`, 2 for the viewer, 3 for `HScroll`, 1 for settings. Full frontend suite 200 passed; typecheck and lint clean.
+- [x] 6. Verification, code review, PR, CI.
+  - Fresh runs on the pushed tree: backend ruff, format, mypy and check-ignored clean, 656 passed; frontend ESLint, TypeScript and build clean, 200 passed; `openapi.json` and the generated types unchanged when regenerated; no secret-like files or lines in the phase diff.
+  - Code review (engineering:code-review, backend-design:security-discipline): both endpoints need a login, scope every query to the caller's org, take no input beyond typed filters, bound every list and only read. No blocking issues. Checked: the Overview's "highest level" agrees with its score ordering because matrix validation keeps the bands in order with no gaps. Noted, not fixed: `HScroll` reads its name when the box resizes, so a caption that changed without a resize would leave a stale name (no caption in the app changes after rendering).
+  - PR #7: CI green on the first run (backend 2m41s, frontend 1m12s, e2e 2m02s). Approved by the project owner 2026-12-10.
+  - Open for the owner: five test assessments from Phase 7 are still in the Kestrel demo org of the dev database (they can't be deleted through the app).
 
 ## Phase 7 plan (tick as done)
 Decisions (chosen by the project owner): ADR-058 runs are worker jobs with polling, ADR-059 one structured LLM call per run, ADR-060 four-eyes sign-off, ADR-061 the e2e test runs in CI with the mock LLM. Everything is built and tested with the mock provider; a real-model run needs a cost estimate and approval first.
@@ -227,4 +270,4 @@ Decisions: ADR-048 control checklist for missing safeguards, ADR-049 detector se
 - The UI wasn't clicked through in a real browser (no browser tool in this session). It's covered by component tests, the production build and live API checks.
 
 ## Next
-- **Phase 6: Risk knowledge engine** (in progress). Taxonomy, rules and matrix from YAML; deterministic detector; fills incident `activity_codes` / `hazard_codes` (ADR-043).
+- **Phase 9: Final evaluation and portfolio packaging** (not started): the full evaluation including the Claude vs OpenAI comparison (needs an OpenAI key in `.env` and an approved cost estimate before any real model run), README with the results table, `docs/ARCHITECTURE.md`, a demo script, a full-history secret scan, and a fresh-clone check.
