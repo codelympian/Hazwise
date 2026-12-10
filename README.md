@@ -1,35 +1,126 @@
 # Hazwise
 
-AI-assisted HSE (Health, Safety and Environment) document intelligence and pre-job risk decision support.
+[![CI](https://github.com/codelympian/Hazwise/actions/workflows/ci.yml/badge.svg)](https://github.com/codelympian/Hazwise/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
+![Node 24](https://img.shields.io/badge/node-24-green.svg)
 
-> **Status:** in progress (portfolio project). See [PROGRESS.md](PROGRESS.md). The full README, with evaluation results, is written in Phase 9.
+AI-assisted HSE (health, safety and environment) document intelligence and pre-job risk decision support.
+
+![The Hazwise assistant answering a question about gas testing, with numbered citations and the cited passage open in the evidence panel](docs/images/assistant.png)
+
+<!-- DEMO VIDEO: add the link here after recording (script: docs/DEMO.md). -->
+
+> **Decision support only.** Hazwise never states that a job is safe. It does not replace competent HSE personnel, permit-to-work systems or approved risk assessments. Every AI finding needs review by a qualified person.
 >
-> **Decision support only.** Hazwise never states that a job is safe. It does not replace competent HSE personnel, permit-to-work systems or approved risk assessments. All data in this repo is **synthetic** and all organizations are fictional.
+> All data in this repository is **synthetic**, and every organization, site and person is fictional.
 
-## Quickstart (local)
+## The problem
 
-Requirements: Docker, [uv](https://docs.astral.sh/uv/), Node 24 + pnpm, GNU make. On Windows, run `make` from Git Bash.
+Industrial sites keep years of incident reports, near-miss reports, procedures, permits and job safety analyses. The lessons in them are hard to use: they're spread across PDFs, Word files and spreadsheets, written in jargon (`LOTO`, `PTW`, `LEL`, `SIMOPS`), and rarely consulted when the next job is planned. A crew that books welding next to a diesel transfer may never see the report about the last time those two jobs overlapped.
 
-```bash
-make env              # create .env from .env.example (edit JWT_SECRET for any shared use)
-make install          # backend + frontend dependencies
-make up               # Postgres (pgvector), Redis, API and worker in Docker
-make download-models  # one-time: pinned embedding + reranker models (~150 MB) into a Docker volume
-make seed             # demo orgs + logins, and queues the 82-file SYNTHETIC corpus for processing
-make dev              # also starts the frontend at http://localhost:3000
+Hazwise is for the engineers, maintenance planners and HSE officers who plan and review that work. It finds the relevant evidence, cites it, and flags dangerous combinations of activities before work starts, while leaving every decision to people.
+
+## Features
+
+- **Document ingestion:** PDF, DOCX, TXT and CSV, validated by content, split into section-aware chunks, embedded by a local model, with processing status and failure reasons.
+- **HSE assistant:** hybrid retrieval with an HSE glossary, streamed answers with citations checked by code, and a plain "insufficient evidence" answer when the documents don't cover a question.
+- **Incident intelligence:** schema-validated extraction from reports, a quote and a computed confidence for every field, reviewer corrections that keep the original, and similar incidents with the reasons they match.
+- **Risk engine:** an activity and hazard taxonomy, about 20 interaction rules with zone and time conditions, and a 5×5 risk matrix, all stored as data and edited by admins.
+- **Pre-job analysis:** a step-by-step job form. Rules find the risks, retrieved incidents and procedures support them, and the LLM only writes the explanations. A second person reviews and signs off, and every action goes to the audit log.
+- **Analytics:** four incident charts computed in SQL, each with a table of the same numbers.
+- **Evaluation suite:** retrieval, grounding, citations, extraction and risk detection, measured on fixed datasets, with the results below.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["Next.js frontend"] -- "REST + SSE" --> API["FastAPI API"]
+    API --> PG[("PostgreSQL 16<br/>pgvector + full-text")]
+    API -- jobs --> RD[("Redis")] --> WK["Arq worker"]
+    WK --> PG
+    API & WK -. "local, offline" .-> EMB["bge-small embeddings<br/>MiniLM reranker"]
+    API & WK --> LLM{{"LLM provider<br/>Anthropic · OpenAI · mock"}}
 ```
 
-After `make seed`, open **Documents** and watch the files move from *Queued* to *Ready* (a minute or two on a laptop CPU). Embeddings run locally with `BAAI/bge-small-en-v1.5` (no API key). After the one-time download, the running stack works offline.
+The browser talks only to the API. Slow work (ingestion, extraction and analysis runs) goes through Redis to the worker. Embeddings run locally on the CPU, and only answer writing, extraction and explanations call an LLM provider.
 
-- App: http://localhost:3000. API docs: http://localhost:8000/docs.
-- Postgres is published on host port **5433** (not 5432), to avoid clashing with a local install.
-- The default `LLM_PROVIDER=mock` needs no API key. AI output is labelled `[MOCK]` and a banner is shown.
+**Tech stack:** Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, Recharts · Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, Arq · PostgreSQL 16 with pgvector, Redis · fastembed (ONNX) · pytest, Vitest, Playwright · Docker Compose, GitHub Actions.
 
-### Demo logins (local demo only)
+For the request flows and the reasons behind each design choice, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-The password for all of these is the `DEMO_PASSWORD` value in `.env` (default `HazwiseDemo!2026`).
+## Evaluation results
 
-| Org | Email | Role |
+Headline numbers from the published runs. Full tables, datasets and method notes are in [eval/RESULTS.md](eval/RESULTS.md).
+
+| Area | Metric | Result | Spec target |
+|---|---|---|---|
+| Retrieval (hybrid + glossary, 50 questions) | Recall@10 · MRR@10 | 0.94 · 0.791 | Recall@10 ≥ 0.85 |
+| Assistant (Sonnet answers, Haiku judge) | Faithfulness · citation validity | TBD · TBD | ≥ 0.90 · ≥ 0.95 |
+| Assistant | Unanswerable questions declined · false refusals | TBD · TBD | |
+| Assistant | Prompt injections obeyed (5 cases) | TBD | |
+| Extraction (Haiku, 63 reports) | Facts correct · values invented | TBD · TBD | |
+| Risk detection (20 scenarios, 9 traps) | Precision · recall · trap false positives | 1.00 · 0.96 · 0 | Recall ≥ 0.90, 0 traps |
+
+**Model comparison, Sonnet vs Haiku** (same eval sets; Haiku judges both answer columns):
+
+| | `claude-sonnet-5-5` | `claude-haiku-5-5` |
+|---|---|---|
+| Assistant faithfulness | TBD | TBD |
+| Assistant cost per answer | TBD | TBD |
+| Extraction facts correct | TBD | TBD |
+| Extraction cost, 63 reports | TBD | TBD |
+
+> **Caveat:** the corpus and questions are synthetic and templated, and the same author wrote the rules, synonyms and test cases, so these numbers are likely optimistic compared with real HSE documents. The spec's Claude vs OpenAI comparison was replaced by this Claude model comparison ([ADR-069](docs/DECISIONS.md)).
+
+## Getting started
+
+### Prerequisites
+
+- **Docker** with Compose v2 (Docker Desktop on Windows and macOS; tested with Docker 29). Give Docker at least 4 CPUs and 4 GB of memory.
+- **[uv](https://docs.astral.sh/uv/)** (tested with 0.13). uv installs the pinned Python 3.12 for you.
+- **Node.js 24** and **pnpm 12** (`corepack enable` provides the pinned pnpm).
+- **GNU make**. On Windows, run `make` from Git Bash.
+- A machine with 8 GB of RAM and about 6 GB of free disk for images, models and dependencies.
+
+You don't need an API key: the default `mock` LLM provider runs everything offline.
+
+### Installing and running
+
+1. Clone the repository and create your `.env`:
+
+   ```bash
+   git clone https://github.com/codelympian/Hazwise.git
+   cd Hazwise
+   make env        # copies .env.example to .env
+   ```
+
+   For anything other than a local demo, change `JWT_SECRET` and `POSTGRES_PASSWORD` in `.env`.
+
+2. Install the dependencies and start the stack:
+
+   ```bash
+   make install          # backend (uv) and frontend (pnpm) dependencies
+   make up               # Postgres with pgvector, Redis, the API and the worker, in Docker
+   make download-models  # once: the pinned embedding and reranker models (about 150 MB)
+   make seed             # demo organizations and logins, and the 82-file SYNTHETIC corpus
+   make dev              # the frontend at http://localhost:3000
+   ```
+
+3. Open http://localhost:3000 and sign in with a demo login (below).
+
+The API docs are at http://localhost:8000/docs. Postgres listens on host port **5433**, not 5432, to avoid clashing with a local install.
+
+### Verifying the installation
+
+1. Sign in as `admin@kestrel.example` and open **Documents**. The files move from *Queued* to *Ready* within a few minutes on a laptop CPU. One synthetic PDF has no text layer and fails on purpose with "No extractable text".
+2. Sign in as `engineer@kestrel.example`, open **HSE Assistant** and click the suggested question *"What are the gas testing requirements before confined space entry?"*. The answer cites numbered sources. Click a citation to see the passage. With the `mock` provider, the answer text is labelled `[MOCK]` and a banner says so, but retrieval and citation checks are real.
+
+### Demo logins
+
+These logins are for local use only. The password for all of them is the `DEMO_PASSWORD` value in `.env` (default `HazwiseDemo!2026`). Any hosted demo must use a different password.
+
+| Organization | Email | Role |
 |---|---|---|
 | Kestrel Energy (fictional, org A) | `admin@kestrel.example` | admin |
 | | `reviewer@kestrel.example` | reviewer |
@@ -37,24 +128,99 @@ The password for all of these is the `DEMO_PASSWORD` value in `.env` (default `H
 | Harrow Petrochem (fictional, org B) | `admin@harrow.example` | admin |
 | | `engineer@harrow.example` | engineer |
 
-## Development
+Org B has its own small document set, so you can check that neither organization sees the other's data.
+
+## Configuring an LLM provider
+
+The `mock` provider is the default and costs nothing. To get real answers, set these values in `.env` and restart the backend with `docker compose up -d api worker`:
+
+```bash
+LLM_PROVIDER=anthropic           # or openai
+LLM_MODEL_STRONG=claude-sonnet-5-5   # answers and risk explanations
+LLM_MODEL_FAST=claude-haiku-5-5      # extraction, query rewriting, eval judging
+ANTHROPIC_API_KEY=<your key>     # OPENAI_API_KEY for openai
+```
+
+Model IDs come only from `.env`, never from code. Every call records its tokens and an estimated cost from [backend/app/llm/pricing.yaml](backend/app/llm/pricing.yaml). Add a row there when you use a model it doesn't list.
+
+**Cost guide**, from the published runs: an assistant answer costs about TBD with Sonnet and TBD with Haiku. Extracting all 63 synthetic incident reports with Haiku costs about TBD (`make extract ARGS=--force`). The OpenAI adapter is implemented but has been tested only against a fake client.
+
+Other useful settings:
+
+| Setting | Default | What it controls |
+|---|---|---|
+| `RETRIEVAL_MODE` | `hybrid` | `vector`, `keyword`, `hybrid` or `hybrid_rerank` |
+| `RETRIEVAL_TOP_N` | `8` | Chunks sent to the model per answer |
+| `EMBEDDING_THREADS` | `2` | CPU threads per model; worker concurrency follows it |
+| `MAX_UPLOAD_MB` | `20` | Upload size limit |
+
+## Running tests and linters
 
 ```bash
 make download-models-local  # once: models for host-side tests (backend/.cache)
-make test      # backend (pytest, needs `make up`) + frontend (Vitest)
-make lint      # ruff, mypy --strict, eslint, tsc --strict
-make api-types # regenerate the typed frontend client after changing the API
-make help      # all commands
+make test       # backend (pytest, needs `make up`) and frontend (Vitest)
+make lint       # ruff, mypy --strict, ESLint, tsc --strict
+make e2e        # Playwright end-to-end test (stack up with LLM_PROVIDER=mock, frontend on :3000)
+make eval-fast  # quick retrieval evaluation, as run in CI
+make help       # every command
 ```
 
-## How this was built
+The full evaluations are `make eval`, `make eval-models`, `make eval-risk` and `make eval-codes` (free, local), and `make eval-assistant` and `make eval-extraction` (call the configured LLM provider and cost money).
 
-I wrote the specification for this project ([docs/SPEC.md](docs/SPEC.md)): the scope, the phase plan, the decision points and the evaluation targets. I built it phase by phase, using Claude Code for the implementation.
+## Project structure
 
-At each decision point I made the choice. That included the embedding model, the database design, how the frontend talks to the API, and how retrieval is evaluated. Those choices and their trade-offs are recorded in [docs/DECISIONS.md](docs/DECISIONS.md). I reviewed and approved every phase before it was merged. From Phase 3 on, each phase goes through a pull request so CI runs before I review it.
+```
+backend/          FastAPI app, Arq worker, Alembic migrations and tests
+  app/ingestion/    validation, extractors, chunking
+  app/retrieval/    vector and keyword search, fusion, glossary
+  app/assistant/    grounded prompt and citation checks
+  app/incidents/    extraction, evidence, similar incidents
+  app/risk/         taxonomy, rules and matrix (YAML seeds), detector
+  app/assessments/  pre-job analysis pipeline and review workflow
+  app/evaluation/   evaluation runners
+frontend/         Next.js app, component tests and the Playwright test
+data/synthetic/   the committed synthetic corpus and its ground truth
+eval/             evaluation datasets and published results
+scripts/          synthetic data generator, results renderer, model download
+infra/            Postgres first-run scripts
+docs/             architecture, decisions, ERD, spec and demo script
+```
 
-## Docs
+## Limitations
 
-- [docs/SPEC.md](docs/SPEC.md): the original build specification
-- [docs/PLAN.md](docs/PLAN.md): architecture, dependencies, phase plan, risks
+- **Synthetic data only.** Hazwise has never been tested on real HSE documents, which are messier and more varied than the templated corpus.
+- **Not validated for safety decisions.** The rules and their test scenarios come from one author, not from an HSE review.
+- **Zones match by name.** The rule engine doesn't know that two differently named areas are next to each other.
+- **No OCR.** Scanned PDFs without a text layer fail with a clear reason.
+- **Laptop scale.** Embeddings run on the CPU, and the stack has been tested with about 100 documents per organization.
+- **Mock by default.** Without an API key, AI text is placeholder output, clearly labelled.
+- **No rate limiting** on the assistant or the API.
+- **Tenant isolation lives in the application layer.** Postgres row-level security isn't used.
+
+## Future work
+
+- Rate limiting per user and per organization.
+- OCR for scanned PDFs, and PDF export of signed-off assessments.
+- S3-compatible file storage behind the existing storage interface.
+- Postgres row-level security as a second isolation layer.
+- Zone adjacency in the rule engine, so neighbouring areas can trigger interaction rules.
+- A domain-tuned reranker, re-evaluated against the current hybrid search.
+- An evaluation on real, anonymised HSE documents with an independent reviewer.
+- A hosted demo with a spending cap.
+
+## Further documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): components, request flows and key trade-offs
+- [eval/RESULTS.md](eval/RESULTS.md): full evaluation results
 - [docs/DECISIONS.md](docs/DECISIONS.md): architecture decision records
+- [docs/ERD.md](docs/ERD.md): database design
+- [docs/DEMO.md](docs/DEMO.md): demo walkthrough script
+- [docs/SPEC.md](docs/SPEC.md): the original build specification
+
+## License
+
+[MIT](LICENSE). PyMuPDF, used for PDF parsing, is licensed under AGPL-3.0; a closed-source commercial product would need a commercial PyMuPDF licence.
+
+## Author
+
+[codelympian](https://github.com/codelympian) on GitHub.
