@@ -1,9 +1,9 @@
 # PROGRESS
 
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-10_
 
 ## Current phase
-**Phase 8, Overview, analytics and polish: in progress (steps 1–5 of 6 done).** Branch `phase-8`.
+**Phase 8, Overview, analytics and polish: approved 2026-12-10 (PR #7, CI green).** Next: Phase 9, final evaluation and packaging (not started).
 
 ## Phase status
 | Phase | Status |
@@ -16,7 +16,7 @@ _Last updated: 2026-12-09_
 | 5 Incident intelligence | ✅ Approved 2026-12-05 (PR #3, merge 3d8a8ef; CI green, 375 + 61 tests) |
 | 6 Risk engine | ✅ Approved 2026-12-07 (PR #4, merge 9e15137; CI green, 540 + 114 tests) |
 | 7 Pre-job analysis | ✅ Approved 2026-12-08 (PR #5, merge e8c88dc; CI green, 640 + 152 tests, e2e passing) |
-| 8 Overview & analytics | In progress (`phase-8`) |
+| 8 Overview & analytics | ✅ Approved 2026-12-10 (PR #7; CI green, 656 + 200 tests, e2e passing) |
 | 9 Final eval & packaging | Not started |
 
 ## Key decisions so far
@@ -96,7 +96,11 @@ Decisions (chosen by the project owner): ADR-066 analytics (incident type; actua
   - e2e isolation: the test now registers its own organization through the API (which seeds the risk rules, as for any new org), adds an engineer and a reviewer with a throwaway password, and runs as them. Assessments can't be deleted (they are records with an audit trail), so the run is isolated rather than cleaned up. It no longer depends on the demo seed or `DEMO_PASSWORD`. Local run against the production build with the mock LLM: passed in 1.7 min; the database shows its assessment in its own "E2E run …" org and nothing new in Kestrel. Five older test rows from Phase 7 are still in the dev demo org (three e2e, two manual "UI check").
   - Flaky test fixed: the first analytics chart test took 1.5 s alone but 9 s with the whole suite in parallel on this laptop (past the 5 s default). That's CPU contention, not a hang, so the chart tests get 15 s, with the measurements in a comment.
   - Tests: 3 for `LoadError`, 2 for the viewer, 3 for `HScroll`, 1 for settings. Full frontend suite 200 passed; typecheck and lint clean.
-- [ ] 6. Verification, code review, PR, CI.
+- [x] 6. Verification, code review, PR, CI.
+  - Fresh runs on the pushed tree: backend ruff, format, mypy and check-ignored clean, 656 passed; frontend ESLint, TypeScript and build clean, 200 passed; `openapi.json` and the generated types unchanged when regenerated; no secret-like files or lines in the phase diff.
+  - Code review (engineering:code-review, backend-design:security-discipline): both endpoints need a login, scope every query to the caller's org, take no input beyond typed filters, bound every list and only read. No blocking issues. Checked: the Overview's "highest level" agrees with its score ordering because matrix validation keeps the bands in order with no gaps. Noted, not fixed: `HScroll` reads its name when the box resizes, so a caption that changed without a resize would leave a stale name (no caption in the app changes after rendering).
+  - PR #7: CI green on the first run (backend 2m41s, frontend 1m12s, e2e 2m02s). Approved by the project owner 2026-12-10.
+  - Open for the owner: five test assessments from Phase 7 are still in the Kestrel demo org of the dev database (they can't be deleted through the app).
 
 ## Phase 7 plan (tick as done)
 Decisions (chosen by the project owner): ADR-058 runs are worker jobs with polling, ADR-059 one structured LLM call per run, ADR-060 four-eyes sign-off, ADR-061 the e2e test runs in CI with the mock LLM. Everything is built and tested with the mock provider; a real-model run needs a cost estimate and approval first.
@@ -266,4 +270,4 @@ Decisions: ADR-048 control checklist for missing safeguards, ADR-049 detector se
 - The UI wasn't clicked through in a real browser (no browser tool in this session). It's covered by component tests, the production build and live API checks.
 
 ## Next
-- **Phase 8: Overview, analytics and polish** (in progress, plan above). Then Phase 9: final evaluation (including the Claude vs OpenAI comparison) and portfolio packaging.
+- **Phase 9: Final evaluation and portfolio packaging** (not started): the full evaluation including the Claude vs OpenAI comparison (needs an OpenAI key in `.env` and an approved cost estimate before any real model run), README with the results table, `docs/ARCHITECTURE.md`, a demo script, a full-history secret scan, and a fresh-clone check.
