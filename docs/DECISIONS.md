@@ -660,6 +660,7 @@ No rule lists the generator's exact variants. An ambiguous or unknown site is ke
 - History stays as written: earlier ADRs and the phase history in PROGRESS.md keep the old name. SPEC.md notes "(formerly SafeOps)" once.
 **Alternatives:** rename only what users see (cheaper, but two names in the code for good); rename after Phase 9 (the README, results and demo would need redoing).
 **Consequences:** Existing sessions end (new cookie name). A local stack needs its old `safeops_*` volumes removed and the demo data seeded again, and `.env` updated to the new names. The GitHub repository is renamed by the owner after the merge; GitHub redirects the old URL.
+**Follow-up (Phase 9):** the claim that earlier results "still describe the same content" held for extraction but not exactly for retrieval. Re-run on the renamed corpus, hybrid + glossary went from Recall@10 0.96 to 0.94 (MRR 0.807 to 0.791). The new banner word slightly changes every document's tokens and embeddings. Only one question lost its gold passage: q31 ("CAT scan", a cable avoidance tool), which had been at rank 9 of 10. All other changes are one-place rank moves. The published results are the re-run. Lesson: on 50 questions, one borderline question moves Recall@10 by 0.02.
 
 ## ADR-069 — The provider comparison becomes a Claude model comparison: Sonnet vs Haiku
 **Status:** Accepted · Phase 9 (choice made by the project owner)
