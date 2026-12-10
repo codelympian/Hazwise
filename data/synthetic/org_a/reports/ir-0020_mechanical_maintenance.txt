@@ -1,7 +1,7 @@
 Incident Investigation Report IR-0020
 =====================================
 
-SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+SYNTHETIC DATA: fictional document generated for the Hazwise demo. Not a real event.
 
 Report No: IR-0020
 Date of Incident: 2023-04-09

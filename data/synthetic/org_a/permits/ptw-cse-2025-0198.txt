@@ -1,7 +1,7 @@
 Confined Space Entry Permit PTW-CSE-2025-0198 (example)
 =======================================================
 
-SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event.
+SYNTHETIC DATA: fictional document generated for the Hazwise demo. Not a real event.
 
 Document Type: Permit to work
 Permit Type: Confined space entry

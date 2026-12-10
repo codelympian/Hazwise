@@ -43,7 +43,7 @@ from synthetic_content import (  # noqa: E402
 
 SEED = 20261124
 ROOT = Path(__file__).resolve().parent.parent / "data" / "synthetic"
-BANNER = "SYNTHETIC DATA: fictional document generated for the SafeOps Intelligence demo. Not a real event."
+BANNER = "SYNTHETIC DATA: fictional document generated for the Hazwise demo. Not a real event."
 FIXED_DATE = (2025, 1, 1, 0, 0, 0)
 TYPE_TEXT = {
     "near_miss": "near miss",
@@ -160,9 +160,9 @@ class _PdfWriter:
         self.pdf.set_metadata(
             {
                 "title": title,
-                "author": "SafeOps synthetic generator",
-                "producer": "SafeOps synthetic generator",
-                "creator": "SafeOps synthetic generator",
+                "author": "Hazwise synthetic generator",
+                "producer": "Hazwise synthetic generator",
+                "creator": "Hazwise synthetic generator",
                 "creationDate": "D:20250101000000",
                 "modDate": "D:20250101000000",
             }
@@ -209,7 +209,7 @@ def _fixed_zip(data: bytes) -> bytes:
 def render_docx(doc: Doc) -> bytes:
     d = docx.Document()
     d.core_properties.title = doc.title
-    d.core_properties.author = "SafeOps synthetic generator"
+    d.core_properties.author = "Hazwise synthetic generator"
     d.core_properties.created = d.core_properties.modified = datetime(2025, 1, 1)
     d.add_heading(doc.title, level=0)
     banner = d.add_paragraph(BANNER)
