@@ -1,4 +1,4 @@
-# SafeOps Intelligence
+# Hazwise
 
 - The full project spec is in docs/SPEC.md. Read it before doing any work.
 - Read PROGRESS.md first to see which phase we're in and what's done.
@@ -52,7 +52,7 @@ Several installed skills do the same job. Use only the one named here and skip t
 
 ### Issue tracker
 
-Issues live in GitHub Issues for codelympian/SafeOps, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues for codelympian/Hazwise, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

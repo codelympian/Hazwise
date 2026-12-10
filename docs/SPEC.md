@@ -1,7 +1,7 @@
-> This is the original build specification I wrote to guide development of SafeOps with Claude Code. It defines the scope, phase gates, decision points and evaluation targets. Changes to the plan since then are recorded in docs/DECISIONS.md.
+> This is the original build specification I wrote to guide development of Hazwise (formerly SafeOps) with Claude Code. It defines the scope, phase gates, decision points and evaluation targets. Changes to the plan since then are recorded in docs/DECISIONS.md.
 
 
-# SafeOps Intelligence
+# Hazwise
 
 ## 0. Context — read this first
 
@@ -18,7 +18,7 @@ Because of point 4, we build **phase by phase**. You do not build the whole appl
 
 ## 1. Project overview
 
-Build **SafeOps Intelligence**: an AI-assisted Health, Safety and Environment (HSE) document intelligence and pre-job risk platform.
+Build **Hazwise**: an AI-assisted Health, Safety and Environment (HSE) document intelligence and pre-job risk platform.
 
 It helps engineers, maintenance staff and HSE officers:
 
@@ -511,7 +511,7 @@ Begin with **Phase 0 only**. Inspect the repository, environment and Git setup, 
 ## Appendix A — `CLAUDE.md` template (repo root)
 
 ```markdown
-# SafeOps Intelligence
+# Hazwise
 
 - The full project spec is in docs/SPEC.md. Read it before doing any work.
 - Read PROGRESS.md first to see which phase we're in and what's done.

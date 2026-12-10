@@ -1,4 +1,4 @@
-# SafeOps Intelligence — Data Model (ERD)
+# Hazwise — Data Model (ERD)
 
 **Status:** proposed for the 🔶 sign-off (spec §6). No domain migration is written until this is approved.
 
