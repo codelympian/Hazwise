@@ -31,6 +31,8 @@ Hazwise is for the engineers, maintenance planners and HSE officers who plan and
 - **Analytics:** four incident charts computed in SQL, each with a table of the same numbers.
 - **Evaluation suite:** retrieval, grounding, citations, extraction and risk detection, measured on fixed datasets, with the results below.
 
+![A pre-job risk finding: hot work near a fuel transfer, rated High (severity 5 × likelihood 3), with the rule that fired, the zone and time overlap that triggered it, cited past incidents and proposed controls](docs/images/risk-findings.png)
+
 ## Architecture
 
 ```mermaid
