@@ -86,7 +86,11 @@ Decisions (chosen by the project owner, 2026-12-10): ADR-069 no OpenAI; the prov
   - Dev DB leftovers: three "Pipe rack weld repair, Unit 3" assessments in Kestrel from the rehearsal (two from before the fix, in UTC).
 - [x] 7. Full-history secret scan (gitleaks, run from its Docker image), result reported.
   - gitleaks v8.30.1 (`ghcr.io/gitleaks/gitleaks`, `git` mode, `--redact`): 137 commits scanned (every non-merge commit; the other 8 of 145 are merges with no diff of their own), **no leaks found**. Cross-checks: the only `.env`-style file ever committed is `.env.example`; no `sk-ant-`, `sk-proj-` or `hf_` token pattern in `git log --all -p`.
-- [ ] 8. Fresh-clone check: clone into a new folder and run from the README alone.
+- [x] 8. Fresh-clone check: clone into a new folder and run from the README alone.
+  - `git clone --branch phase-9` into a new folder, no `.env`, then exactly the README's commands: `make env` (0 s), `make install` (61 s), `make up` (59 s), `make download-models` (598 s on this connection), `make seed` (22 s), `make dev`. The only deviation: `COMPOSE_PROJECT_NAME=hazwisefresh`, so the check got its own empty volumes instead of the dev stack's.
+  - Verification as the README describes it: all 82 files Ready within about 3 minutes (Kestrel 78, Harrow 4); signed in as the engineer, the suggested gas-testing question returned a `[MOCK]` answer with 2 citation chips and the SP-02 passage in the evidence panel, under the mock-provider banner.
+  - **README error found and fixed:** it said one synthetic PDF fails on purpose. None does: the text-less PDF in the dev DB was a manual Phase 2 test upload.
+  - Cleaned up: the throwaway project's containers, volumes and images, and the clone folder. The dev stack is back up with its data (82 documents, 93 incidents).
 - [ ] 9. Verification, code review, PR, CI.
 
 ## Phase 8 plan (tick as done)
