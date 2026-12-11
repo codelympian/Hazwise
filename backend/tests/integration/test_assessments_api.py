@@ -647,7 +647,8 @@ async def test_history_lists_newest_first_with_counts_and_filters(
 
 def _overlap_text(finding: dict[str, Any]) -> str:
     (pair,) = finding["why_flagged"]["pairs"]
-    return next(c["detail"] for c in pair["checks"] if c["condition"] == "time_overlap")
+    detail: str = next(c["detail"] for c in pair["checks"] if c["condition"] == "time_overlap")
+    return detail
 
 
 async def test_times_are_explained_in_the_authors_timezone(

@@ -227,7 +227,8 @@ def test_every_rule_stays_quiet_when_a_condition_is_broken(rule: Rule) -> None:
 def overlap_detail(timezone: str, *activities: JobActivity) -> str:
     result = detect(JobInput(activities=list(activities), timezone=timezone), KNOWLEDGE)
     (pair,) = finding(result, "R-HW-FUEL-01").pairs
-    return next(c.detail for c in pair.checks if c.condition == "time_overlap")
+    detail: str = next(c.detail for c in pair.checks if c.condition == "time_overlap")
+    return detail
 
 
 def test_overlap_is_shown_in_the_assessments_timezone() -> None:
