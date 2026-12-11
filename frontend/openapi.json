@@ -226,6 +226,13 @@
             ],
             "title": "Site"
           },
+          "timezone": {
+            "default": "UTC",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone",
+            "type": "string"
+          },
           "title": {
             "maxLength": 200,
             "minLength": 1,
@@ -656,6 +663,10 @@
           "status": {
             "$ref": "#/components/schemas/AssessmentStatus"
           },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
           "title": {
             "title": "Title",
             "type": "string"
@@ -680,6 +691,7 @@
           "site",
           "planned_start",
           "planned_end",
+          "timezone",
           "existing_controls",
           "controls_in_place",
           "permits",

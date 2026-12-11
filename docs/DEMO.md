@@ -59,10 +59,14 @@ Point at a field's quote and confidence badge, then scroll to **Similar incident
 
 **Show:** Job Risk Analysis → **New assessment**. Enter a short title, then add two activities in the **same zone** at **overlapping times**:
 
-- "Welding repair on the pipe rack" (zone `Unit 3`, 08:00–12:00)
-- "Diesel transfer to the generator" (zone `Unit 3`, 09:00–11:00)
+- "Welding repair on the pipe rack" (zone `Unit 3`, any one day, 08:00–12:00)
+- "Diesel transfer to the generator" (zone `Unit 3`, the same day, 09:00–11:00)
+
+The **Start** and **End** fields take a date and a time.
 
 Confirm both mappings (hot work, fuel transfer). Skip to **Run analysis** and run it.
+
+Point at **Why it was flagged**: "same zone met: both in 'Unit 3'; same time met: overlap 09:00-11:00", in your timezone.
 
 **Say:** "The LLM doesn't decide whether a risk exists. A deterministic rule engine does: hot work near a fuel transfer, same zone, overlapping time. The rule, the matrix score and why it fired are all data."
 

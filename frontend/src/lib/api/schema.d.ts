@@ -832,6 +832,11 @@ export interface components {
             planned_start?: string | null;
             /** Site */
             site?: string | null;
+            /**
+             * Timezone
+             * @default UTC
+             */
+            timezone: string;
             /** Title */
             title: string;
         };
@@ -950,6 +955,8 @@ export interface components {
             /** Site */
             site: string | null;
             status: components["schemas"]["AssessmentStatus"];
+            /** Timezone */
+            timezone: string;
             /** Title */
             title: string;
             /**

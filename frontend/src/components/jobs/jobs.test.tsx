@@ -35,6 +35,7 @@ const { ActivitiesStep } = await import("./setup-steps");
 const { RunStep } = await import("./run-step");
 const { FindingCard, FindingsMatrix } = await import("./findings");
 const { ReviewStep, editBody } = await import("./review-step");
+const { NewAssessment } = await import("./new-assessment");
 
 const ok = <T,>(data: T, status = 200) => ({ data, response: new Response(null, { status }) });
 
@@ -117,6 +118,7 @@ function assessment(overrides: Partial<Assessment> = {}): Assessment {
     site: "Tank farm",
     planned_start: null,
     planned_end: null,
+    timezone: "UTC",
     existing_controls: "",
     controls_in_place: [],
     permits: [],
@@ -187,6 +189,20 @@ describe("assessment history", () => {
     expect(screen.getByRole("link", { name: "Valve change" })).toHaveAttribute("href", "/jobs/a1");
     expect(screen.getByText("Critical")).toBeInTheDocument();
     expect(screen.getByText("2 awaiting review")).toBeInTheDocument();
+  });
+});
+
+describe("new assessment", () => {
+  it("sends the browser's timezone, so findings explain times as they were planned", async () => {
+    api.POST.mockResolvedValue(ok(assessment(), 201));
+    renderWithQuery(<NewAssessment />);
+    await userEvent.type(screen.getByLabelText(/Job title/), "Weld repair");
+    await userEvent.click(screen.getByRole("button", { name: "Create and add activities" }));
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    expect(api.POST).toHaveBeenCalledWith(
+      "/assessments",
+      expect.objectContaining({ body: expect.objectContaining({ title: "Weld repair", timezone: zone }) }),
+    );
   });
 });
 

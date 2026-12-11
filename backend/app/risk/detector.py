@@ -24,6 +24,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.risk.matrix import RiskScore, score
 from app.risk.seeds import Activity, Matrix, RiskSeeds, Rule
@@ -49,6 +50,26 @@ class JobActivity:
 class JobInput:
     activities: list[JobActivity]
     controls_in_place: frozenset[str] = frozenset()
+    # IANA name. Times arrive in UTC; the explanation people read uses this zone (ADR-070).
+    timezone: str = "UTC"
+
+    def __post_init__(self) -> None:
+        zone_of(self.timezone)  # fail early on a name zoneinfo doesn't know
+
+
+def zone_of(name: str) -> ZoneInfo:
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise ValueError(f"Unknown timezone '{name}'.") from None
+
+
+def _clock(start: datetime, end: datetime, zone: ZoneInfo) -> str:
+    """A window as people planned it: local times, dates only when it crosses midnight."""
+    a, b = start.astimezone(zone), end.astimezone(zone)
+    if a.date() == b.date():
+        return f"{a:%H:%M}-{b:%H:%M} {b.tzname()}"
+    return f"{a.day} {a:%b %H:%M} - {b.day} {b:%b %H:%M} {b.tzname()}"
 
 
 @dataclass(frozen=True)
@@ -139,7 +160,7 @@ def _same_zone(a: JobActivity, b: JobActivity) -> ConditionCheck | None:
     return ConditionCheck("same_zone", "met", f"both in '{(a.zone or '').strip()}'")
 
 
-def _time_overlap(a: JobActivity, b: JobActivity) -> ConditionCheck | None:
+def _time_overlap(a: JobActivity, b: JobActivity, zone: ZoneInfo) -> ConditionCheck | None:
     if a.start is None or a.end is None or b.start is None or b.end is None:
         incomplete = [x.key for x in (a, b) if x.start is None or x.end is None]
         detail = f"time window not complete for {', '.join(incomplete)}"
@@ -147,14 +168,14 @@ def _time_overlap(a: JobActivity, b: JobActivity) -> ConditionCheck | None:
     if not (a.start < b.end and b.start < a.end):
         return None
     start, end = max(a.start, b.start), min(a.end, b.end)
-    return ConditionCheck("time_overlap", "met", f"overlap {start:%H:%M}-{end:%H:%M}")
+    return ConditionCheck("time_overlap", "met", f"overlap {_clock(start, end, zone)}")
 
 
-def _pair(rule: Rule, anchor: JobActivity, partner: JobActivity) -> Pair | None:
+def _pair(rule: Rule, anchor: JobActivity, partner: JobActivity, zone: ZoneInfo) -> Pair | None:
     checks: list[ConditionCheck] = []
     tests = (
         (rule.when.conditions.same_zone, _same_zone),
-        (rule.when.conditions.time_overlap, _time_overlap),
+        (rule.when.conditions.time_overlap, lambda a, b: _time_overlap(a, b, zone)),
     )
     for wanted, test in tests:
         if wanted:
@@ -189,7 +210,7 @@ def _evaluate(rule: Rule, job: JobInput, matrix: Matrix) -> RuleFinding | None:
                     continue
                 if when.activities_any and partner.activity not in when.activities_any:
                     continue
-                pair = _pair(rule, anchor, partner)
+                pair = _pair(rule, anchor, partner, zone_of(job.timezone))
                 if pair is not None:
                     pairs.append(pair)
         if not pairs:

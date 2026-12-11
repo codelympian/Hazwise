@@ -310,6 +310,7 @@ async def _detail(
         site=assessment.site,
         planned_start=assessment.planned_start,
         planned_end=assessment.planned_end,
+        timezone=assessment.timezone,
         existing_controls=assessment.existing_controls,
         controls_in_place=list(assessment.controls_in_place),
         permits=assessment.permits,

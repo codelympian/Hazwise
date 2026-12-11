@@ -10,7 +10,14 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from app.db.models.assessment import (
     AssessmentStatus,
@@ -22,6 +29,7 @@ from app.db.models.assessment import (
     MappingMethod,
     RunStatus,
 )
+from app.risk.detector import zone_of
 from app.risk.seeds import Code, RiskLevel, Scale
 from app.schemas.incidents import UserRefOut
 
@@ -35,6 +43,15 @@ ShortReq = Annotated[str, _bounded(60, 1)]
 Zone = Annotated[str, _bounded(120, 0)]
 Site = Annotated[str, _bounded(200, 0)]
 Title = Annotated[str, _bounded(200, 1)]
+
+
+def _known_zone(name: str) -> str:
+    zone_of(name)  # ValueError (a 422) for a name zoneinfo doesn't know
+    return name
+
+
+# An IANA name such as "Africa/Lagos", from the author's browser (ADR-070).
+Timezone = Annotated[str, Field(min_length=1, max_length=64), AfterValidator(_known_zone)]
 Line = Annotated[str, _bounded(300, 1)]
 FindingTitle = Annotated[str, _bounded(300, 1)]
 Control = Annotated[str, _bounded(500, 1)]
@@ -67,6 +84,8 @@ class AssessmentCreate(_Strict):
     site: Site | None = None
     planned_start: datetime | None = None
     planned_end: datetime | None = None
+    # Set once, at creation: findings explain their times in it (ADR-070).
+    timezone: Timezone = "UTC"
     existing_controls: LongText = ""
     controls_in_place: Annotated[list[Code], Field(max_length=20)] = []
     permits: Annotated[list[Permit], Field(max_length=10)] = []
@@ -266,6 +285,7 @@ class AssessmentOut(BaseModel):
     site: str | None
     planned_start: datetime | None
     planned_end: datetime | None
+    timezone: str
     existing_controls: str
     controls_in_place: list[str]
     permits: list[Permit]
