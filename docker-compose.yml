@@ -5,6 +5,9 @@ name: hazwise
 
 x-backend: &backend
   build: ./backend
+  # Come back after a crash (a worker that lost Redis under load once stayed down and
+  # left runs queued), but not after `docker compose stop`.
+  restart: unless-stopped
   env_file: .env
   environment:
     # Inside the compose network, services reach each other by name on default ports.
@@ -32,6 +35,7 @@ x-backend: &backend
 services:
   db:
     image: pgvector/pgvector:pg16
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -51,6 +55,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
     ports:
       - "6379:6379"
     healthcheck:
