@@ -119,7 +119,7 @@ The API docs are at http://localhost:8000/docs. Postgres listens on host port **
 
 ### Verifying the installation
 
-1. Sign in as `admin@kestrel.example` and open **Documents**. The files move from *Queued* to *Ready* within a few minutes on a laptop CPU. One synthetic PDF has no text layer and fails on purpose with "No extractable text".
+1. Sign in as `admin@kestrel.example` and open **Documents**. The 78 Kestrel files move from *Queued* to *Ready* within a few minutes on a laptop CPU.
 2. Sign in as `engineer@kestrel.example`, open **HSE Assistant** and click the suggested question *"What are the gas testing requirements before confined space entry?"*. The answer cites numbered sources. Click a citation to see the passage. With the `mock` provider, the answer text is labelled `[MOCK]` and a banner says so, but retrieval and citation checks are real.
 
 ### Demo logins
