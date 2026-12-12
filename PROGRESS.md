@@ -3,7 +3,7 @@
 _Last updated: 2026-12-10_
 
 ## Current phase
-**Phase 9, Final evaluation and packaging: in progress on branch `phase-9`.** Phase 8 approved 2026-12-10 (PR #7); rename to Hazwise merged (ADR-068).
+**Phase 9, Final evaluation and packaging: done, awaiting review (PR #9, CI green).** Phase 8 approved 2026-12-10 (PR #7); rename to Hazwise merged (ADR-068).
 
 ## Phase status
 | Phase | Status |
@@ -17,7 +17,7 @@ _Last updated: 2026-12-10_
 | 6 Risk engine | ✅ Approved 2026-12-07 (PR #4, merge 9e15137; CI green, 540 + 114 tests) |
 | 7 Pre-job analysis | ✅ Approved 2026-12-08 (PR #5, merge e8c88dc; CI green, 640 + 152 tests, e2e passing) |
 | 8 Overview & analytics | ✅ Approved 2026-12-10 (PR #7; CI green, 656 + 200 tests, e2e passing) |
-| 9 Final eval & packaging | In progress (branch `phase-9`) |
+| 9 Final eval & packaging | Awaiting review (PR #9; CI green, 673 + 205 tests, 2 e2e passing) |
 
 ## Key decisions so far
 - Embedding model: **BAAI/bge-small-en-v1.5**, 384 dims, via fastembed. It's Qdrant's quantized ONNX export, pinned at revision `aa8f8b06…` (ADR-021). bge-m3 isn't in fastembed, so the Phase 3 comparison needs an eval-only route.
@@ -91,11 +91,12 @@ Decisions (chosen by the project owner, 2026-12-10): ADR-069 no OpenAI; the prov
   - Verification as the README describes it: all 82 files Ready within about 3 minutes (Kestrel 78, Harrow 4); signed in as the engineer, the suggested gas-testing question returned a `[MOCK]` answer with 2 citation chips and the SP-02 passage in the evidence panel, under the mock-provider banner.
   - **README error found and fixed:** it said one synthetic PDF fails on purpose. None does: the text-less PDF in the dev DB was a manual Phase 2 test upload.
   - Cleaned up: the throwaway project's containers, volumes and images, and the clone folder. The dev stack is back up with its data (82 documents, 93 incidents).
-- [ ] 9. Verification, code review, PR, CI. (Ticked when CI is green on the PR.)
+- [x] 9. Verification, code review, PR, CI.
   - Fresh local runs: ruff, format and strict mypy clean (mypy caught two untyped test helpers, fixed); backend 668 passed; `alembic check` clean; frontend lint, tsc, 201 tests and production build pass; API types unchanged; eval gates pass (retrieval hit@10 0.94, risk recall 0.957, codes above floors). One frontend test (`incidents-table`, real timers) times out at vitest's 5 s on this laptop under load (Windows Update and Docker at 100% CPU); 2.2 s unloaded, 201/201 with a longer timeout, so left as is and judged by CI.
   - Code review (engineering:code-review) found two bugs in this phase's timezone work, fixed test-first: a folder name such as `Africa` was a 500, and Linux and Windows accepted different extra names (now checked against tzdata's zone list, ADR-070 follow-up); a browser reporting `Etc/Unknown` couldn't create an assessment (now sends UTC). Also fixed the stale "~$3 on Opus" note on `make eval-assistant`. Security pass on the changed endpoint (backend-design:security-discipline): field validated against an allowlist, create-only, no leak.
   - Production-readiness audit (`reviews/audit-as-prod-readiness.md`): one critical issue, fixed. Compose published Postgres, Redis and the API on every interface, so Redis (no password, pickled arq jobs) was reachable from the Wi-Fi; shown with a throwaway Redis answering PING on the Wi-Fi address. Ports are now on 127.0.0.1 (ADR-071), verified closed on Wi-Fi and WSL addresses. Hosted-deployment items (Secure cookie guard, Redis password, backups) recorded there; the README now calls the stack development-only.
   - Accessibility (design-skills:accessibility-audit): axe 4.14 with WCAG 2.0/2.1/2.2 A and AA tags on the production build, 12 pages in light and dark: 0 violations. The 320 px check found the assistant page 481 px wide: a long conversation title widened the single grid column below `lg`. Fixed (`grid-cols-[minmax(0,1fr)]`), with a Playwright regression test (red at 584 px, green after). About 20 other grids leave the small-screen column implicit; none overflow with the current data, noted rather than changed.
+  - PR #9. The first CI run failed in the e2e job after both Playwright tests passed: setup-uv's post-job `uv cache prune` waited 300 s for the API and worker, which were started with `uv run` and kept the uv cache in use. The same failure had hit `main` on 2026-12-10, before this phase. Fixed by starting them from the venv; CI green on `547d75d` (backend 673, frontend 205, e2e 2 passed, the e2e job 1 m 38 s instead of 6 m 52 s).
   - Not run: the full claude-security:claude-security scan. It needs the Workflow tool, which this session doesn't have; to run before publishing, with workflows enabled.
 
 ## Phase 8 plan (tick as done)
