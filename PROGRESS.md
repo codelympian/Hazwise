@@ -3,7 +3,7 @@
 _Last updated: 2026-12-10_
 
 ## Current phase
-**Phase 9, Final evaluation and packaging: done, awaiting review (PR #9, CI green).** Owner's decision (2026-12-12): run the full claude-security:claude-security scan on the `phase-9` branch first (needs a session with workflows enabled), fix what it finds, then merge. Phase 8 approved 2026-12-10 (PR #7); rename to Hazwise merged (ADR-068).
+**Phases 1-9 complete. Phase 10 (stretch) is optional, one item at a time, and starts only when the owner asks (SPEC §13, Phase 10).** Phase 9 approved 2026-12-12 (PR #9). Before the repository is published: run the full claude-security:claude-security scan on `main` (it needs a session with Dynamic workflows enabled) and fix what it finds in a follow-up PR; then record the demo video and add its link to the README.
 
 ## Phase status
 | Phase | Status |
@@ -17,7 +17,7 @@ _Last updated: 2026-12-10_
 | 6 Risk engine | ✅ Approved 2026-12-07 (PR #4, merge 9e15137; CI green, 540 + 114 tests) |
 | 7 Pre-job analysis | ✅ Approved 2026-12-08 (PR #5, merge e8c88dc; CI green, 640 + 152 tests, e2e passing) |
 | 8 Overview & analytics | ✅ Approved 2026-12-10 (PR #7; CI green, 656 + 200 tests, e2e passing) |
-| 9 Final eval & packaging | Awaiting review (PR #9; CI green, 673 + 205 tests, 2 e2e passing) |
+| 9 Final eval & packaging | ✅ Approved 2026-12-12 (PR #9; CI green, 673 + 205 tests, 2 e2e passing) |
 
 ## Key decisions so far
 - Embedding model: **BAAI/bge-small-en-v1.5**, 384 dims, via fastembed. It's Qdrant's quantized ONNX export, pinned at revision `aa8f8b06…` (ADR-021). bge-m3 isn't in fastembed, so the Phase 3 comparison needs an eval-only route.
