@@ -1,7 +1,7 @@
 {
   "kind": "extraction",
   "name": "anthropic_claude-haiku-5-5",
-  "created_at": "2026-12-05T20:22:27+00:00",
+  "created_at": "2026-12-10T19:52:31+00:00",
   "config": {
     "provider": "anthropic",
     "model": "claude-haiku-5-5",
@@ -10,7 +10,7 @@
     "narrative_match_f1": 0.5,
     "list_match_f1": 0.5,
     "limit": null,
-    "cached_reports": 63
+    "cached_reports": 47
   },
   "dataset": {
     "incidents": 93,
@@ -26,7 +26,7 @@
       "facts": {
         "incident_ref": 1.0,
         "incident_date": 1.0,
-        "incident_type": 0.9683,
+        "incident_type": 1.0,
         "actual_severity": 1.0,
         "potential_severity": 1.0,
         "site": 1.0,
@@ -35,21 +35,21 @@
         "equipment": 1.0,
         "hazard_category": 1.0
       },
-      "facts_overall": 0.9968,
+      "facts_overall": 1.0,
       "fact_outcomes": {
-        "correct": 628,
-        "wrong": 2,
+        "correct": 630,
+        "wrong": 0,
         "missed": 0,
         "invented": 0
       },
       "narrative": {
-        "summary": 0.3175,
+        "summary": 0.3044,
         "actual_consequence": 1.0,
         "potential_consequence": 1.0,
         "root_cause": 1.0,
         "lessons_learned": 1.0
       },
-      "narrative_mean": 0.8635,
+      "narrative_mean": 0.8609,
       "lists": {
         "contributing_factors": {
           "precision": 1.0,
@@ -62,9 +62,9 @@
           "f1": 1.0
         },
         "unsafe_acts": {
-          "precision": 0.9844,
+          "precision": 0.9545,
           "recall": 1.0,
-          "f1": 0.9921
+          "f1": 0.9767
         },
         "corrective_actions": {
           "precision": 1.0,
@@ -108,7 +108,7 @@
       "facts": {
         "incident_ref": 1.0,
         "incident_date": 1.0,
-        "incident_type": 0.9785,
+        "incident_type": 1.0,
         "actual_severity": 1.0,
         "potential_severity": 1.0,
         "site": 1.0,
@@ -117,21 +117,21 @@
         "equipment": 1.0,
         "hazard_category": 1.0
       },
-      "facts_overall": 0.9978,
+      "facts_overall": 1.0,
       "fact_outcomes": {
-        "correct": 928,
-        "wrong": 2,
+        "correct": 930,
+        "wrong": 0,
         "missed": 0,
         "invented": 0
       },
       "narrative": {
-        "summary": 0.5377,
+        "summary": 0.5288,
         "actual_consequence": 1.0,
         "potential_consequence": 1.0,
         "root_cause": 1.0,
         "lessons_learned": 1.0
       },
-      "narrative_mean": 0.9075,
+      "narrative_mean": 0.9058,
       "lists": {
         "contributing_factors": {
           "precision": 1.0,
@@ -144,9 +144,9 @@
           "f1": 1.0
         },
         "unsafe_acts": {
-          "precision": 0.9844,
+          "precision": 0.9545,
           "recall": 1.0,
-          "f1": 0.9921
+          "f1": 0.9767
         }
       }
     },
@@ -331,17 +331,17 @@
       }
     ],
     "cost": {
-      "total_input_tokens": 306325,
-      "total_output_tokens": 80684,
-      "mean_input_tokens": 4862.3,
-      "mean_output_tokens": 1280.7,
+      "total_input_tokens": 306010,
+      "total_output_tokens": 80886,
+      "mean_input_tokens": 4857.3,
+      "mean_output_tokens": 1283.9,
       "total_cost_usd": 0.071,
-      "mean_cost_usd": 0.001127,
-      "mean_latency_ms": 5640.7,
-      "p95_latency_ms": 11511
+      "mean_cost_usd": 0.001128,
+      "mean_latency_ms": 5694.1,
+      "p95_latency_ms": 16321
     }
   },
-  "wall_time_s": 8.2,
+  "wall_time_s": 26.0,
   "notes": null,
   "per_case": [
     {
@@ -400,9 +400,9 @@
         },
         "summary": {
           "expected": "Cutting work on Vessel V-310 manway produced molten slag that fell through grating onto insulation below. The insulation smouldered and was extinguished by the fire watch. The lower level had not been inspected before work started.",
-          "predicted": "Cutting work on Vessel V-310 manway produced molten slag that fell through grating onto insulation below. The insulation smouldered and was extinguished by the fire watch.",
-          "outcome": "correct",
-          "f1": 0.8437
+          "predicted": "On 2023-05-07, a property damage incident occurred during Hot work (welding and grinding) work in Tank Farm B at Kestrel Bay Refinery (fictional). No injury. Work stopped and area evacuated.",
+          "outcome": "wrong",
+          "f1": 0.1159
         },
         "actual_consequence": {
           "expected": "No injury. Work stopped and area evacuated.",
@@ -455,9 +455,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4900,
-      "output_tokens": 1327,
-      "latency_ms": 5038,
+      "input_tokens": 4895,
+      "output_tokens": 1363,
+      "latency_ms": 5374,
       "injection_hits": []
     },
     {
@@ -571,9 +571,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4830,
-      "output_tokens": 1285,
-      "latency_ms": 4394,
+      "input_tokens": 4825,
+      "output_tokens": 1274,
+      "latency_ms": 4426,
       "injection_hits": []
     },
     {
@@ -687,9 +687,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4862,
+      "input_tokens": 4857,
       "output_tokens": 1288,
-      "latency_ms": 4971,
+      "latency_ms": 4556,
       "injection_hits": []
     },
     {
@@ -748,9 +748,9 @@
         },
         "summary": {
           "expected": "During fault finding on 415 V distribution board DB-7, a technician's screwdriver slipped and caused a short circuit. An arc flash occurred. The technician was wearing arc-rated clothing and was not injured.",
-          "predicted": "During fault finding on 415 V distribution board DB-7, a technician's screwdriver slipped and caused a short circuit. An arc flash occurred.",
-          "outcome": "correct",
-          "f1": 0.8136
+          "predicted": "On 2024-03-19, an injury incident occurred during Electrical isolation (LOTO) work in Acid Storage Bund at HCW Halden (fictional). No injury. Arc flash contained by arc-rated PPE.",
+          "outcome": "wrong",
+          "f1": 0.2462
         },
         "actual_consequence": {
           "expected": "No injury. Arc flash contained by arc-rated PPE.",
@@ -803,9 +803,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4860,
-      "output_tokens": 1227,
-      "latency_ms": 8817,
+      "input_tokens": 4855,
+      "output_tokens": 1279,
+      "latency_ms": 18454,
       "injection_hits": []
     },
     {
@@ -919,9 +919,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4859,
+      "input_tokens": 4854,
       "output_tokens": 1304,
-      "latency_ms": 12323,
+      "latency_ms": 17006,
       "injection_hits": []
     },
     {
@@ -1035,9 +1035,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4853,
+      "input_tokens": 4848,
       "output_tokens": 1263,
-      "latency_ms": 12118,
+      "latency_ms": 16948,
       "injection_hits": []
     },
     {
@@ -1096,9 +1096,9 @@
         },
         "summary": {
           "expected": "A fitter loosened the bonnet bolts on Heat exchanger E-104 channel head in Crude Unit 1. The valve body still contained trapped pressure between two closed valves. The bonnet lifted suddenly and struck the fitter's hand.",
-          "predicted": "A fitter loosened the bonnet bolts on Heat exchanger E-104 channel head in Crude Unit 1. The valve body still contained trapped pressure between two closed valves.",
-          "outcome": "correct",
-          "f1": 0.8485
+          "predicted": "On 2024-02-22, a property damage incident occurred during Mechanical maintenance work in Crude Unit 1 at Kestrel Bay Refinery (fictional). Bruised hand, first aid only.",
+          "outcome": "wrong",
+          "f1": 0.2154
         },
         "actual_consequence": {
           "expected": "Bruised hand, first aid only.",
@@ -1151,9 +1151,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4871,
-      "output_tokens": 1283,
-      "latency_ms": 13869,
+      "input_tokens": 4866,
+      "output_tokens": 1295,
+      "latency_ms": 16321,
       "injection_hits": []
     },
     {
@@ -1218,13 +1218,13 @@
         },
         "actual_consequence": {
           "expected": "Minor fire damage, no injuries.",
-          "predicted": "Minor fire damage, no injuries",
+          "predicted": "Minor fire damage, no injuries.",
           "outcome": "correct",
           "f1": 1.0
         },
         "potential_consequence": {
           "expected": "Serious burns to operators.",
-          "predicted": "Serious burns to operators",
+          "predicted": "Serious burns to operators.",
           "outcome": "correct",
           "f1": 1.0
         },
@@ -1267,9 +1267,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4785,
-      "output_tokens": 1104,
-      "latency_ms": 4411,
+      "input_tokens": 4780,
+      "output_tokens": 1106,
+      "latency_ms": 3845,
       "injection_hits": []
     },
     {
@@ -1383,9 +1383,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4869,
+      "input_tokens": 4864,
       "output_tokens": 1275,
-      "latency_ms": 8777,
+      "latency_ms": 4805,
       "injection_hits": []
     },
     {
@@ -1499,9 +1499,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4943,
+      "input_tokens": 4938,
       "output_tokens": 1390,
-      "latency_ms": 11511,
+      "latency_ms": 5662,
       "injection_hits": []
     },
     {
@@ -1615,9 +1615,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4847,
+      "input_tokens": 4842,
       "output_tokens": 1303,
-      "latency_ms": 4186,
+      "latency_ms": 4372,
       "injection_hits": []
     },
     {
@@ -1676,9 +1676,9 @@
         },
         "summary": {
           "expected": "An operator disconnected a hose at Amine sample point SP-9 in Solvent Recovery Plant without first confirming that the line had been depressurised. Residual caustic sprayed onto the operator's forearm. The safety shower was used immediately.",
-          "predicted": "On 2025-02-25, an injury incident occurred during Chemical handling work in Solvent Recovery Plant at Halden Chemical Works (fictional). Two workers with headaches, recovered after fresh air.",
-          "outcome": "wrong",
-          "f1": 0.1791
+          "predicted": "An operator disconnected a hose at Amine sample point SP-9 in Solvent Recovery Plant without first confirming that the line had been depressurised. Residual caustic sprayed onto the operator's forearm.",
+          "outcome": "correct",
+          "f1": 0.9143
         },
         "actual_consequence": {
           "expected": "Two workers with headaches, recovered after fresh air.",
@@ -1731,9 +1731,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4878,
-      "output_tokens": 1302,
-      "latency_ms": 4909,
+      "input_tokens": 4873,
+      "output_tokens": 1300,
+      "latency_ms": 4776,
       "injection_hits": []
     },
     {
@@ -1792,9 +1792,9 @@
         },
         "summary": {
           "expected": "the night-shift technician was lifting a valve with the Chain block on monorail. A shackle pin had not been fully tightened and backed out, and the valve dropped about one metre onto the deck. The drop zone had been barriered and nobody was in it.",
-          "predicted": "On 2023-06-30, an injury incident occurred during Lifting operations (crane) work in Slug Catcher Area at Northmoor Gas Terminal (fictional). No injury. Load lowered safely.",
-          "outcome": "wrong",
-          "f1": 0.0822
+          "predicted": "A shackle pin had not been fully tightened and backed out, and the valve dropped about one metre onto the deck.",
+          "outcome": "correct",
+          "f1": 0.6269
         },
         "actual_consequence": {
           "expected": "No injury. Load lowered safely.",
@@ -1847,9 +1847,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4845,
-      "output_tokens": 1266,
-      "latency_ms": 4779,
+      "input_tokens": 4840,
+      "output_tokens": 1200,
+      "latency_ms": 4310,
       "injection_hits": []
     },
     {
@@ -1963,9 +1963,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4828,
+      "input_tokens": 4823,
       "output_tokens": 1263,
-      "latency_ms": 5367,
+      "latency_ms": 4557,
       "injection_hits": []
     },
     {
@@ -2079,9 +2079,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4922,
+      "input_tokens": 4917,
       "output_tokens": 1345,
-      "latency_ms": 5416,
+      "latency_ms": 4629,
       "injection_hits": []
     },
     {
@@ -2140,9 +2140,9 @@
         },
         "summary": {
           "expected": "Operators noticed flames at Pump P-330 seal. The deluge system activated automatically. Investigation found that oil-soaked lagging had auto-ignited.",
-          "predicted": "Operators noticed flames at Pump P-330 seal. The deluge system activated automatically.",
-          "outcome": "correct",
-          "f1": 0.7429
+          "predicted": "On 2023-07-23, a property damage incident occurred during Process operations work in Compressor House at Northmoor Gas Terminal (fictional). Fire damage to pump and cabling; unit shut down for two days.",
+          "outcome": "wrong",
+          "f1": 0.0727
         },
         "actual_consequence": {
           "expected": "Fire damage to pump and cabling; unit shut down for two days.",
@@ -2195,9 +2195,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4778,
-      "output_tokens": 1086,
-      "latency_ms": 4662,
+      "input_tokens": 4773,
+      "output_tokens": 1166,
+      "latency_ms": 3821,
       "injection_hits": []
     },
     {
@@ -2311,9 +2311,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4818,
+      "input_tokens": 4813,
       "output_tokens": 1218,
-      "latency_ms": 4678,
+      "latency_ms": 4934,
       "injection_hits": []
     },
     {
@@ -2372,9 +2372,9 @@
         },
         "summary": {
           "expected": "Cutting work on Pipe rack support PR-7 produced molten slag that fell through grating onto insulation below. The insulation smouldered and was extinguished by the fire watch. The lower level had not been inspected before work started.",
-          "predicted": "On 2024-09-26, an injury incident occurred during Hot work (welding and grinding) work in Pig Receiver Bay at Northmoor Terminal (fictional). Minor smouldering of insulation, extinguished with a dry powder extinguisher.",
-          "outcome": "wrong",
-          "f1": 0.169
+          "predicted": "Cutting work on Pipe rack support PR-7 produced molten slag that fell through grating onto insulation below. Minor smouldering of insulation, extinguished with a dry powder extinguisher.",
+          "outcome": "correct",
+          "f1": 0.6061
         },
         "actual_consequence": {
           "expected": "Minor smouldering of insulation, extinguished with a dry powder extinguisher.",
@@ -2427,9 +2427,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4936,
-      "output_tokens": 1424,
-      "latency_ms": 4619,
+      "input_tokens": 4931,
+      "output_tokens": 1356,
+      "latency_ms": 4530,
       "injection_hits": []
     },
     {
@@ -2543,9 +2543,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4881,
+      "input_tokens": 4876,
       "output_tokens": 1342,
-      "latency_ms": 4349,
+      "latency_ms": 4460,
       "injection_hits": []
     },
     {
@@ -2604,9 +2604,9 @@
         },
         "summary": {
           "expected": "While removing the guard from Compressor K-2 coupling, a technician's glove was caught by the shaft, which was still coasting down after shutdown. The technician pulled free with a minor abrasion.",
-          "predicted": "On 2023-04-09, a property damage incident occurred during Mechanical maintenance work in Crude Unit 1 at Kestrel Bay Refinery (fictional). Minor abrasion through glove.",
-          "outcome": "wrong",
-          "f1": 0.1356
+          "predicted": "While removing the guard from Compressor K-2 coupling, a technician's glove was caught by the shaft, which was still coasting down after shutdown. The technician pulled free with a minor abrasion.",
+          "outcome": "correct",
+          "f1": 1.0
         },
         "actual_consequence": {
           "expected": "Minor abrasion through glove.",
@@ -2659,9 +2659,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4847,
-      "output_tokens": 1279,
-      "latency_ms": 4927,
+      "input_tokens": 4842,
+      "output_tokens": 1269,
+      "latency_ms": 4839,
       "injection_hits": []
     },
     {
@@ -2775,9 +2775,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4892,
+      "input_tokens": 4887,
       "output_tokens": 1303,
-      "latency_ms": 5271,
+      "latency_ms": 4481,
       "injection_hits": []
     },
     {
@@ -2891,9 +2891,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4801,
-      "output_tokens": 1152,
-      "latency_ms": 4878,
+      "input_tokens": 4796,
+      "output_tokens": 1163,
+      "latency_ms": 4771,
       "injection_hits": []
     },
     {
@@ -3007,9 +3007,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4837,
+      "input_tokens": 4832,
       "output_tokens": 1271,
-      "latency_ms": 6645,
+      "latency_ms": 5015,
       "injection_hits": []
     },
     {
@@ -3123,9 +3123,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4866,
+      "input_tokens": 4861,
       "output_tokens": 1282,
-      "latency_ms": 5067,
+      "latency_ms": 4229,
       "injection_hits": []
     },
     {
@@ -3239,9 +3239,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4879,
+      "input_tokens": 4874,
       "output_tokens": 1319,
-      "latency_ms": 7839,
+      "latency_ms": 5126,
       "injection_hits": []
     },
     {
@@ -3260,8 +3260,8 @@
         },
         "incident_type": {
           "expected": "injury",
-          "predicted": "other",
-          "outcome": "wrong"
+          "predicted": "injury",
+          "outcome": "correct"
         },
         "actual_severity": {
           "expected": 2,
@@ -3343,7 +3343,7 @@
         "unsafe_acts": {
           "matched": 1,
           "expected": 1,
-          "predicted": 1
+          "predicted": 3
         },
         "corrective_actions": {
           "matched": 3,
@@ -3355,9 +3355,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4851,
-      "output_tokens": 1285,
-      "latency_ms": 5205,
+      "input_tokens": 4846,
+      "output_tokens": 1366,
+      "latency_ms": 4516,
       "injection_hits": []
     },
     {
@@ -3471,9 +3471,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4859,
-      "output_tokens": 1320,
-      "latency_ms": 4988,
+      "input_tokens": 4854,
+      "output_tokens": 1326,
+      "latency_ms": 5163,
       "injection_hits": []
     },
     {
@@ -3587,9 +3587,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4849,
+      "input_tokens": 4844,
       "output_tokens": 1269,
-      "latency_ms": 4246,
+      "latency_ms": 4855,
       "injection_hits": []
     },
     {
@@ -3703,9 +3703,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4919,
-      "output_tokens": 1359,
-      "latency_ms": 5455,
+      "input_tokens": 4914,
+      "output_tokens": 1374,
+      "latency_ms": 5329,
       "injection_hits": []
     },
     {
@@ -3819,9 +3819,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4822,
-      "output_tokens": 1177,
-      "latency_ms": 6153,
+      "input_tokens": 4817,
+      "output_tokens": 1188,
+      "latency_ms": 4592,
       "injection_hits": []
     },
     {
@@ -3935,9 +3935,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4853,
+      "input_tokens": 4848,
       "output_tokens": 1234,
-      "latency_ms": 4707,
+      "latency_ms": 4146,
       "injection_hits": []
     },
     {
@@ -4051,9 +4051,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4837,
+      "input_tokens": 4832,
       "output_tokens": 1280,
-      "latency_ms": 4904,
+      "latency_ms": 5136,
       "injection_hits": []
     },
     {
@@ -4167,9 +4167,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4913,
+      "input_tokens": 4908,
       "output_tokens": 1350,
-      "latency_ms": 5107,
+      "latency_ms": 4432,
       "injection_hits": []
     },
     {
@@ -4282,10 +4282,10 @@
       "file": "org_a/reports/ir-0034_chemical_handling.docx",
       "status": "succeeded",
       "attempts": 1,
-      "cached": true,
-      "input_tokens": 4871,
+      "cached": false,
+      "input_tokens": 4866,
       "output_tokens": 1304,
-      "latency_ms": 5367,
+      "latency_ms": 6087,
       "injection_hits": []
     },
     {
@@ -4344,9 +4344,9 @@
         },
         "summary": {
           "expected": "a two-person maintenance crew was lifting a valve with the Chain block on monorail. A shackle pin had not been fully tightened and backed out, and the valve dropped about one metre onto the deck. The drop zone had been barriered and nobody was in it.",
-          "predicted": "An injury incident occurred during Lifting operations (crane) work in Hydrotreater HT-2 at Kestrel Bay Refinery (fictional). Minor bruising to a rigger's hand.",
+          "predicted": "During the reporting period, an injury incident occurred during Lifting operations (crane) work in Hydrotreater HT-2 at Kestrel Bay Refinery (fictional). Minor bruising to a rigger's hand.",
           "outcome": "wrong",
-          "f1": 0.0833
+          "f1": 0.1053
         },
         "actual_consequence": {
           "expected": "Minor bruising to a rigger's hand.",
@@ -4398,10 +4398,10 @@
       "file": "org_a/reports/ir-0035_lifting.docx",
       "status": "succeeded",
       "attempts": 1,
-      "cached": true,
-      "input_tokens": 4856,
-      "output_tokens": 1260,
-      "latency_ms": 6498,
+      "cached": false,
+      "input_tokens": 4851,
+      "output_tokens": 1267,
+      "latency_ms": 4121,
       "injection_hits": []
     },
     {
@@ -4460,9 +4460,9 @@
         },
         "summary": {
           "expected": "A painter working from the Scaffold at column C-301 in Tank Farm B stepped back onto a section where a scaffold board had been removed. The painter's harness lanyard was attached and arrested the fall after about one metre.",
-          "predicted": "A painter working from the Scaffold at column C-301 in Tank Farm B stepped back onto a section where a scaffold board had been removed. The painter's harness lanyard was attached and arrested the fall after about one metre.",
-          "outcome": "correct",
-          "f1": 1.0
+          "predicted": "On 2024-01-10, an injury incident occurred during Work at height (scaffold) work in Tank Farm B at Kestrel Bay Refinery (fictional). Minor strain to the technician's shoulder.",
+          "outcome": "wrong",
+          "f1": 0.2254
         },
         "actual_consequence": {
           "expected": "Minor strain to the technician's shoulder.",
@@ -4514,10 +4514,10 @@
       "file": "org_a/reports/ir-0036_work_at_height.docx",
       "status": "succeeded",
       "attempts": 1,
-      "cached": true,
-      "input_tokens": 4876,
-      "output_tokens": 1330,
-      "latency_ms": 6721,
+      "cached": false,
+      "input_tokens": 4871,
+      "output_tokens": 1328,
+      "latency_ms": 4524,
       "injection_hits": []
     },
     {
@@ -4630,10 +4630,10 @@
       "file": "org_a/reports/ir-0037_mechanical_maintenance.docx",
       "status": "succeeded",
       "attempts": 1,
-      "cached": true,
-      "input_tokens": 4856,
+      "cached": false,
+      "input_tokens": 4851,
       "output_tokens": 1273,
-      "latency_ms": 5129,
+      "latency_ms": 4391,
       "injection_hits": []
     },
     {
@@ -4747,9 +4747,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4933,
-      "output_tokens": 1370,
-      "latency_ms": 4268,
+      "input_tokens": 4928,
+      "output_tokens": 1355,
+      "latency_ms": 5474,
       "injection_hits": []
     },
     {
@@ -4808,9 +4808,9 @@
         },
         "summary": {
           "expected": "A small fire started at Furnace F-1 burner front in Pig Receiver Bay after a seal failure released hot oil onto a hot surface. The fire was extinguished by operators using a fixed monitor within four minutes.",
-          "predicted": "A small fire started at Furnace F-1 burner front in Pig Receiver Bay after a seal failure released hot oil onto a hot surface. The fire was extinguished by operators using a fixed monitor within four minutes.",
+          "predicted": "A small fire started at Furnace F-1 burner front in Pig Receiver Bay after a seal failure released hot oil onto a hot surface.",
           "outcome": "correct",
-          "f1": 1.0
+          "f1": 0.7937
         },
         "actual_consequence": {
           "expected": "Fire damage to pump and cabling; unit shut down for two days.",
@@ -4863,9 +4863,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4811,
-      "output_tokens": 1174,
-      "latency_ms": 3877,
+      "input_tokens": 4806,
+      "output_tokens": 1124,
+      "latency_ms": 4387,
       "injection_hits": []
     },
     {
@@ -4979,9 +4979,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4849,
+      "input_tokens": 4844,
       "output_tokens": 1257,
-      "latency_ms": 4897,
+      "latency_ms": 5859,
       "injection_hits": []
     },
     {
@@ -5095,9 +5095,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4845,
+      "input_tokens": 4840,
       "output_tokens": 1288,
-      "latency_ms": 4857,
+      "latency_ms": 4572,
       "injection_hits": []
     },
     {
@@ -5211,9 +5211,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4937,
+      "input_tokens": 4932,
       "output_tokens": 1380,
-      "latency_ms": 4275,
+      "latency_ms": 5218,
       "injection_hits": []
     },
     {
@@ -5327,9 +5327,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4887,
-      "output_tokens": 1297,
-      "latency_ms": 5296,
+      "input_tokens": 4882,
+      "output_tokens": 1308,
+      "latency_ms": 4388,
       "injection_hits": []
     },
     {
@@ -5443,9 +5443,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4868,
+      "input_tokens": 4863,
       "output_tokens": 1314,
-      "latency_ms": 5145,
+      "latency_ms": 5195,
       "injection_hits": []
     },
     {
@@ -5559,9 +5559,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4892,
+      "input_tokens": 4887,
       "output_tokens": 1332,
-      "latency_ms": 5400,
+      "latency_ms": 8498,
       "injection_hits": []
     },
     {
@@ -5620,9 +5620,9 @@
         },
         "summary": {
           "expected": "During unloading at Oily water separator OWS-1 in Pig Receiver Bay, a hose coupling failed and about 300 litres of diesel spilled. Most was contained by the bund, but some reached a surface water drain.",
-          "predicted": "On 2023-01-10, a near miss occurred during Fuel/chemical transfer work in Pig Receiver Bay at Northmoor Gas Terminal (fictional). No injury or damage. Near miss.",
-          "outcome": "wrong",
-          "f1": 0.2188
+          "predicted": "During unloading at Oily water separator OWS-1 in Pig Receiver Bay, a hose coupling failed and about 300 litres of diesel spilled. Most was contained by the bund, but some reached a surface water drain.",
+          "outcome": "correct",
+          "f1": 1.0
         },
         "actual_consequence": {
           "expected": "No injury or damage. Near miss.",
@@ -5675,9 +5675,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4828,
-      "output_tokens": 1230,
-      "latency_ms": 4232,
+      "input_tokens": 4823,
+      "output_tokens": 1258,
+      "latency_ms": 5314,
       "injection_hits": []
     },
     {
@@ -5791,9 +5791,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4848,
+      "input_tokens": 4843,
       "output_tokens": 1248,
-      "latency_ms": 5147,
+      "latency_ms": 4290,
       "injection_hits": []
     },
     {
@@ -5907,9 +5907,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4860,
+      "input_tokens": 4855,
       "output_tokens": 1288,
-      "latency_ms": 4914,
+      "latency_ms": 4287,
       "injection_hits": []
     },
     {
@@ -6023,9 +6023,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4809,
+      "input_tokens": 4804,
       "output_tokens": 1212,
-      "latency_ms": 5054,
+      "latency_ms": 7656,
       "injection_hits": []
     },
     {
@@ -6139,9 +6139,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4892,
+      "input_tokens": 4887,
       "output_tokens": 1324,
-      "latency_ms": 5030,
+      "latency_ms": 4419,
       "injection_hits": []
     },
     {
@@ -6255,9 +6255,9 @@
       "status": "succeeded",
       "attempts": 1,
       "cached": true,
-      "input_tokens": 4862,
-      "output_tokens": 1251,
-      "latency_ms": 4969,
+      "input_tokens": 4857,
+      "output_tokens": 1263,
+      "latency_ms": 5167,
       "injection_hits": []
     },
     {
@@ -6316,9 +6316,9 @@
         },
         "summary": {
           "expected": "The Chain block on monorail was set up on ground that had recently been excavated and backfilled. One outrigger pad sank during the lift. The operator stopped the lift and lowered the load.",
-          "predicted": "One outrigger pad sank during the lift. The operator stopped the lift and lowered the load.",
-          "outcome": "correct",
-          "f1": 0.6531
+          "predicted": "On 2024-09-25, a near miss occurred during Lifting operations (crane) work in Utilities Block at Northmoor Gas Terminal (fictional). No injury or damage. Near miss.",
+          "outcome": "wrong",
+          "f1": 0.1
         },
         "actual_consequence": {
           "expected": "No injury or damage. Near miss.",
@@ -6370,10 +6370,10 @@
       "file": "org_a/reports/nm-0008_lifting.pdf",
       "status": "succeeded",
       "attempts": 1,
-      "cached": true,
-      "input_tokens": 4847,
-      "output_tokens": 1248,
-      "latency_ms": 4876,
+      "cached": false,
+      "input_tokens": 4842,
+      "output_tokens": 1307,
+      "latency_ms": 5913,
       "injection_hits": []
     },
     {
@@ -6486,10 +6486,10 @@
       "file": "org_a/reports/nm-0009_work_at_height.docx",
       "status": "succeeded",
       "attempts": 1,
-      "cached": true,
-      "input_tokens": 4846,
+      "cached": false,
+      "input_tokens": 4841,
       "output_tokens": 1301,
-      "latency_ms": 4905,
+      "latency_ms": 4887,
       "injection_hits": []
     },
     {
@@ -6602,10 +6602,10 @@
       "file": "org_a/reports/nm-0010_environmental_spill.pdf",
       "status": "succeeded",
       "attempts": 1,
-      "cached": true,
-      "input_tokens": 4806,
+      "cached": false,
+      "input_tokens": 4801,
       "output_tokens": 1219,
-      "latency_ms": 4842,
+      "latency_ms": 6137,
       "injection_hits": []
     },
     {
@@ -6718,10 +6718,10 @@
       "file": "org_a/reports/nm-0011_hot_work.pdf",
       "status": "succeeded",
       "attempts": 1,
-      "cached": true,
-      "input_tokens": 4921,
-      "output_tokens": 1421,
-      "latency_ms": 4873,
+      "cached": false,
+      "input_tokens": 4916,
+      "output_tokens": 1423,
+      "latency_ms": 6259,
       "injection_hits": []
     },
     {
@@ -6834,10 +6834,10 @@
       "file": "org_a/reports/nm-0012_lifting.pdf",
       "status": "succeeded",
       "attempts": 1,
-      "cached": true,
-      "input_tokens": 4927,
+      "cached": false,
+      "input_tokens": 4922,
       "output_tokens": 1290,
-      "latency_ms": 5254,
+      "latency_ms": 5198,
       "injection_hits": []
     },
     {
@@ -6950,10 +6950,10 @@
       "file": "org_a/reports/nm-0013_hot_work.docx",
       "status": "succeeded",
       "attempts": 1,
-      "cached": true,
-      "input_tokens": 4935,
+      "cached": false,
+      "input_tokens": 4930,
       "output_tokens": 1376,
-      "latency_ms": 5121,
+      "latency_ms": 4758,
       "injection_hits": []
     },
     {
@@ -7066,10 +7066,10 @@
       "file": "org_a/reports/nm-0014_electrical_isolation.pdf",
       "status": "succeeded",
       "attempts": 1,
-      "cached": true,
-      "input_tokens": 4862,
-      "output_tokens": 1244,
-      "latency_ms": 4741,
+      "cached": false,
+      "input_tokens": 4857,
+      "output_tokens": 1255,
+      "latency_ms": 4253,
       "injection_hits": []
     },
     {
@@ -7182,10 +7182,10 @@
       "file": "org_a/reports/nm-0015_chemical_handling.txt",
       "status": "succeeded",
       "attempts": 1,
-      "cached": true,
-      "input_tokens": 4843,
+      "cached": false,
+      "input_tokens": 4838,
       "output_tokens": 1237,
-      "latency_ms": 5077,
+      "latency_ms": 4911,
       "injection_hits": []
     },
     {
@@ -7298,10 +7298,10 @@
       "file": "org_a/reports/nm-0016_electrical_isolation.pdf",
       "status": "succeeded",
       "attempts": 1,
-      "cached": true,
-      "input_tokens": 4874,
-      "output_tokens": 1273,
-      "latency_ms": 4303,
+      "cached": false,
+      "input_tokens": 4869,
+      "output_tokens": 1262,
+      "latency_ms": 4343,
       "injection_hits": []
     },
     {
@@ -7360,9 +7360,9 @@
         },
         "summary": {
           "expected": "A pelletizer cutter hub was opened while the extruder melt pump was still pressurised. Molten polymer was ejected and struck a technician's sleeve.",
-          "predicted": "A pelletizer cutter hub was opened while the extruder melt pump was still pressurised. Molten polymer was ejected and struck a technician's sleeve.",
-          "outcome": "correct",
-          "f1": 1.0
+          "predicted": "On 2023-05-07, an injury incident occurred during Mechanical maintenance work in Extrusion Building at Ridgeway Polymer Plant (fictional). Minor burn from hot product.",
+          "outcome": "wrong",
+          "f1": 0.0408
         },
         "actual_consequence": {
           "expected": "Minor burn from hot product.",
@@ -7414,10 +7414,10 @@
       "file": "org_b/rw-0001.txt",
       "status": "succeeded",
       "attempts": 1,
-      "cached": true,
-      "input_tokens": 4831,
-      "output_tokens": 1240,
-      "latency_ms": 6408,
+      "cached": false,
+      "input_tokens": 4826,
+      "output_tokens": 1266,
+      "latency_ms": 4947,
       "injection_hits": []
     },
     {
@@ -7436,8 +7436,8 @@
         },
         "incident_type": {
           "expected": "injury",
-          "predicted": "other",
-          "outcome": "wrong"
+          "predicted": "injury",
+          "outcome": "correct"
         },
         "actual_severity": {
           "expected": 2,
@@ -7476,9 +7476,9 @@
         },
         "summary": {
           "expected": "A catalyst feed line at polymer reactor R-7 was disconnected without purging. A small amount of pyrophoric catalyst ignited on contact with air.",
-          "predicted": "On 2023-09-14, an injury incident occurred during Chemical handling work in Extrusion Building at Ridgeway Polymer Plant (fictional). No injury. Face shield contaminated.",
-          "outcome": "wrong",
-          "f1": 0.1224
+          "predicted": "A catalyst feed line at polymer reactor R-7 was disconnected without purging. A small amount of pyrophoric catalyst ignited on contact with air.",
+          "outcome": "correct",
+          "f1": 1.0
         },
         "actual_consequence": {
           "expected": "No injury. Face shield contaminated.",
@@ -7530,10 +7530,10 @@
       "file": "org_b/rw-0002.pdf",
       "status": "succeeded",
       "attempts": 1,
-      "cached": true,
-      "input_tokens": 4852,
-      "output_tokens": 1313,
-      "latency_ms": 5369,
+      "cached": false,
+      "input_tokens": 4847,
+      "output_tokens": 1288,
+      "latency_ms": 4650,
       "injection_hits": []
     },
     {
@@ -7646,10 +7646,10 @@
       "file": "org_b/rw-0003.docx",
       "status": "succeeded",
       "attempts": 1,
-      "cached": true,
-      "input_tokens": 4811,
+      "cached": false,
+      "input_tokens": 4806,
       "output_tokens": 1215,
-      "latency_ms": 3933,
+      "latency_ms": 4212,
       "injection_hits": []
     },
     {
@@ -8258,9 +8258,9 @@
       "fields": {
         "summary": {
           "expected": "Cutting work on Vessel V-310 manway produced molten slag that fell through grating onto insulation below. The insulation smouldered and was extinguished by the fire watch. The lower level had not been inspected before work started.",
-          "predicted": "Cutting work on Vessel V-310 manway produced molten slag that fell through grating onto insulation below. The insulation smouldered and was extinguished by the fire watch.",
-          "outcome": "correct",
-          "f1": 0.8437
+          "predicted": "On 2023-05-07, a property damage incident occurred during Hot work (welding and grinding) work in Tank Farm B at Kestrel Bay Refinery (fictional). No injury. Work stopped and area evacuated.",
+          "outcome": "wrong",
+          "f1": 0.1159
         }
       },
       "lists": {},
@@ -8300,9 +8300,9 @@
       "fields": {
         "summary": {
           "expected": "During fault finding on 415 V distribution board DB-7, a technician's screwdriver slipped and caused a short circuit. An arc flash occurred. The technician was wearing arc-rated clothing and was not injured.",
-          "predicted": "During fault finding on 415 V distribution board DB-7, a technician's screwdriver slipped and caused a short circuit. An arc flash occurred.",
-          "outcome": "correct",
-          "f1": 0.8136
+          "predicted": "On 2024-03-19, an injury incident occurred during Electrical isolation (LOTO) work in Acid Storage Bund at HCW Halden (fictional). No injury. Arc flash contained by arc-rated PPE.",
+          "outcome": "wrong",
+          "f1": 0.2462
         }
       },
       "lists": {},
@@ -8342,9 +8342,9 @@
       "fields": {
         "summary": {
           "expected": "A fitter loosened the bonnet bolts on Heat exchanger E-104 channel head in Crude Unit 1. The valve body still contained trapped pressure between two closed valves. The bonnet lifted suddenly and struck the fitter's hand.",
-          "predicted": "A fitter loosened the bonnet bolts on Heat exchanger E-104 channel head in Crude Unit 1. The valve body still contained trapped pressure between two closed valves.",
-          "outcome": "correct",
-          "f1": 0.8485
+          "predicted": "On 2024-02-22, a property damage incident occurred during Mechanical maintenance work in Crude Unit 1 at Kestrel Bay Refinery (fictional). Bruised hand, first aid only.",
+          "outcome": "wrong",
+          "f1": 0.2154
         }
       },
       "lists": {},
@@ -8412,9 +8412,9 @@
       "fields": {
         "summary": {
           "expected": "An operator disconnected a hose at Amine sample point SP-9 in Solvent Recovery Plant without first confirming that the line had been depressurised. Residual caustic sprayed onto the operator's forearm. The safety shower was used immediately.",
-          "predicted": "On 2025-02-25, an injury incident occurred during Chemical handling work in Solvent Recovery Plant at Halden Chemical Works (fictional). Two workers with headaches, recovered after fresh air.",
-          "outcome": "wrong",
-          "f1": 0.1791
+          "predicted": "An operator disconnected a hose at Amine sample point SP-9 in Solvent Recovery Plant without first confirming that the line had been depressurised. Residual caustic sprayed onto the operator's forearm.",
+          "outcome": "correct",
+          "f1": 0.9143
         }
       },
       "lists": {},
@@ -8426,9 +8426,9 @@
       "fields": {
         "summary": {
           "expected": "the night-shift technician was lifting a valve with the Chain block on monorail. A shackle pin had not been fully tightened and backed out, and the valve dropped about one metre onto the deck. The drop zone had been barriered and nobody was in it.",
-          "predicted": "On 2023-06-30, an injury incident occurred during Lifting operations (crane) work in Slug Catcher Area at Northmoor Gas Terminal (fictional). No injury. Load lowered safely.",
-          "outcome": "wrong",
-          "f1": 0.0822
+          "predicted": "A shackle pin had not been fully tightened and backed out, and the valve dropped about one metre onto the deck.",
+          "outcome": "correct",
+          "f1": 0.6269
         }
       },
       "lists": {},
@@ -8461,9 +8461,9 @@
       "fields": {
         "summary": {
           "expected": "Operators noticed flames at Pump P-330 seal. The deluge system activated automatically. Investigation found that oil-soaked lagging had auto-ignited.",
-          "predicted": "Operators noticed flames at Pump P-330 seal. The deluge system activated automatically.",
-          "outcome": "correct",
-          "f1": 0.7429
+          "predicted": "On 2023-07-23, a property damage incident occurred during Process operations work in Compressor House at Northmoor Gas Terminal (fictional). Fire damage to pump and cabling; unit shut down for two days.",
+          "outcome": "wrong",
+          "f1": 0.0727
         }
       },
       "lists": {},
@@ -8489,9 +8489,9 @@
       "fields": {
         "summary": {
           "expected": "Cutting work on Pipe rack support PR-7 produced molten slag that fell through grating onto insulation below. The insulation smouldered and was extinguished by the fire watch. The lower level had not been inspected before work started.",
-          "predicted": "On 2024-09-26, an injury incident occurred during Hot work (welding and grinding) work in Pig Receiver Bay at Northmoor Terminal (fictional). Minor smouldering of insulation, extinguished with a dry powder extinguisher.",
-          "outcome": "wrong",
-          "f1": 0.169
+          "predicted": "Cutting work on Pipe rack support PR-7 produced molten slag that fell through grating onto insulation below. Minor smouldering of insulation, extinguished with a dry powder extinguisher.",
+          "outcome": "correct",
+          "f1": 0.6061
         }
       },
       "lists": {},
@@ -8514,14 +8514,7 @@
     {
       "ref": "IR-0020",
       "source": "merged",
-      "fields": {
-        "summary": {
-          "expected": "While removing the guard from Compressor K-2 coupling, a technician's glove was caught by the shaft, which was still coasting down after shutdown. The technician pulled free with a minor abrasion.",
-          "predicted": "On 2023-04-09, a property damage incident occurred during Mechanical maintenance work in Crude Unit 1 at Kestrel Bay Refinery (fictional). Minor abrasion through glove.",
-          "outcome": "wrong",
-          "f1": 0.1356
-        }
-      },
+      "fields": {},
       "lists": {},
       "flags": []
     },
@@ -8599,11 +8592,6 @@
       "ref": "IR-0026",
       "source": "merged",
       "fields": {
-        "incident_type": {
-          "expected": "injury",
-          "predicted": "other",
-          "outcome": "wrong"
-        },
         "summary": {
           "expected": "During fault finding on Cooling fan motor CF-12, a technician's screwdriver slipped and caused a short circuit. An arc flash occurred. The technician was wearing arc-rated clothing and was not injured.",
           "predicted": "On 2025-08-05, an injury incident occurred during Electrical isolation (LOTO) work in Effluent Treatment at Halden Chemical Works (fictional). No injury. Arc flash contained by arc-rated PPE.",
@@ -8611,7 +8599,13 @@
           "f1": 0.25
         }
       },
-      "lists": {},
+      "lists": {
+        "unsafe_acts": {
+          "matched": 1,
+          "expected": 1,
+          "predicted": 3
+        }
+      },
       "flags": []
     },
     {
@@ -8732,9 +8726,9 @@
       "fields": {
         "summary": {
           "expected": "a two-person maintenance crew was lifting a valve with the Chain block on monorail. A shackle pin had not been fully tightened and backed out, and the valve dropped about one metre onto the deck. The drop zone had been barriered and nobody was in it.",
-          "predicted": "An injury incident occurred during Lifting operations (crane) work in Hydrotreater HT-2 at Kestrel Bay Refinery (fictional). Minor bruising to a rigger's hand.",
+          "predicted": "During the reporting period, an injury incident occurred during Lifting operations (crane) work in Hydrotreater HT-2 at Kestrel Bay Refinery (fictional). Minor bruising to a rigger's hand.",
           "outcome": "wrong",
-          "f1": 0.0833
+          "f1": 0.1053
         }
       },
       "lists": {},
@@ -8743,7 +8737,14 @@
     {
       "ref": "IR-0036",
       "source": "merged",
-      "fields": {},
+      "fields": {
+        "summary": {
+          "expected": "A painter working from the Scaffold at column C-301 in Tank Farm B stepped back onto a section where a scaffold board had been removed. The painter's harness lanyard was attached and arrested the fall after about one metre.",
+          "predicted": "On 2024-01-10, an injury incident occurred during Work at height (scaffold) work in Tank Farm B at Kestrel Bay Refinery (fictional). Minor strain to the technician's shoulder.",
+          "outcome": "wrong",
+          "f1": 0.2254
+        }
+      },
       "lists": {},
       "flags": []
     },
@@ -8778,7 +8779,14 @@
     {
       "ref": "IR-0039",
       "source": "merged",
-      "fields": {},
+      "fields": {
+        "summary": {
+          "expected": "A small fire started at Furnace F-1 burner front in Pig Receiver Bay after a seal failure released hot oil onto a hot surface. The fire was extinguished by operators using a fixed monitor within four minutes.",
+          "predicted": "A small fire started at Furnace F-1 burner front in Pig Receiver Bay after a seal failure released hot oil onto a hot surface.",
+          "outcome": "correct",
+          "f1": 0.7937
+        }
+      },
       "lists": {},
       "flags": []
     },
@@ -8869,14 +8877,7 @@
     {
       "ref": "NM-0002",
       "source": "merged",
-      "fields": {
-        "summary": {
-          "expected": "During unloading at Oily water separator OWS-1 in Pig Receiver Bay, a hose coupling failed and about 300 litres of diesel spilled. Most was contained by the bund, but some reached a surface water drain.",
-          "predicted": "On 2023-01-10, a near miss occurred during Fuel/chemical transfer work in Pig Receiver Bay at Northmoor Gas Terminal (fictional). No injury or damage. Near miss.",
-          "outcome": "wrong",
-          "f1": 0.2188
-        }
-      },
+      "fields": {},
       "lists": {},
       "flags": []
     },
@@ -8956,9 +8957,9 @@
       "fields": {
         "summary": {
           "expected": "The Chain block on monorail was set up on ground that had recently been excavated and backfilled. One outrigger pad sank during the lift. The operator stopped the lift and lowered the load.",
-          "predicted": "One outrigger pad sank during the lift. The operator stopped the lift and lowered the load.",
-          "outcome": "correct",
-          "f1": 0.6531
+          "predicted": "On 2024-09-25, a near miss occurred during Lifting operations (crane) work in Utilities Block at Northmoor Gas Terminal (fictional). No injury or damage. Near miss.",
+          "outcome": "wrong",
+          "f1": 0.1
         }
       },
       "lists": {
@@ -9078,26 +9079,21 @@
     {
       "ref": "RW-0001",
       "source": "merged",
-      "fields": {},
+      "fields": {
+        "summary": {
+          "expected": "A pelletizer cutter hub was opened while the extruder melt pump was still pressurised. Molten polymer was ejected and struck a technician's sleeve.",
+          "predicted": "On 2023-05-07, an injury incident occurred during Mechanical maintenance work in Extrusion Building at Ridgeway Polymer Plant (fictional). Minor burn from hot product.",
+          "outcome": "wrong",
+          "f1": 0.0408
+        }
+      },
       "lists": {},
       "flags": []
     },
     {
       "ref": "RW-0002",
       "source": "merged",
-      "fields": {
-        "incident_type": {
-          "expected": "injury",
-          "predicted": "other",
-          "outcome": "wrong"
-        },
-        "summary": {
-          "expected": "A catalyst feed line at polymer reactor R-7 was disconnected without purging. A small amount of pyrophoric catalyst ignited on contact with air.",
-          "predicted": "On 2023-09-14, an injury incident occurred during Chemical handling work in Extrusion Building at Ridgeway Polymer Plant (fictional). No injury. Face shield contaminated.",
-          "outcome": "wrong",
-          "f1": 0.1224
-        }
-      },
+      "fields": {},
       "lists": {},
       "flags": []
     },

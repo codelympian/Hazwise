@@ -339,11 +339,28 @@ export function useAssessment(id: string) {
   });
 }
 
+/**
+ * The IANA zone the user plans in (e.g. "Africa/Lagos"); findings explain times in it (ADR-070).
+ * "Etc/Unknown" is what Intl reports when it can't tell; the API would refuse it.
+ */
+export function browserTimezone(): string {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return zone && zone !== "Etc/Unknown" ? zone : "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
 export function useCreateAssessment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (body: AssessmentCreate) =>
-      unwrap(await api.POST("/assessments", { body }), "Couldn't create the assessment"),
+    // The hook owns the timezone: every new assessment carries the author's (ADR-070).
+    mutationFn: async (body: Omit<AssessmentCreate, "timezone">) =>
+      unwrap(
+        await api.POST("/assessments", { body: { ...body, timezone: browserTimezone() } }),
+        "Couldn't create the assessment",
+      ),
     onSuccess: (saved) => {
       queryClient.setQueryData(assessmentKeys.detail(saved.id), saved);
       void queryClient.invalidateQueries({ queryKey: [...assessmentKeys.all, "list"] });

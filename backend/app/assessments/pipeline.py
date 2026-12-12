@@ -254,6 +254,7 @@ async def prepare(
             if str(r.id) in code_of
         ],
         controls_in_place=frozenset(assessment.controls_in_place),
+        timezone=assessment.timezone,
     )
     planned = plan_findings(detector.detect(job_input, knowledge.knowledge), knowledge, code_of)
 

@@ -220,7 +220,9 @@ export function AssistantView() {
   const panelSources = streamingHere ? (pending.sources ?? undefined) : storedSources.data;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_22rem]">
+    // minmax(0,1fr) on small screens too: an implicit `auto` column grows to the widest
+    // unwrapped item (a long conversation title) and the page scrolls sideways at 320 px.
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_22rem]">
       <div className="lg:sticky lg:top-6 lg:max-h-[calc(100dvh-8rem)] lg:self-start lg:overflow-y-auto">
         <ConversationList
           activeId={conversationId}

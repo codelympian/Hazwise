@@ -8,6 +8,7 @@ Standalone: standard library only, so it runs anywhere.
 
 import argparse
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -108,6 +109,7 @@ def assistant_table(reports: dict[str, dict]) -> str:
         ("Mean tokens in / out", lambda m: f"{m['cost']['mean_input_tokens']:.0f} / {m['cost']['mean_output_tokens']:.0f}"),
         ("Mean cost per answer (USD)", lambda m: _fmt(m["cost"]["mean_cost_usd"])),
         ("Mean / p95 latency (s)", lambda m: f"{m['cost']['mean_latency_ms'] / 1000:.1f} / {m['cost']['p95_latency_ms'] / 1000:.1f}"),
+        ("Judge cost, whole run (USD, not in the cost above)", lambda m: _fmt(m["cost"].get("judge_cost_usd"))),
     ]
     header = "| Metric | " + " | ".join(
         f"{reports[n]['config']['provider']} `{reports[n]['config']['model_strong']}`" for n in names
@@ -115,7 +117,26 @@ def assistant_table(reports: dict[str, dict]) -> str:
     lines = [header, "|---" * (len(names) + 1) + "|"]
     for label, cell in rows:
         lines.append(f"| {label} | " + " | ".join(cell(reports[n]["metrics"]) for n in names) + " |")
+    # The judge sits on its own row: columns are only comparable when it's the same (ADR-069).
+    lines.append(
+        "| Judge model | " + " | ".join(f"`{reports[n]['config'].get('judge_model') or 'none'}`" for n in names) + " |"
+    )
     return "\n".join(lines)
+
+
+def judge_note(reports: dict[str, dict]) -> str:
+    """How the grounding numbers were judged, warning when the columns used different judges."""
+    judges = sorted({r["config"].get("judge_model") or "none" for r in reports.values()})
+    rubrics = sorted({r["config"].get("judge_prompt_version") or "none" for r in reports.values()})
+    if len(judges) == 1 and len(rubrics) == 1:
+        return (
+            f"Faithfulness and citation support are graded claim by claim by one LLM judge for every column "
+            f"(`{judges[0]}`, rubric `{rubrics[0]}`), so they carry the judge's own error."
+        )
+    return (
+        "**Warning: the columns were graded by different judges or rubrics "
+        f"({', '.join(judges)}; {', '.join(rubrics)}), so their grounding numbers are not comparable.**"
+    )
 
 
 FIELD_LABELS = {
@@ -237,6 +258,58 @@ def extraction_section(report: dict) -> list[str]:
         messy_table(report),
         "",
     ]
+
+
+# The model the app uses for extraction (.env.example's fast tier) gets the full per-field section;
+# other models appear in the comparison table only, so the page doesn't repeat every table per model.
+DETAIL_EXTRACTION_MODEL = "claude-haiku-5-5"
+
+
+def extraction_comparison_section(reports: list[dict]) -> list[str]:
+    """LLM-extracted reports only, one column per model: the CSV importer doesn't depend on the model."""
+    runs = sorted(reports, key=lambda r: r["config"]["model"])
+    ms = [r["metrics"] for r in runs]
+
+    def row(label: str, cell: Callable[[dict], str]) -> str:
+        return f"| {label} | " + " | ".join(cell(m) for m in ms) + " |"
+
+    def cost(m: dict) -> str:
+        total = m["cost"].get("total_cost_usd")
+        return "n/a" if total is None else f"${total:.4f}"
+
+    lines = [
+        "## Incident extraction: model comparison",
+        "",
+        f"The same {runs[0]['dataset']['reports']} incident reports, prompt and schema, extracted by each model at the "
+        "same effort, scored as in the next section. Only the LLM-extracted reports are compared: the CSV importer "
+        "doesn't use a model (ADR-069).",
+        "",
+        "| Metric | " + " | ".join(f"`{r['config']['model']}`" for r in runs) + " |",
+        "|---" * (len(runs) + 1) + "|",
+        row("All facts", lambda m: f"**{m['report']['facts_overall']:.1%}**" if m["report"]["facts_overall"] is not None else "n/a"),
+        row(
+            "Facts wrong / missed / invented",
+            lambda m: f"{m['report']['fact_outcomes']['wrong']} / {m['report']['fact_outcomes']['missed']} / "
+            f"{m['report']['fact_outcomes']['invented']}",
+        ),
+    ]
+    lines += [row(FIELD_LABELS[n], lambda m, n=n: _f1(m["report"]["narrative"].get(n))) for n in NARRATIVE]
+    lines += [row(FIELD_LABELS[n], lambda m, n=n: _f1(m["report"]["lists"].get(n, {}).get("f1"))) for n in LISTS]
+    lines += [
+        row("Messy cases correct", lambda m: f"{sum(x['ok'] for x in m['messy'])} of {len(m['messy'])}"),
+        row("Failed / repaired by the retry", lambda m: f"{m['report']['failed']} / {m['report']['repaired']}"),
+        row("Cost, all reports (USD)", cost),
+        row(
+            "Mean tokens in / out",
+            lambda m: f"{m['cost'].get('mean_input_tokens', 0):.0f} / {m['cost'].get('mean_output_tokens', 0):.0f}",
+        ),
+        row(
+            "Mean / p95 latency per report (s)",
+            lambda m: f"{m['cost'].get('mean_latency_ms', 0) / 1000:.1f} / {m['cost'].get('p95_latency_ms', 0) / 1000:.1f}",
+        ),
+        "",
+    ]
+    return lines
 
 
 def _ratio(value: object) -> str:
@@ -370,14 +443,16 @@ def main() -> None:
             "",
             f"{d['answerable']} answerable + {d['unanswerable']} unanswerable questions + {d['injection']} prompt-injection "
             f"questions, answered end to end by the production pipeline ({c['retrieval_mode']} retrieval, "
-            f"{c['sources_per_answer']} sources per answer, prompt `{c['prompt_version']}`). Faithfulness and citation "
-            f"support are graded claim by claim by an LLM judge (`{c['judge_model']}`, rubric `{c['judge_prompt_version']}`), "
-            "so they carry the judge's own error. Citation validity is a deterministic check.",
+            f"{c['sources_per_answer']} sources per answer, prompt `{c['prompt_version']}`). Each column is the model "
+            f"that writes the answers. {judge_note(assistant)} Citation validity is a deterministic check.",
             "",
             assistant_table(assistant),
             "",
         ]
-    for report in extraction:
+    if len(extraction) > 1:
+        parts += extraction_comparison_section(extraction)
+    detail = next((r for r in extraction if r["config"]["model"] == DETAIL_EXTRACTION_MODEL), None)
+    for report in [detail] if detail else extraction:
         parts += extraction_section(report)
     for report in (r for r in reports if r["kind"] == "risk"):
         parts += risk_section(report)

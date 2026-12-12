@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   activitiesBody,
+  browserTimezone,
   eventLabel,
   type Assessment,
   editLineText,
@@ -208,5 +209,28 @@ describe("audit trail", () => {
   it("includes the sign-off note, and shows an unknown action as it is", () => {
     expect(eventLabel(event("assessment.signed_off", { note: "OK" }), titles)).toBe("Signed off: OK");
     expect(eventLabel(event("assessment.something_new"), titles)).toBe("assessment.something_new");
+  });
+});
+
+describe("browserTimezone", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  function browserReports(timeZone: string | undefined) {
+    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
+      ...new Intl.DateTimeFormat().resolvedOptions(),
+      timeZone: timeZone as string,
+    });
+  }
+
+  it("sends the zone the browser reports", () => {
+    browserReports("Africa/Lagos");
+    expect(browserTimezone()).toBe("Africa/Lagos");
+  });
+
+  // The API refuses names that aren't IANA zones; a browser that can't tell must still
+  // be able to create an assessment, explained in UTC as before (ADR-070).
+  it.each(["Etc/Unknown", "", undefined])("falls back to UTC when the browser can't tell (%j)", (reported) => {
+    browserReports(reported);
+    expect(browserTimezone()).toBe("UTC");
   });
 });

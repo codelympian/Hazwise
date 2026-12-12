@@ -144,6 +144,9 @@ class JobAssessment(UUIDPrimaryKeyMixin, OrgOwnedMixin, TimestampMixin, Base):
     site: Mapped[str | None] = mapped_column(Text)
     planned_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     planned_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # IANA zone the times were planned in, from the author's browser (ADR-070). Times are
+    # stored in UTC; explanations people read show them in this zone.
+    timezone: Mapped[str] = mapped_column(String(64), nullable=False, server_default="UTC")
     existing_controls: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
     # Safeguard check codes the user confirmed (ADR-048).
     controls_in_place: Mapped[list[str]] = mapped_column(

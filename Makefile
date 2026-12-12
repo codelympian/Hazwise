@@ -108,7 +108,7 @@ eval-models: ## Embedding model comparison (installs the eval-models extra; ~2.5
 	cd backend && uv run --group eval-models python -m app.evaluation.cli models --download --publish
 	$(MAKE) eval-table
 
-eval-assistant: ## Assistant eval with the configured real provider (costs money: ~$3 on Opus); publishes
+eval-assistant: ## Assistant eval with the configured real provider (costs money: ~$1 with Sonnet answering); publishes
 	cd backend && uv run python -m app.evaluation.cli assistant --publish
 	$(MAKE) eval-table
 

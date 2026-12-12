@@ -210,9 +210,12 @@ jobs:
         working-directory: backend
         env:
           HF_HUB_OFFLINE: "1"
+        # Straight from the synced venv, not `uv run`: a `uv run` process keeps the uv
+        # cache in use while it lives, so setup-uv's post-job `uv cache prune` waited
+        # 300 s for these servers and failed the job after every test had passed.
         run: |
-          nohup uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 > ../api.log 2>&1 &
-          nohup uv run arq app.worker.settings.WorkerSettings > ../worker.log 2>&1 &
+          nohup .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 > ../api.log 2>&1 &
+          nohup .venv/bin/arq app.worker.settings.WorkerSettings > ../worker.log 2>&1 &
 
       - uses: pnpm/action-setup@v4
         with:

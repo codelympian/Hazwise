@@ -217,3 +217,54 @@ def test_every_rule_stays_quiet_when_a_condition_is_broken(rule: Rule) -> None:
     if rule.when.has_partner:  # the anchor on its own isn't an interaction
         alone = job(*(act("anchor", c) for c in rule.when.activities_all))
         assert not fired(detect(alone, KNOWLEDGE), rule.id)
+
+
+# ---------------------------------------------------------------- times shown to people
+# The browser sends UTC; people plan in local time. The overlap a reviewer (and the LLM)
+# reads must be in the assessment's timezone and say which zone it is (ADR-070).
+
+
+def overlap_detail(timezone: str, *activities: JobActivity) -> str:
+    result = detect(JobInput(activities=list(activities), timezone=timezone), KNOWLEDGE)
+    (pair,) = finding(result, "R-HW-FUEL-01").pairs
+    detail: str = next(c.detail for c in pair.checks if c.condition == "time_overlap")
+    return detail
+
+
+def test_overlap_is_shown_in_the_assessments_timezone() -> None:
+    # Entered in Lagos (UTC+1) as 09:00-13:00 and 10:00-12:00; stored as UTC.
+    detail = overlap_detail(
+        "Africa/Lagos",
+        act("a", "hot_work", start=at(8), end=at(12)),
+        act("b", "fuel_transfer", start=at(9), end=at(11)),
+    )
+    assert detail == "overlap 10:00-12:00 WAT"
+
+
+def test_overlap_crossing_midnight_shows_the_dates() -> None:
+    late, next_day = at(21), datetime(2026, 12, 8, 2, 0, tzinfo=UTC)
+    detail = overlap_detail(
+        "UTC",
+        act("a", "hot_work", start=late, end=next_day),
+        act("b", "fuel_transfer", start=late, end=next_day),
+    )
+    assert detail == "overlap 7 Dec 21:00 - 8 Dec 02:00 UTC"
+
+
+def test_overlap_without_a_timezone_is_labelled_utc() -> None:
+    detail = overlap_detail("UTC", act("a", "hot_work"), act("b", "fuel_transfer"))
+    assert detail == "overlap 08:00-12:00 UTC"
+
+
+def test_an_unknown_timezone_is_refused() -> None:
+    with pytest.raises(ValueError, match="Unknown timezone"):
+        JobInput(activities=[], timezone="Mars/Olympus")
+
+
+# zoneinfo finds a zone by opening a file, so names that are folders or extra files on
+# disk, or that the OS path rules bend, aren't zones. They must be refused, the same way
+# on every platform, and never as an OSError (that would be a 500 from the API).
+@pytest.mark.parametrize("name", ["Africa", "America", "posixrules", "localtime", "UTC "])
+def test_only_named_iana_zones_are_accepted(name: str) -> None:
+    with pytest.raises(ValueError, match="Unknown timezone"):
+        JobInput(activities=[], timezone=name)

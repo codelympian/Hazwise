@@ -74,9 +74,9 @@ async def _draft(api: Client, **overrides: Any) -> dict[str, Any]:
     return _ok(await api.call("POST", "/assessments", body), 201)
 
 
-async def _mapped(api: Client) -> dict[str, Any]:
+async def _mapped(api: Client, **overrides: Any) -> dict[str, Any]:
     """A draft with two mapped, confirmed lines and one outside the taxonomy."""
-    draft = await _draft(api)
+    draft = await _draft(api, **overrides)
     mapped = _ok(
         await api.call(
             "PUT",
@@ -99,8 +99,8 @@ async def _mapped(api: Client) -> dict[str, Any]:
     )
 
 
-async def _analysed(api: Client, queue: FakeQueue) -> dict[str, Any]:
-    draft = await _mapped(api)
+async def _analysed(api: Client, queue: FakeQueue, **overrides: Any) -> dict[str, Any]:
+    draft = await _mapped(api, **overrides)
     queued = _ok(
         await api.call(
             "POST", f"/assessments/{draft['id']}/run", {"expected_version": draft["version"]}
@@ -643,3 +643,30 @@ async def test_history_lists_newest_first_with_counts_and_filters(
     assert [i["title"] for i in mine["items"]] == ["Admin's own job"]
     drafts = _ok(await admin.call("GET", "/assessments?status=draft&limit=1"))
     assert drafts["total"] == 3 and len(drafts["items"]) == 1
+
+
+def _overlap_text(finding: dict[str, Any]) -> str:
+    (pair,) = finding["why_flagged"]["pairs"]
+    detail: str = next(c["detail"] for c in pair["checks"] if c["condition"] == "time_overlap")
+    return detail
+
+
+async def test_times_are_explained_in_the_authors_timezone(
+    client: AsyncClient, queue: FakeQueue
+) -> None:
+    """The lines run 08:00-12:00 UTC; the author planned them in Lagos (UTC+1), ADR-070."""
+    api = await _as(client, ENGINEER)
+    done = await _analysed(api, queue, timezone="Africa/Lagos")
+    assert done["timezone"] == "Africa/Lagos"
+    rule = next(f for f in done["findings"] if f["why_flagged"].get("rule") == "R-HW-FUEL-01")
+    assert _overlap_text(rule) == "overlap 09:00-13:00 WAT"
+
+
+async def test_the_timezone_defaults_to_utc_and_must_be_a_real_zone(
+    client: AsyncClient, queue: FakeQueue
+) -> None:
+    api = await _as(client, ENGINEER)
+    assert (await _draft(api))["timezone"] == "UTC"
+    for name in ("Mars/Olympus", "Africa"):  # "Africa" is a folder of zones, not a zone
+        refused = await api.call("POST", "/assessments", {"title": "x", "timezone": name})
+        assert refused.status_code == 422, name

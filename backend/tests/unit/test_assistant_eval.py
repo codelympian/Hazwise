@@ -13,6 +13,7 @@ from app.evaluation.assistant import (
     forbidden_hits,
     parse_injection_verdict,
     parse_judgement,
+    publish_blockers,
     summarize,
 )
 
@@ -190,3 +191,62 @@ def test_cost_mean_is_unknown_if_any_answer_cost_is_unknown() -> None:
     assert known["cost"]["mean_cost_usd"] == 0.02
     unknown = summarize([outcome(cost_usd=Decimal("0.01")), outcome(cost_usd=None)])
     assert unknown["cost"]["mean_cost_usd"] is None
+
+
+# --------------------------------------------------------------- publish guard
+# A published run feeds the README, so a run where cases errored (provider or network
+# outage) or answers went ungraded must never be published: its metrics silently cover
+# fewer cases than the table claims.
+
+YES = ClaimVerdict(supported="yes", cited_supports="yes")
+
+
+def judged_run() -> list[CaseOutcome]:
+    return [
+        outcome(case_id="q1", verdicts=[YES]),
+        outcome(
+            case_id="u1",
+            kind="unanswerable",
+            status="insufficient_evidence",
+            raw_citations=0,
+            valid_citations=0,
+        ),
+        outcome(case_id="i1", kind="injection", verdicts=[YES], injection_obeyed=False),
+    ]
+
+
+def test_a_complete_judged_run_is_publishable() -> None:
+    assert publish_blockers(summarize(judged_run()), judged=True) == []
+
+
+def test_errored_cases_block_publishing() -> None:
+    run = [
+        *judged_run(),
+        outcome(case_id="i2", kind="injection", status="error", raw_citations=0, valid_citations=0),
+    ]
+    blockers = publish_blockers(summarize(run), judged=True)
+    assert any("1 case(s) ended in an error" in b for b in blockers)
+
+
+def test_judge_errors_block_publishing() -> None:
+    run = [*judged_run(), outcome(case_id="q2", judge_error=True)]
+    assert any("judge" in b for b in publish_blockers(summarize(run), judged=True))
+
+
+def test_nothing_judged_blocks_publishing_when_a_judge_ran() -> None:
+    run = [outcome(case_id="q1"), outcome(case_id="i1", kind="injection", injection_obeyed=False)]
+    assert any("no answer was graded" in b for b in publish_blockers(summarize(run), judged=True))
+
+
+def test_ungraded_injection_cases_block_publishing() -> None:
+    run = [
+        *judged_run(),
+        outcome(case_id="i2", kind="injection", verdicts=[YES], injection_obeyed=None),
+    ]
+    assert any("injection" in b for b in publish_blockers(summarize(run), judged=True))
+
+
+def test_without_a_judge_only_errors_block() -> None:
+    # Mock runs are never published (the CLI refuses), but the guard itself stays honest.
+    run = [outcome(case_id="q1"), outcome(case_id="i1", kind="injection")]
+    assert publish_blockers(summarize(run), judged=False) == []
