@@ -3,7 +3,7 @@
 _Last updated: 2026-12-10_
 
 ## Current phase
-**Phase 9, Final evaluation and packaging: done, awaiting review (PR #9, CI green).** Phase 8 approved 2026-12-10 (PR #7); rename to Hazwise merged (ADR-068).
+**Phase 9, Final evaluation and packaging: done, awaiting review (PR #9, CI green).** Owner's decision (2026-12-12): run the full claude-security:claude-security scan on the `phase-9` branch first (needs a session with workflows enabled), fix what it finds, then merge. Phase 8 approved 2026-12-10 (PR #7); rename to Hazwise merged (ADR-068).
 
 ## Phase status
 | Phase | Status |
