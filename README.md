@@ -202,6 +202,7 @@ docs/             architecture, decisions, ERD, spec and demo script
 - **Mock by default.** Without an API key, AI text is placeholder output, clearly labelled.
 - **No rate limiting** on the assistant or the API.
 - **Tenant isolation lives in the application layer.** Postgres row-level security isn't used.
+- **A development stack.** Docker Compose runs the API with auto-reload and the source mounted, without TLS, and publishes its ports on `127.0.0.1` only. A hosted deployment needs its own configuration: HTTPS with `COOKIE_SECURE=true`, a Redis password, and database backups.
 
 ## Future work
 
