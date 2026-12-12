@@ -339,10 +339,14 @@ export function useAssessment(id: string) {
   });
 }
 
-/** The IANA zone the user plans in (e.g. "Africa/Lagos"); findings explain times in it (ADR-070). */
+/**
+ * The IANA zone the user plans in (e.g. "Africa/Lagos"); findings explain times in it (ADR-070).
+ * "Etc/Unknown" is what Intl reports when it can't tell; the API would refuse it.
+ */
 export function browserTimezone(): string {
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return zone && zone !== "Etc/Unknown" ? zone : "UTC";
   } catch {
     return "UTC";
   }
