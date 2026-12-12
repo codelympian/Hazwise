@@ -23,8 +23,10 @@ Semantics (ADR-048, ADR-049):
 import re
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
+from functools import cache
+from importlib import resources
 from typing import Any, Literal
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo
 
 from app.risk.matrix import RiskScore, score
 from app.risk.seeds import Activity, Matrix, RiskSeeds, Rule
@@ -54,14 +56,25 @@ class JobInput:
     timezone: str = "UTC"
 
     def __post_init__(self) -> None:
-        zone_of(self.timezone)  # fail early on a name zoneinfo doesn't know
+        zone_of(self.timezone)  # fail early on a name that isn't an IANA zone
+
+
+@cache
+def _iana_zones() -> frozenset[str]:
+    """Every zone name in the pinned tzdata package: the same list on every platform.
+
+    Asking ZoneInfo() alone isn't enough: it opens a file by that name, so a folder
+    ("Africa") raises OSError, and the OS's own zone files and path rules let through
+    names such as "localtime" (Linux) or "UTC " (Windows).
+    """
+    zones = resources.files("tzdata").joinpath("zones").read_text(encoding="utf-8")
+    return frozenset(zones.split())
 
 
 def zone_of(name: str) -> ZoneInfo:
-    try:
-        return ZoneInfo(name)
-    except (ZoneInfoNotFoundError, ValueError):
-        raise ValueError(f"Unknown timezone '{name}'.") from None
+    if name not in _iana_zones():
+        raise ValueError(f"Unknown timezone {name!r}.")
+    return ZoneInfo(name)
 
 
 def _clock(start: datetime, end: datetime, zone: ZoneInfo) -> str:

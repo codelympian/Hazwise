@@ -259,3 +259,12 @@ def test_overlap_without_a_timezone_is_labelled_utc() -> None:
 def test_an_unknown_timezone_is_refused() -> None:
     with pytest.raises(ValueError, match="Unknown timezone"):
         JobInput(activities=[], timezone="Mars/Olympus")
+
+
+# zoneinfo finds a zone by opening a file, so names that are folders or extra files on
+# disk, or that the OS path rules bend, aren't zones. They must be refused, the same way
+# on every platform, and never as an OSError (that would be a 500 from the API).
+@pytest.mark.parametrize("name", ["Africa", "America", "posixrules", "localtime", "UTC "])
+def test_only_named_iana_zones_are_accepted(name: str) -> None:
+    with pytest.raises(ValueError, match="Unknown timezone"):
+        JobInput(activities=[], timezone=name)

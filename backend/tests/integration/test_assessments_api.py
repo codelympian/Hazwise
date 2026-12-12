@@ -667,5 +667,6 @@ async def test_the_timezone_defaults_to_utc_and_must_be_a_real_zone(
 ) -> None:
     api = await _as(client, ENGINEER)
     assert (await _draft(api))["timezone"] == "UTC"
-    refused = await api.call("POST", "/assessments", {"title": "x", "timezone": "Mars/Olympus"})
-    assert refused.status_code == 422
+    for name in ("Mars/Olympus", "Africa"):  # "Africa" is a folder of zones, not a zone
+        refused = await api.call("POST", "/assessments", {"title": "x", "timezone": name})
+        assert refused.status_code == 422, name
