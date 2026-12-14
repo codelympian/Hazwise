@@ -40,6 +40,24 @@ def test_session_token_round_trip() -> None:
     assert claims.csrf == "csrf-abc"
 
 
+def test_session_token_carries_the_session_version() -> None:
+    token = create_session_token(uuid.uuid4(), "csrf-abc", SETTINGS, session_version=3)
+    claims = decode_session_token(token, SETTINGS)
+    assert claims is not None
+    assert claims.session_version == 3
+
+
+def test_token_from_before_session_versions_counts_as_version_zero() -> None:
+    # Sessions issued before the password-change release have no "ver" claim. They must
+    # keep working until the user's first password change, not log everyone out.
+    now = datetime.now(UTC)
+    payload = {"sub": str(uuid.uuid4()), "csrf": "c", "iat": now, "exp": now + timedelta(minutes=5)}
+    token = jwt.encode(payload, SETTINGS.jwt_secret, algorithm=SETTINGS.jwt_algorithm)
+    claims = decode_session_token(token, SETTINGS)
+    assert claims is not None
+    assert claims.session_version == 0
+
+
 def test_token_signed_with_another_secret_is_rejected() -> None:
     other = Settings(jwt_secret="a-different-secret-0123456789abcdef", app_env="test")
     token = create_session_token(uuid.uuid4(), "csrf", other)
