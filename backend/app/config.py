@@ -37,8 +37,10 @@ class Settings(BaseSettings):
     session_cookie_name: str = "hazwise_session"
     cookie_secure: bool = False
 
-    database_url: str = "postgresql+asyncpg://hazwise:change-me@localhost:5433/hazwise"
-    redis_url: str = "redis://localhost:6379/0"
+    # 127.0.0.1, not localhost: on Windows "localhost" tries IPv6 first, which compose
+    # doesn't publish on, and each connection waits about 2 s (ADR-074).
+    database_url: str = "postgresql+asyncpg://hazwise:change-me@127.0.0.1:5433/hazwise"
+    redis_url: str = "redis://127.0.0.1:6379/0"
 
     # LLM provider (spec §5.1). Model IDs only ever come from here (ADR-038).
     llm_provider: Literal["mock", "anthropic", "openai"] = "mock"

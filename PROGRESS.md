@@ -10,10 +10,13 @@ _Last updated: 2026-12-10_
 - [x] Verified: 7 new component tests; tsc and ESLint clean; axe WCAG 2.2 AA 0 violations (light, dark, 320 px; list, open form, server error, after add); focus moves into the form and back to its button; reviewer and engineer don't see the card.
 - Not included: changing a role, deactivating a member, password reset (need new endpoints).
 
-## After Phase 9: Change password (owner's request, branch `change-password`)
+## After Phase 9: Change password (owner's request, PR #11, merged 2026-12-14 as 6a56276)
 - [x] `POST /auth/password`: needs the current password; the new one meets the sign-up minimum and differs from the current one. Bumps `users.session_version` (migration 0009), so every other session ends; this browser gets a fresh session and CSRF token (ADR-073).
 - [x] Change password card on Settings for every user, with password-manager hints.
 - [x] Verified: 5 new integration tests and 2 unit tests (backend), 3 component tests; migration reviewed (safe: constant default, catalogue-only); axe WCAG 2.2 AA 0 violations (light, dark, 320 px; empty, mismatch, wrong current password, after change).
+
+## After Phase 9: 127.0.0.1 for host-side tools (owner's request, branch `windows-localhost`)
+- [x] `DATABASE_URL` and `REDIS_URL` in `.env.example` and the `config.py` defaults use 127.0.0.1 (ADR-074). On Windows, `localhost` tried IPv6 first and waited about 2 s per connection, which failed the health test.
 
 ## Phase status
 | Phase | Status |
