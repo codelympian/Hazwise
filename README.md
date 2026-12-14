@@ -201,6 +201,7 @@ docs/             architecture, decisions, ERD, spec and demo script
 - **Laptop scale.** Embeddings run on the CPU, and the stack has been tested with about 100 documents per organization.
 - **Mock by default.** Without an API key, AI text is placeholder output, clearly labelled.
 - **No rate limiting** on the assistant or the API.
+- **Basic user management.** Admins add members on the Settings page and pass on a temporary password themselves. There are no invite emails or password resets, and roles can't be changed after a member is added.
 - **Tenant isolation lives in the application layer.** Postgres row-level security isn't used.
 - **A development stack.** Docker Compose runs the API with auto-reload and the source mounted, without TLS, and publishes its ports on `127.0.0.1` only. A hosted deployment needs its own configuration: HTTPS with `COOKIE_SECURE=true`, a Redis password, and database backups.
 
