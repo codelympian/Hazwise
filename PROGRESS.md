@@ -5,6 +5,11 @@ _Last updated: 2026-12-10_
 ## Current phase
 **Phases 1-9 complete. Phase 10 (stretch) is optional, one item at a time, and starts only when the owner asks (SPEC §13, Phase 10).** Phase 9 approved 2026-12-12 (PR #9). Before the repository is published: run the full claude-security:claude-security scan on `main` (it needs a session with Dynamic workflows enabled) and fix what it finds in a follow-up PR; then record the demo video and add its link to the README.
 
+## After Phase 9: Team page (owner's request, branch `team-page`)
+- [x] Admin-only Team card on Settings: lists members, adds a member with a role (ADR-072). Frontend only, over the existing `GET /users` and `POST /users`.
+- [x] Verified: 7 new component tests; tsc and ESLint clean; axe WCAG 2.2 AA 0 violations (light, dark, 320 px; list, open form, server error, after add); focus moves into the form and back to its button; reviewer and engineer don't see the card.
+- Not included: changing a role, deactivating a member, password change or reset (need new endpoints).
+
 ## Phase status
 | Phase | Status |
 |---|---|
