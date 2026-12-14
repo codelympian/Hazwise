@@ -5,10 +5,15 @@ _Last updated: 2026-12-10_
 ## Current phase
 **Phases 1-9 complete. Phase 10 (stretch) is optional, one item at a time, and starts only when the owner asks (SPEC §13, Phase 10).** Phase 9 approved 2026-12-12 (PR #9). Before the repository is published: run the full claude-security:claude-security scan on `main` (it needs a session with Dynamic workflows enabled) and fix what it finds in a follow-up PR; then record the demo video and add its link to the README.
 
-## After Phase 9: Team page (owner's request, branch `team-page`)
+## After Phase 9: Team page (owner's request, PR #10, merged 2026-12-14 as 5bf4bc6)
 - [x] Admin-only Team card on Settings: lists members, adds a member with a role (ADR-072). Frontend only, over the existing `GET /users` and `POST /users`.
 - [x] Verified: 7 new component tests; tsc and ESLint clean; axe WCAG 2.2 AA 0 violations (light, dark, 320 px; list, open form, server error, after add); focus moves into the form and back to its button; reviewer and engineer don't see the card.
-- Not included: changing a role, deactivating a member, password change or reset (need new endpoints).
+- Not included: changing a role, deactivating a member, password reset (need new endpoints).
+
+## After Phase 9: Change password (owner's request, branch `change-password`)
+- [x] `POST /auth/password`: needs the current password; the new one meets the sign-up minimum and differs from the current one. Bumps `users.session_version` (migration 0009), so every other session ends; this browser gets a fresh session and CSRF token (ADR-073).
+- [x] Change password card on Settings for every user, with password-manager hints.
+- [x] Verified: 5 new integration tests and 2 unit tests (backend), 3 component tests; migration reviewed (safe: constant default, catalogue-only); axe WCAG 2.2 AA 0 violations (light, dark, 320 px; empty, mismatch, wrong current password, after change).
 
 ## Phase status
 | Phase | Status |
