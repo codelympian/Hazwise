@@ -2,7 +2,7 @@ import re
 import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,7 +20,14 @@ from app.db.repositories.users import find_user_by_email_for_login
 from app.db.session import get_session
 from app.logging_config import get_logger
 from app.risk.seeding import seed_risk_knowledge
-from app.schemas.auth import LoginRequest, OrgOut, RegisterRequest, SessionOut, UserOut
+from app.schemas.auth import (
+    ChangePasswordRequest,
+    LoginRequest,
+    OrgOut,
+    RegisterRequest,
+    SessionOut,
+    UserOut,
+)
 from app.schemas.errors import error_responses
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -38,7 +45,7 @@ def _start_session(
     csrf = new_csrf_token()
     response.set_cookie(
         key=settings.session_cookie_name,
-        value=create_session_token(user.id, csrf, settings),
+        value=create_session_token(user.id, csrf, settings, user.session_version),
         max_age=settings.jwt_expire_minutes * 60,
         httponly=True,
         samesite="lax",
@@ -125,6 +132,40 @@ async def logout(
     )
     _log.info("logout", user_id=str(auth.user.id))
     return response
+
+
+@router.post("/password", response_model=SessionOut, responses=error_responses(400, 401, 403))
+async def change_password(
+    body: ChangePasswordRequest,
+    response: Response,
+    auth: AuthState = Depends(get_auth),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> SessionOut:
+    """Change your own password, sign out your other sessions and keep this one (ADR-073)."""
+    if not verify_password(body.current_password, auth.user.password_hash):
+        _log.info("password_change_failed", user_id=str(auth.user.id))
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Current password is incorrect")
+    if verify_password(body.new_password, auth.user.password_hash):
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, detail="Choose a password different from your current one"
+        )
+
+    # One statement, with the bump done by Postgres: two changes at once can't both
+    # read the same version and leave an old session alive.
+    await session.execute(
+        update(User)
+        .where(User.id == auth.user.id)
+        .values(
+            password_hash=hash_password(body.new_password),
+            session_version=User.session_version + 1,
+        )
+    )
+    await session.commit()
+    await session.refresh(auth.user)
+    _log.info("password_changed", user_id=str(auth.user.id))
+    # A fresh session (new token and CSRF token) on the new version keeps this browser signed in.
+    return _start_session(response, auth.user, auth.organization, settings)
 
 
 @router.get("/me", response_model=SessionOut, responses=error_responses(401))

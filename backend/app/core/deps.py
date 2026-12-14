@@ -63,6 +63,9 @@ async def get_auth(
     ).one_or_none()
     if row is None or not row.User.is_active:
         raise _unauthenticated()
+    # A password change bumps the version: sessions issued before it end here (ADR-073).
+    if claims.session_version != row.User.session_version:
+        raise _unauthenticated()
 
     return AuthState(user=row.User, organization=row.Organization, csrf_token=claims.csrf)
 

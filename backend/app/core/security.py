@@ -7,6 +7,9 @@ Session design (see ADR-013):
   in the login and /auth/me response bodies. The frontend sends it back in an
   `X-CSRF-Token` header on every state-changing request. A forged cross-site
   request carries the cookie automatically but can't know the token.
+- Each session also carries the user's session version (ADR-073). Changing the
+  password bumps the version, so every session issued before the change stops
+  working at once, wherever it is.
 """
 
 import hmac
@@ -51,13 +54,17 @@ def csrf_tokens_match(expected: str, provided: str | None) -> bool:
 class SessionClaims:
     user_id: uuid.UUID
     csrf: str
+    session_version: int
 
 
-def create_session_token(user_id: uuid.UUID, csrf: str, settings: Settings) -> str:
+def create_session_token(
+    user_id: uuid.UUID, csrf: str, settings: Settings, session_version: int = 0
+) -> str:
     now = datetime.now(UTC)
     payload = {
         "sub": str(user_id),
         "csrf": csrf,
+        "ver": session_version,
         "iat": now,
         "exp": now + timedelta(minutes=settings.jwt_expire_minutes),
     }
@@ -73,6 +80,11 @@ def decode_session_token(token: str, settings: Settings) -> SessionClaims | None
             algorithms=[settings.jwt_algorithm],  # pinned: never trust the token's own "alg"
             options={"require": ["sub", "csrf", "exp"]},
         )
-        return SessionClaims(user_id=uuid.UUID(payload["sub"]), csrf=str(payload["csrf"]))
+        return SessionClaims(
+            user_id=uuid.UUID(payload["sub"]),
+            csrf=str(payload["csrf"]),
+            # Tokens issued before session versions existed have no "ver": version 0.
+            session_version=int(payload.get("ver", 0)),
+        )
     except (jwt.PyJWTError, ValueError, KeyError):
         return None
