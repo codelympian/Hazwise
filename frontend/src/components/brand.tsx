@@ -17,10 +17,9 @@ export function LogoMark({ className }: { className?: string }) {
 
 export function Brand() {
   return (
-    <div className="flex items-center gap-2">
-      <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-        <LogoMark className="size-5" />
-      </span>
+    <div className="flex items-center gap-1.5">
+      {/* No tile: the rings take the brand slate (lighter in dark mode) and sit beside the name. */}
+      <LogoMark className="size-7 shrink-0 text-primary" />
       <span className="text-sm font-semibold tracking-tight">
         Hazwise
       </span>
