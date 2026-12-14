@@ -60,6 +60,18 @@ export function useRegister() {
   );
 }
 
+type ChangePasswordInput = { current_password: string; new_password: string };
+
+/**
+ * Change your own password. The server signs out your other sessions and returns a
+ * fresh one for this browser, with a new CSRF token (ADR-073), which is stored here.
+ */
+export function useChangePassword() {
+  return useSessionMutation(async (body: ChangePasswordInput) =>
+    unwrap(await api.POST("/auth/password", { body }), "Couldn't change the password"),
+  );
+}
+
 export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({

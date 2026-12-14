@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/page-header";
+import { ChangePasswordCard } from "@/components/settings/change-password-card";
 import { SettingsPanels } from "@/components/settings/settings-panels";
 import { TeamPanel } from "@/components/settings/team-panel";
 
@@ -12,10 +13,11 @@ export default function SettingsPage() {
       <div>
         <PageHeader
           title="Settings"
-          description="Your profile and this deployment's AI provider status. Admins also manage the team here."
+          description="Your profile, your password and this deployment's AI provider status. Admins also manage the team here."
         />
         <SettingsPanels />
       </div>
+      <ChangePasswordCard />
       {/* Renders only for admins. */}
       <TeamPanel />
     </div>
