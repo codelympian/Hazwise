@@ -1,8 +1,9 @@
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient, Response
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Organization, User
+from app.main import app
 from tests.helpers import TEST_PASSWORD, login, register
 
 
@@ -126,3 +127,81 @@ async def test_deactivated_user_loses_access_immediately(
         "/auth/login", json={"email": "gone@example.com", "password": TEST_PASSWORD}
     )
     assert response.status_code == 401  # new login
+
+
+# ---------------------------------------------------------------- password change
+
+NEW_PASSWORD = "a-brand-new-passphrase"
+
+
+async def change_password(client: AsyncClient, csrf: str, current: str, new: str) -> Response:
+    return await client.post(
+        "/auth/password",
+        json={"current_password": current, "new_password": new},
+        headers={"X-CSRF-Token": csrf},
+    )
+
+
+async def test_change_password_swaps_the_password_and_keeps_this_session(
+    client: AsyncClient,
+) -> None:
+    csrf = await register(client, "change@example.com")
+
+    response = await change_password(client, csrf, TEST_PASSWORD, NEW_PASSWORD)
+    assert response.status_code == 200
+    assert "password_hash" not in response.text
+    new_csrf = response.json()["csrf_token"]
+
+    # This browser stays signed in, on the fresh session the response set.
+    me = await client.get("/auth/me")
+    assert me.status_code == 200
+    assert me.json()["csrf_token"] == new_csrf
+
+    client.cookies.clear()
+    old = await client.post(
+        "/auth/login", json={"email": "change@example.com", "password": TEST_PASSWORD}
+    )
+    assert old.status_code == 401
+    await login(client, "change@example.com", NEW_PASSWORD)
+
+
+async def test_change_password_signs_out_every_other_session(client: AsyncClient) -> None:
+    csrf = await register(client, "devices@example.com")
+    # A second device, or a stolen cookie: signed in before the change.
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as other:
+        await login(other, "devices@example.com")
+        assert (await other.get("/auth/me")).status_code == 200
+
+        assert (await change_password(client, csrf, TEST_PASSWORD, NEW_PASSWORD)).status_code == 200
+
+        assert (await other.get("/auth/me")).status_code == 401
+    assert (await client.get("/auth/me")).status_code == 200
+
+
+async def test_change_password_needs_the_current_password(client: AsyncClient) -> None:
+    csrf = await register(client, "wrongcurrent@example.com")
+
+    response = await change_password(client, csrf, "not-my-password", NEW_PASSWORD)
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Current password is incorrect"
+
+    # Nothing changed: the session still works and the old password still signs in.
+    assert (await client.get("/auth/me")).status_code == 200
+    client.cookies.clear()
+    await login(client, "wrongcurrent@example.com", TEST_PASSWORD)
+
+
+async def test_new_password_must_differ_and_meet_the_minimum(client: AsyncClient) -> None:
+    csrf = await register(client, "rules@example.com")
+
+    same = await change_password(client, csrf, TEST_PASSWORD, TEST_PASSWORD)
+    assert same.status_code == 400
+    short = await change_password(client, csrf, TEST_PASSWORD, "short")
+    assert short.status_code == 422
+
+
+async def test_change_password_needs_a_session_and_the_csrf_token(client: AsyncClient) -> None:
+    body = {"current_password": TEST_PASSWORD, "new_password": NEW_PASSWORD}
+    assert (await client.post("/auth/password", json=body)).status_code == 401
+    await register(client, "nocsrf@example.com")
+    assert (await client.post("/auth/password", json=body)).status_code == 403
