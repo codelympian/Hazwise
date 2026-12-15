@@ -42,6 +42,7 @@ from app.assessments.workflow import (
 )
 from app.audit import record_audit
 from app.core.deps import get_org_context
+from app.core.roles import sees_usage
 from app.db.models import Activity, RiskMatrixConfig, SafetyControl
 from app.db.models.assessment import (
     AssessmentStatus,
@@ -333,7 +334,9 @@ async def _detail(
             input_tokens=assessment.llm_input_tokens,
             output_tokens=assessment.llm_output_tokens,
             cost_usd=assessment.llm_cost_usd,
-        ),
+        )
+        if sees_usage(repo.ctx.role)
+        else None,
         activities=[line_out(r) for r in lines],
         findings=[finding_out(f) for f in findings],
         pending_count=pending,

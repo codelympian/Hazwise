@@ -147,6 +147,21 @@ describe("AssistantMessage", () => {
     expect(onFeedback).toHaveBeenCalledWith("down");
   });
 
+  it("shows what an answer used and cost only when the API sends it (admins, ADR-075)", () => {
+    const { unmount } = render(
+      <AssistantMessage message={message()} activeRef={null} isActive onCite={() => {}} onFeedback={() => {}} />,
+    );
+    expect(screen.getByText("mock · 1000 tokens · $0 · 1.2 s")).toBeInTheDocument();
+    unmount();
+
+    const hidden = { model: null, input_tokens: null, output_tokens: null, cost_usd: null, latency_ms: null };
+    render(
+      <AssistantMessage message={message(hidden)} activeRef={null} isActive onCite={() => {}} onFeedback={() => {}} />,
+    );
+    expect(screen.queryByText(/tokens|cost unknown/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Helpful" })).toBeInTheDocument();
+  });
+
   it("splitSections returns null when the headings are missing", () => {
     expect(splitSections("just text")).toBeNull();
     expect(splitSections("## From your documents\n- a [S1]")).toEqual({ documents: "- a [S1]", analysis: "" });

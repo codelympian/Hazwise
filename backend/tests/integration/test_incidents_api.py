@@ -21,6 +21,7 @@ from tests.helpers import login
 from tests.integration.corpus import ingest_corpus_file
 
 PASSWORD = get_settings().demo_password
+ADMIN = "admin@kestrel.example"
 ENGINEER = "engineer@kestrel.example"
 REVIEWER = "reviewer@kestrel.example"
 ORG_B_ADMIN = "admin@harrow.example"
@@ -234,6 +235,9 @@ async def test_detail_shows_sources_evidence_and_extraction_history(
     assert [s["document_id"] for s in body["sources"]] == [str(doc_id)]
     (extraction,) = body["extractions"]
     assert extraction["status"] == "succeeded" and extraction["provider"] == "mock"
+    # Tokens and cost are for admins only (ADR-075); where the extraction came from isn't.
+    assert extraction["input_tokens"] is None and extraction["output_tokens"] is None
+    assert extraction["cost_usd"] is None
     severity = body["evidence"]["actual_severity"]
     assert severity["source"] == "report"
     assert severity["confidence"] == "high"
@@ -243,6 +247,11 @@ async def test_detail_shows_sources_evidence_and_extraction_history(
     assert factors["items"] and factors["items"][0]["value"] in body["contributing_factors"]
     assert body["corrective_actions"]
     assert body["history"] == [] and body["reviewed_by"] is None
+
+    client.cookies.clear()
+    await login(client, ADMIN, PASSWORD)
+    (extraction,) = (await client.get(f"/incidents/{incident_id}")).json()["extractions"]
+    assert extraction["input_tokens"] > 0 and extraction["cost_usd"] == 0.0
 
 
 async def test_correction_persists_keeps_the_original_and_is_audited(

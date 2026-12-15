@@ -37,6 +37,18 @@ function formatCost(cost: number | null): string {
   return cost < 0.01 ? `<$0.01` : `$${cost.toFixed(3)}`;
 }
 
+function usageLine(message: Message): string {
+  if (message.model === null && message.input_tokens === null && message.latency_ms === null) return "";
+  return [
+    message.model,
+    message.input_tokens !== null && `${message.input_tokens + (message.output_tokens ?? 0)} tokens`,
+    message.provider && formatCost(message.cost_usd),
+    message.latency_ms !== null && `${(message.latency_ms / 1000).toFixed(1)} s`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function AssistantMessage({ message, activeRef, isActive, onCite, onFeedback, feedbackPending }: Props) {
   const validRefs = new Set(message.citations.map((c) => c.ref));
   const cite = (ref: string) => onCite(ref);
@@ -100,16 +112,9 @@ export function AssistantMessage({ message, activeRef, isActive, onCite, onFeedb
         </ul>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-xs text-muted-foreground">
-        <span>
-          {[
-            message.model,
-            message.input_tokens !== null && `${message.input_tokens + (message.output_tokens ?? 0)} tokens`,
-            message.provider && formatCost(message.cost_usd),
-            message.latency_ms !== null && `${(message.latency_ms / 1000).toFixed(1)} s`,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
+        {/* The API sends model, tokens, cost and time to admins only (ADR-075); for everyone else
+            they are null and this line is left out, rather than reading "cost unknown". */}
+        <span>{usageLine(message)}</span>
         {onFeedback && message.answer_status !== "error" && (
           <span className="flex items-center gap-1">
             <span className="mr-1">Helpful?</span>

@@ -141,8 +141,7 @@ async def test_mock_chat_streams_a_cited_answer_and_persists_it(
     assert done["answer_status"] == "answered"
     assert "[MOCK]" in done["content"]
     assert done["citations"] and done["citations"][0]["filename"] == "sp-99.txt"
-    assert done["provider"] == "mock" and done["input_tokens"] > 0
-    assert done["cost_usd"] == 0.0
+    assert done["provider"] == "mock"
 
     detail = (await client.get(f"/conversations/{conv}")).json()
     assert detail["title"] == QUESTION  # titled from the first question
@@ -153,6 +152,32 @@ async def test_mock_chat_streams_a_cited_answer_and_persists_it(
     assert [s["ref"] for s in sources] == [f"S{i}" for i in range(1, len(sources) + 1)]
     assert any(s["cited"] for s in sources)
     assert all(s["body"] for s in sources)
+
+
+USAGE_FIELDS = ("model", "input_tokens", "output_tokens", "cost_usd", "latency_ms")
+
+
+@pytest.mark.parametrize("email", ["engineer@kestrel.example", "reviewer@kestrel.example"])
+async def test_only_admins_see_what_an_answer_used_and_cost(
+    client: AsyncClient, corpus: None, email: str
+) -> None:
+    """Model, tokens, cost and time are for admins (ADR-075). Others get the answer only,
+    in the stream and when the conversation is reopened."""
+    headers = await _login(client, email)
+    conv = await new_conversation(client, headers)
+    done = (await ask(client, headers, conv, QUESTION))[-1][1]
+    saved = (await client.get(f"/conversations/{conv}")).json()["messages"][1]
+    for message in (done, saved):
+        assert {field: message[field] for field in USAGE_FIELDS} == dict.fromkeys(USAGE_FIELDS)
+        assert message["answer_status"] == "answered" and message["citations"]
+
+    headers = await _login(client, "admin@kestrel.example")
+    conv = await new_conversation(client, headers)
+    done = (await ask(client, headers, conv, QUESTION))[-1][1]
+    saved = (await client.get(f"/conversations/{conv}")).json()["messages"][1]
+    for message in (done, saved):
+        assert message["model"] and message["input_tokens"] > 0 and message["output_tokens"] > 0
+        assert message["cost_usd"] == 0.0 and message["latency_ms"] is not None
 
 
 async def test_unanswerable_question_gets_insufficient_evidence(
