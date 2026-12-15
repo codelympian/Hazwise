@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit import record_audit
 from app.core.deps import get_org_context, require_roles
-from app.core.roles import Role
+from app.core.roles import Role, sees_usage
 from app.db.models.incident import Incident, IncidentType, ReviewStatus
 from app.db.repositories.base import OrgContext
 from app.db.repositories.incidents import IncidentFilters, IncidentRepository, SiteRepository
@@ -190,6 +190,14 @@ async def similar_incidents(
     )
 
 
+def _extraction_out(extraction: object, *, show_usage: bool) -> ExtractionOut:
+    """An extraction run. Its tokens and cost only for admins (ADR-075)."""
+    out = ExtractionOut.model_validate(extraction)
+    if show_usage:
+        return out
+    return out.model_copy(update=dict.fromkeys(("input_tokens", "output_tokens", "cost_usd")))
+
+
 async def _detail(repo: IncidentRepository, incident_id: uuid.UUID) -> IncidentDetailOut:
     incident = await repo.get_fresh(incident_id)
     if incident is None:
@@ -231,7 +239,10 @@ async def _detail(repo: IncidentRepository, incident_id: uuid.UUID) -> IncidentD
             IncidentSourceOut.model_validate(r, from_attributes=True)
             for r in await repo.sources(incident.id)
         ],
-        extractions=[ExtractionOut.model_validate(e) for e in await repo.extractions(incident.id)],
+        extractions=[
+            _extraction_out(e, show_usage=sees_usage(repo.ctx.role))
+            for e in await repo.extractions(incident.id)
+        ],
         corrective_actions=[
             CorrectiveActionOut.model_validate(a)
             for a in await repo.corrective_actions(incident.id)

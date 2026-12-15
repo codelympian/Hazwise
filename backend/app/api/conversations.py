@@ -32,6 +32,7 @@ from app.assistant.service import (
 from app.audit import record_audit
 from app.config import Settings, get_settings
 from app.core.deps import get_org_context
+from app.core.roles import sees_usage
 from app.db.models.conversation import AnswerStatus, Conversation, Message, MessageRole
 from app.db.repositories.base import OrgContext
 from app.db.repositories.conversations import ConversationRepository
@@ -84,8 +85,11 @@ def _title_from(question: str) -> str:
     return title if len(title) <= TITLE_CHARS else title[: TITLE_CHARS - 1].rstrip() + "…"
 
 
-def message_out(message: Message, feedback: str | None = None) -> MessageOut:
-    return MessageOut(
+def message_out(
+    message: Message, feedback: str | None = None, *, show_usage: bool = False
+) -> MessageOut:
+    """An assistant or user message. Model, tokens, cost and time only with show_usage."""
+    out = MessageOut(
         id=message.id,
         role=message.role,
         content=message.content,
@@ -101,6 +105,11 @@ def message_out(message: Message, feedback: str | None = None) -> MessageOut:
         latency_ms=message.latency_ms,
         created_at=message.created_at,
         feedback=feedback,
+    )
+    if show_usage:
+        return out
+    return out.model_copy(
+        update=dict.fromkeys(("model", "input_tokens", "output_tokens", "cost_usd", "latency_ms"))
     )
 
 
@@ -183,7 +192,9 @@ async def get_conversation(
         title=conversation.title,
         created_at=conversation.created_at,
         updated_at=conversation.updated_at,
-        messages=[message_out(m, ratings.get(m.id)) for m in messages],
+        messages=[
+            message_out(m, ratings.get(m.id), show_usage=sees_usage(ctx.role)) for m in messages
+        ],
     )
 
 
@@ -326,7 +337,7 @@ async def send_message(
                         yield _sse("delta", StreamDeltaOut(text=event.text))
                     elif isinstance(event, AnswerDone):
                         saved = await _save_answer(stream_session, ctx, conv_id, event.outcome)
-                        yield _sse("done", message_out(saved))
+                        yield _sse("done", message_out(saved, show_usage=sees_usage(ctx.role)))
             except Exception:
                 log.exception("assistant.stream_failed", conversation_id=str(conv_id))
                 await stream_session.rollback()

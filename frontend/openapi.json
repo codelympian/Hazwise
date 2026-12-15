@@ -677,7 +677,14 @@
             "type": "string"
           },
           "usage": {
-            "$ref": "#/components/schemas/UsageOut"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UsageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "title": "Version",

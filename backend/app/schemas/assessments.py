@@ -304,7 +304,7 @@ class AssessmentOut(BaseModel):
     reviewed_at: datetime | None
     sign_off_note: str | None
     version: int
-    usage: UsageOut
+    usage: UsageOut | None  # admins only (ADR-075)
     activities: list[JobActivityOut]
     findings: list[FindingOut]  # highest risk first; unscored after scored
     pending_count: int

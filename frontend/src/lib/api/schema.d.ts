@@ -984,7 +984,7 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
-            usage: components["schemas"]["UsageOut"];
+            usage: components["schemas"]["UsageOut"] | null;
             /** Version */
             version: number;
         };

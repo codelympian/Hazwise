@@ -507,7 +507,8 @@ async def test_mapping_runs_once_per_line_text(
     )
     assert [a["mapping_method"] for a in first["activities"]] == ["exact", "llm"]
     assert first["activities"][1]["activity"]["code"] == "lifting"
-    assert len(provider.requests) == 1 and first["usage"]["input_tokens"] == 1000
+    assert len(provider.requests) == 1
+    assert first["usage"] is None  # tokens and cost are for admins only (ADR-075)
 
     # Saving the same lines again, as the page echoes them back, calls no model.
     echoed = [
@@ -533,6 +534,12 @@ async def test_mapping_runs_once_per_line_text(
         )
     )
     assert cleared["activities"][1]["activity"] is None and len(provider.requests) == 1
+
+    # The admin sees what the one model call used.
+    admin = await _as(client, ADMIN)
+    assert (
+        _ok(await admin.call("GET", f"/assessments/{draft['id']}"))["usage"]["input_tokens"] == 1000
+    )
 
 
 async def test_a_mapping_call_is_paid_for_even_when_the_save_is_refused(
@@ -566,8 +573,11 @@ async def test_a_mapping_call_is_paid_for_even_when_the_save_is_refused(
     assert refused.status_code == 409, refused.text
     after = _ok(await engineer.call("GET", f"/assessments/{draft['id']}"))
     assert after["activities"] == [] and after["version"] == 2
-    assert after["usage"]["input_tokens"] == 1000
-    assert after["usage"]["output_tokens"] == 200
+    assert after["usage"] is None  # the engineer doesn't see cost (ADR-075)
+    admin = await _as(client, ADMIN)
+    usage = _ok(await admin.call("GET", f"/assessments/{draft['id']}"))["usage"]
+    assert usage["input_tokens"] == 1000
+    assert usage["output_tokens"] == 200
 
 
 async def test_a_line_naming_two_activities_shows_its_candidates(client: AsyncClient) -> None:
