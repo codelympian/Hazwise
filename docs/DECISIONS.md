@@ -712,3 +712,14 @@ No rule lists the generator's exact variants. An ambiguous or unknown site is ke
 **Decision:** `DATABASE_URL` and `REDIS_URL` in `.env.example`, and the matching defaults in `app/config.py`, use `127.0.0.1`. The test and eval databases derive their URLs from `DATABASE_URL`, so they follow. The browser-facing `CORS_ORIGINS` and `NEXT_PUBLIC_API_URL` keep `localhost`: browsers try both address families at once, and the CORS origin must match the address the user types. The containers keep their own service-name URLs from `docker-compose.yml`.
 **Alternatives:** also publish the ports on `[::1]` (two bindings per service for one platform's quirk); raise the health-check timeout (hides the delay instead of removing it).
 **Consequences:** an existing `.env` keeps `localhost` until its owner changes it; the README's fresh-clone steps copy `.env.example`, so new clones get the fix.
+
+## ADR-075 — Model, token and cost figures are shown to admins only
+**Status:** Accepted (owner's request) · After Phase 9
+**Context:** Every assistant answer showed its model, tokens, estimated cost and time (for example "claude-sonnet-5-5 · 6218 tokens · $0.015 · 8.3 s"). The finished job analysis showed its model, prompt version, tokens and cost, and each incident's extraction history showed its cost. These figures help whoever pays for and tunes the AI. For an engineer or reviewer they are noise, and a per-answer price can put people off asking.
+**Decision:** The API sends these figures to admins only. One rule, `sees_usage(role)` in `app/core/roles.py`, decides; it is true for admins. For other roles:
+- assistant messages (`GET /conversations/{id}` and the stream's `done` event) have `model`, `input_tokens`, `output_tokens`, `cost_usd` and `latency_ms` set to null; `provider` stays, because the page uses it to tell a provider error from an answer;
+- an assessment's `usage` is null;
+- an extraction's `input_tokens`, `output_tokens` and `cost_usd` are null. Its `model` and `prompt_version` stay: they say how a record was extracted, which a reviewer needs when judging it.
+The pages leave the usage line out when the figures are absent. They don't show "cost unknown". Storage and logging are unchanged (SPEC §5.1): every call's usage is still saved per message and per job and logged, and the evals still read it.
+**Alternatives:** hide the line in the frontend only (the figures would still reach every browser, one devtools tab away); a per-organization setting (more surface than the request needs).
+**Consequences:** cost questions go to an admin, or to the logs and evals. The assistant hides its model from non-admins, while the jobs and incidents pages keep showing model and prompt version as provenance.

@@ -1,6 +1,6 @@
 # PROGRESS
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-15_
 
 ## Current phase
 **Phases 1-9 complete. Phase 10 (stretch) is optional, one item at a time, and starts only when the owner asks (SPEC §13, Phase 10).** Phase 9 approved 2026-12-12 (PR #9). Before the repository is published: run the full claude-security:claude-security scan on `main` (it needs a session with Dynamic workflows enabled) and fix what it finds in a follow-up PR; then record the demo video and add its link to the README.
@@ -18,11 +18,16 @@ _Last updated: 2026-12-10_
 ## After Phase 9: 127.0.0.1 for host-side tools (owner's request, PR #12, merged 2026-12-14 as f511a84)
 - [x] `DATABASE_URL` and `REDIS_URL` in `.env.example` and the `config.py` defaults use 127.0.0.1 (ADR-074). On Windows, `localhost` tried IPv6 first and waited about 2 s per connection, which failed the health test.
 
-## After Phase 9: Overlap logo (owner's design, branch `logo-overlap`)
+## After Phase 9: Overlap logo (owner's design, PR #13, merged 2026-12-15 as 582596b)
 - [x] Owner's patch applied with `git am`: `LogoMark` (two rings in `currentColor`, the overlap in amber #f2b705) replaces lucide `ShieldCheck` in `Brand`; `icon.svg`, `favicon.ico` and `apple-icon.png` replace the default Next.js favicon.
 - [x] Owner's follow-up: no tile behind the mark in the app. The rings take `text-primary` (slate in light mode, light grey in dark) and sit beside the name. The favicons keep their slate tile.
 - [x] No other use of the old mark: `Brand` is the only logo (sidebar, mobile top bar, sign-in layout); no manifest, OpenGraph image or `public/` assets. The two README screenshots showed the old shield, so they were retaken in the same states, now in dark mode (owner's choice; Playwright, Edge, production build, 1440×900).
 - [x] Verified: light and dark on the sign-in page, sidebar and mobile top bar, axe WCAG 2.2 AA 0 violations on all six; icons served and linked by Next; typecheck, lint, 214 frontend tests.
+
+## After Phase 9: Usage and cost for admins only (owner's request, branch `cost-admin-only`)
+- [x] The API sends model, tokens, cost and time to admins only (ADR-075): assistant messages (conversation and stream), an assessment's `usage` (now nullable), and an extraction's tokens and cost. One rule, `sees_usage(role)`. Usage is still stored and logged for every call.
+- [x] The assistant and the Run analysis step leave the usage line out when it is absent; the incident page already did. Without the guard, an engineer's finished run would have crashed the step (`usage` is null).
+- [x] Verified: 5 integration tests changed or added (engineer and reviewer get nulls, admin gets the figures, in the stream and on reload); 2 component tests.
 
 ## Phase status
 | Phase | Status |
