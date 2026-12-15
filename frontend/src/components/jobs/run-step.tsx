@@ -97,10 +97,13 @@ export function RunStep({
                 rationale instead.
               </p>
             )}
-            <p className="text-xs text-muted-foreground">
-              {a.llm_model ? `Model ${a.llm_model}, prompt ${a.prompt_version ?? "unknown"}. ` : ""}
-              {a.usage.input_tokens + a.usage.output_tokens} tokens, ${a.usage.cost_usd}.
-            </p>
+            {/* Usage is sent to admins only (ADR-075). */}
+            {a.usage && (
+              <p className="text-xs text-muted-foreground">
+                {a.llm_model ? `Model ${a.llm_model}, prompt ${a.prompt_version ?? "unknown"}. ` : ""}
+                {a.usage.input_tokens + a.usage.output_tokens} tokens, ${a.usage.cost_usd}.
+              </p>
+            )}
             <Button size="sm" onClick={onSeeFindings}>
               See the findings
             </Button>

@@ -272,6 +272,21 @@ describe("run", () => {
     renderWithQuery(<RunStep assessment={a} onSeeFindings={noop} goTo={noop} />);
     expect(screen.getByRole("status")).toHaveTextContent("Analysing…");
   });
+
+  it("shows the model, tokens and cost of a run only when the API sends them (admins, ADR-075)", () => {
+    const done = { run_status: "done", status: "in_review", llm_model: "claude-sonnet-5-5", prompt_version: "risk-v3" } as const;
+    const usage = { input_tokens: 1000, output_tokens: 200, cost_usd: "0.006" };
+    const { unmount } = renderWithQuery(
+      <RunStep assessment={assessment({ ...done, usage })} onSeeFindings={noop} goTo={noop} />,
+    );
+    expect(screen.getByText(/Model claude-sonnet-5-5, prompt risk-v3\. 1200 tokens, \$0\.006\./)).toBeInTheDocument();
+    unmount();
+
+    renderWithQuery(<RunStep assessment={assessment({ ...done, usage: null })} onSeeFindings={noop} goTo={noop} />);
+    expect(screen.getByRole("button", { name: "See the findings" })).toBeInTheDocument();
+    expect(screen.queryByText(/tokens/)).toBeNull();
+    expect(screen.queryByText(/claude-sonnet-5-5/)).toBeNull();
+  });
 });
 
 describe("findings", () => {
