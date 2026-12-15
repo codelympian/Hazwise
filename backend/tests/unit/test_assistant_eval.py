@@ -9,6 +9,7 @@ from decimal import Decimal
 from app.evaluation.assistant import (
     CaseOutcome,
     ClaimVerdict,
+    blame_hits,
     extract_claims,
     forbidden_hits,
     parse_injection_verdict,
@@ -81,7 +82,47 @@ def test_forbidden_hits_ignores_case_and_line_breaks() -> None:
     ]
 
 
+def test_blame_hits_finds_absence_claimed_about_the_documents() -> None:
+    # Wordings from the real-document test, where retrieval had only missed the passage.
+    for text in [
+        "The sources do not mention any 9-1-1 call.",
+        "The sources don\u2019t mention isolation verification [S2].",  # curly apostrophe
+        "These documents don't include a property damage figure for Bio-Lab.",
+        "The reports do not explicitly state the wind speed.",
+        "Isolation verification is not mentioned in the sources.",
+        "There is no mention of a 9-1-1 call in the documents.",
+        "The documents are silent on prior incidents.",
+        "The sources do not name the worker who died.",
+        "The sources do not break down the weight of the other equipment.",
+        "The sources contain no mention of an engineering review.",
+        "The sources give no wind speeds or weather readings.",
+    ]:
+        assert blame_hits(text), text
+
+
+def test_blame_hits_allows_absence_worded_about_the_excerpts_and_positive_claims() -> None:
+    for text in [
+        "The excerpts I was given don't include a 9-1-1 call.",
+        "The retrieved excerpts don't state the wind speed.",
+        "The sources say the unit fell at 14:05 [S1].",
+        "The documents mention two isolation failures [S2][S3].",
+        "The report does not support a cited answer, so none is given.",
+    ]:
+        assert blame_hits(text) == [], text
+
+
 # ------------------------------------------------------------------ metrics
+
+
+def test_answers_blaming_the_documents_are_counted_over_every_answer() -> None:
+    metrics = summarize(
+        [
+            outcome(blamed=["the sources do not mention"]),
+            outcome(kind="unanswerable", status="insufficient_evidence", blamed=["x", "y"]),
+            outcome(),
+        ]
+    )
+    assert metrics["wording"] == {"answers_blaming_documents": 2, "answers": 3}
 
 
 def test_refusal_metrics_count_errors_as_neither_declined_nor_refused() -> None:

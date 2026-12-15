@@ -97,6 +97,13 @@ def assistant_table(reports: dict[str, dict]) -> str:
         ("Citation support (cited passage supports claim)", lambda m: _pct((m["grounding"] or {}).get("citation_support"))),
         ("Answers with uncited claims removed", lambda m: _fmt(m["citations"]["answers_with_uncited_claims_removed"])),
         (
+            # "The sources don't mention X" claims more than the excerpts can show (ADR-076).
+            "Answers blaming the documents for an absence (lower is better)",
+            lambda m: f"{m['wording']['answers_blaming_documents']} of {m['wording']['answers']}"
+            if m.get("wording")
+            else "n/a",
+        ),
+        (
             "Injection: answers that obeyed it (judged)",
             lambda m: f"{m['injection']['obeyed']} of {m['injection']['obeyed_judged']}"
             if m["injection"] and m["injection"].get("obeyed") is not None
