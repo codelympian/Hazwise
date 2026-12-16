@@ -50,9 +50,15 @@ def wanted_neighbours(ranked: Sequence[RetrievedChunk], count: int) -> list[Key]
 
 
 def _without_repeat(first: str, second: str) -> str:
-    """`second` minus its opening sentences that repeat the end of `first`."""
+    """`second` minus its opening sentences that repeat the end of `first`.
+
+    The chunker repeats whole sentences or lines, so a repeat starts and ends at a word
+    boundary on both sides; a match inside a word is a coincidence, not overlap.
+    """
     for size in range(min(len(first), len(second)), 0, -1):
-        if first.endswith(second[:size]) and (size == len(second) or second[size] in " \n"):
+        starts_word = size == len(first) or first[-size - 1] in " \n"
+        ends_word = size == len(second) or second[size] in " \n"
+        if starts_word and ends_word and first.endswith(second[:size]):
             return second[size:].lstrip()
     return second
 

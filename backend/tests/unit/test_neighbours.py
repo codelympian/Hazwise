@@ -48,6 +48,14 @@ def test_a_top_chunk_gets_the_next_one_without_the_repeated_overlap() -> None:
     assert first.body.endswith("9-1-1.")  # the ranked chunk itself isn't changed
 
 
+def test_text_matching_only_the_end_of_a_word_is_not_treated_as_overlap() -> None:
+    # The chunker repeats whole sentences, so a repeat starts at a word boundary.
+    first = chunk(DOC_A, 3, "The crew sealed the bays.")
+    after = chunk(DOC_A, 4, "ays. was the reading on the gauge.")
+    [merged] = merge_neighbours([first], {(DOC_A, 4): after}, count=4)
+    assert merged.body == "The crew sealed the bays.\nays. was the reading on the gauge."
+
+
 def test_only_the_top_count_chunks_are_expanded() -> None:
     ranked = [chunk(DOC_A, i * 10, f"Body {i}.") for i in range(3)]
     following = {(DOC_A, i * 10 + 1): chunk(DOC_A, i * 10 + 1, f"Next {i}.") for i in range(3)}
