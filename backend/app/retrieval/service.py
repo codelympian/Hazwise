@@ -6,15 +6,19 @@ compare vector-only, keyword-only, hybrid, and hybrid + rerank on the same quest
 
 import asyncio
 import time
+import uuid
 
+from sqlalchemy import tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
+from app.db.models.document import DocumentChunk
 from app.db.repositories.base import OrgContext
 from app.retrieval.fusion import reciprocal_rank_fusion
 from app.retrieval.glossary import Glossary, get_glossary
+from app.retrieval.neighbours import merge_neighbours, wanted_neighbours
 from app.retrieval.rerank import Reranker
-from app.retrieval.search import VectorSearcher, keyword_search
+from app.retrieval.search import VectorSearcher, keyword_search, scoped_chunks, to_chunk
 from app.retrieval.types import RetrievalConfig, RetrievalFilters, RetrievalResult, RetrievedChunk
 
 
@@ -26,6 +30,7 @@ def config_from_settings(settings: Settings) -> RetrievalConfig:
         rerank_candidates=settings.rerank_candidates,
         rrf_k=settings.rrf_k,
         query_expansion=settings.query_expansion,
+        neighbours=settings.retrieval_neighbours,
     )
 
 
@@ -108,3 +113,22 @@ class Retriever:
             expanded_terms=expanded,
             timings_ms=timings,
         )
+
+    async def add_neighbours(self, chunks: list[RetrievedChunk]) -> list[RetrievedChunk]:
+        """The top `config.neighbours` chunks with the chunk after each merged in (ADR-078).
+
+        Separate from `retrieve` so the retrieval eval keeps scoring the ranking itself.
+        One query, org-scoped like every search, served by the unique index on
+        (document_id, chunk_index).
+        """
+        count = self.config.neighbours
+        keys = wanted_neighbours(chunks, count) if count else []
+        loaded: dict[tuple[uuid.UUID, int], RetrievedChunk] = {}
+        if keys:
+            rows = await self.session.execute(
+                scoped_chunks(self.ctx, RetrievalFilters()).where(
+                    tuple_(DocumentChunk.document_id, DocumentChunk.chunk_index).in_(keys)
+                )
+            )
+            loaded = {(c.document_id, c.chunk_index): c for c in map(to_chunk, rows)}
+        return merge_neighbours(chunks, loaded, count)
