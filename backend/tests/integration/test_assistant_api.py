@@ -154,6 +154,33 @@ async def test_mock_chat_streams_a_cited_answer_and_persists_it(
     assert all(s["body"] for s in sources)
 
 
+# The answer ("No injuries were reported.") sits in the chunk after the one the question
+# matches, as in the owner's real-document test (ADR-078). Filler keeps it out of chunk 0.
+CAUSE = "The Pelham Yard warehouse fire started when rainwater reached stored oxidiser."
+ANSWER = "No injuries were reported."
+FILLER = [f"Inspection note {i}: the racking in bay {i} was checked and tagged." for i in range(50)]
+BOUNDARY_REPORT = "Pelham Yard Warehouse Fire Report\n\nSummary\n" + " ".join(
+    [CAUSE, *FILLER[:30], ANSWER, *FILLER[30:]]
+)
+
+
+async def test_the_chunk_after_a_top_chunk_is_merged_into_its_source(
+    client: AsyncClient, corpus: None, session: AsyncSession, embedder: FastEmbedProvider
+) -> None:
+    org_a = await _ctx(session, "admin@kestrel.example")
+    await _ingest(session, org_a, "ir-9100.txt", BOUNDARY_REPORT.encode(), embedder)
+    headers = await _login(client, "engineer@kestrel.example")
+    conv = await new_conversation(client, headers)
+    events = await ask(client, headers, conv, "What started the Pelham Yard warehouse fire?")
+    streamed = [s["body"] for s in events[0][1]["sources"]]
+    assert any(CAUSE in body and ANSWER in body for body in streamed)
+    assert sum(ANSWER in body for body in streamed) == 1  # never shown twice
+
+    done = events[-1][1]
+    reloaded = (await client.get(f"/conversations/{conv}/messages/{done['id']}/sources")).json()
+    assert [s["body"] for s in reloaded] == streamed  # a reload shows what the model saw
+
+
 USAGE_FIELDS = ("model", "input_tokens", "output_tokens", "cost_usd", "latency_ms")
 
 

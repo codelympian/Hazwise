@@ -107,6 +107,11 @@ class Message(UUIDPrimaryKeyMixin, OrgOwnedMixin, TimestampMixin, Base):
     retrieved_chunk_ids: Mapped[list[str]] = mapped_column(
         JSONB, nullable=False, server_default=text("'[]'::jsonb"), default=list
     )
+    # {source chunk id: [ids of the chunks merged in after it]}: with retrieved_chunk_ids,
+    # what each numbered source showed the model, so a reload shows the same (ADR-078).
+    neighbour_chunk_ids: Mapped[dict[str, list[str]]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict
+    )
     search_query: Mapped[str | None] = mapped_column(Text)  # after follow-up rewriting
     prompt_version: Mapped[str | None] = mapped_column(String(40))
     provider: Mapped[str | None] = mapped_column(String(40))
