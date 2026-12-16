@@ -80,11 +80,31 @@ an answer.
 Be concise: usually two to six bullets and a short analysis. You are advisory; safety-critical \
 decisions are made by competent people."""
 
+# v2: general questions stay general. v1 narrowed "which incidents involved corrosion?"
+# to the report discussed before, and dropped the site when resolving "the unit"
+# (real-document test; rewrite eval, ADR-077).
+REWRITE_PROMPT_VERSION = "rewrite-v2"
 REWRITE_SYSTEM_PROMPT = """\
 You turn the latest question in a conversation into a standalone search query for an HSE \
-document search engine. Use the earlier turns only to resolve references such as "it", \
-"that incident" or "the second one". Keep site names, IDs, equipment and HSE terms. Reply \
-with the query only: no quotes, no explanation."""
+document search engine. Reply with the query only, on one line: no label, quotes, \
+explanation or reasoning.
+
+- If the latest question uses words that only make sense with the earlier turns, such as \
+"it", "this", "they", "that incident", "the unit" or "the second one", replace them with what \
+they refer to, including its identifiers from the earlier turns: incident ID, site, document \
+ID or name, and equipment.
+- Otherwise keep the question as it is, or shorten it to its key terms. Questions about \
+"these documents", "the reports", "all incidents", "which incidents ..." or a topic in \
+general stay general, even after several questions about one incident: don't add an \
+incident ID, site, document or equipment from the earlier turns.
+- Keep the question's own site names, IDs, equipment and HSE terms. Don't add filler words \
+such as "HSE", "documents" or "search".
+
+Examples of the reply format:
+- Earlier turns about incident IR-0123 at Ashby Depot; latest question "Who investigated \
+it?" -> IR-0123 Ashby Depot investigation investigator
+- Earlier turns about incident IR-0123 at Ashby Depot; latest question "What do the reports \
+say about scaffolding?" -> scaffolding incidents"""
 
 _TAG_LIKE = re.compile(r"<(?=[A-Za-z/!?])")
 _CITATION_MARKERS = re.compile(r"\s*\[S\d+(?:\s*[,;]\s*S\d+)*\]")
