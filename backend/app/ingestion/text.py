@@ -10,6 +10,8 @@ from app.ingestion.types import IngestionError
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 # Spaces and tabs only: NFKC (applied first) already turns no-break spaces into spaces.
 _SPACES = re.compile(r"[ \t]+")
+# "12", "Page 12", "12 of 40", "12/40": a page number on its own.
+PAGE_NUMBER = re.compile(r"^(page\s*)?\d{1,4}(\s*(of|/)\s*\d{1,4})?$", re.IGNORECASE)
 
 
 def decode_text(data: bytes) -> str:
@@ -41,8 +43,10 @@ def join_wrapped_lines(lines: list[str]) -> str:
         line = line.strip()
         if not line:
             continue
-        if out.endswith("-") and line[:1].islower():
+        if out.endswith("-") and out[-2:-1].isalpha() and line[:1].islower():
             out = out[:-1] + line  # "equip-" + "ment" -> "equipment"
+        elif out.endswith("-") and line[:1].islower():
+            out += line  # "2-" + "inch" -> "2-inch": a number's hyphen is real
         else:
             out = f"{out} {line}" if out else line
     return out
