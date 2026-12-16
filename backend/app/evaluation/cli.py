@@ -82,8 +82,18 @@ def main() -> None:
         "--gate", action="store_true", help="exit non-zero below the incident-set floors"
     )
 
+    rewrite = sub.add_parser(
+        "rewrite", help="follow-up rewrite: general questions stay general, context carries"
+    )
+    rewrite.add_argument(
+        "--publish", action="store_true", help="also write to eval/results/published/"
+    )
+
     args = parser.parse_args()
     configure_logging("WARNING", json=False)
+    if args.command == "rewrite":  # fast model only: no embedder, no database
+        run_rewrite(args.publish)
+        return
     if args.command == "risk":  # no models, no database: skip the embedder import cost
         run_risk(args.publish, gate=args.gate)
         return
@@ -141,6 +151,27 @@ def run_assistant(publish: bool, limit: int | None) -> None:
         flush=True,
     )
     report = asyncio.run(run_assistant_eval(provider, embedder, reranker, publish, limit))
+    print(json.dumps(report["metrics"], indent=2))
+    if publish and report["publish_blockers"]:
+        print("FAIL: not published: " + "; ".join(report["publish_blockers"]), file=sys.stderr)
+        raise SystemExit(1)
+
+
+def run_rewrite(publish: bool) -> None:
+    from app.evaluation.rewrite import run_rewrite_eval
+    from app.llm.base import LLMConfigError
+    from app.llm.factory import get_llm_provider
+
+    try:
+        provider = get_llm_provider()
+    except LLMConfigError as exc:
+        print(f"FAIL: {exc}", file=sys.stderr)
+        raise SystemExit(2) from None
+    if publish and provider.name == "mock":
+        print("FAIL: --publish needs a real provider.", file=sys.stderr)
+        raise SystemExit(2)
+    print(f"Rewrite eval with {provider.name} (fast={provider.model_for('fast')}) ...", flush=True)
+    report = asyncio.run(run_rewrite_eval(provider, publish))
     print(json.dumps(report["metrics"], indent=2))
     if publish and report["publish_blockers"]:
         print("FAIL: not published: " + "; ".join(report["publish_blockers"]), file=sys.stderr)

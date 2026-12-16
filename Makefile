@@ -10,7 +10,7 @@ EVAL_FAST_FLOOR ?= 0.9
 .PHONY: help env install dev up down logs ps migrate seed reembed recode download-models \
         download-models-local synthetic test test-backend test-frontend e2e lint check-ignored \
         lint-backend lint-frontend format api-types eval eval-fast eval-models eval-table \
-        eval-assistant eval-assistant-smoke eval-extraction eval-extraction-smoke eval-risk eval-codes
+        eval-assistant eval-assistant-smoke eval-rewrite eval-extraction eval-extraction-smoke eval-risk eval-codes
 
 help: ## List available commands
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -114,6 +114,10 @@ eval-assistant: ## Assistant eval with the configured real provider (costs money
 
 eval-assistant-smoke: ## Assistant eval on 12 spread cases with whatever LLM_PROVIDER is set (mock is free)
 	cd backend && uv run python -m app.evaluation.cli assistant --limit 12
+
+eval-rewrite: ## Follow-up rewrite eval, 14 multi-turn cases on the fast model (~$0.01); publishes
+	cd backend && uv run python -m app.evaluation.cli rewrite --publish
+	$(MAKE) eval-table
 
 eval-extraction: ## Incident extraction eval with the configured real provider (~$0.10 on Haiku 5.5); publishes
 	cd backend && uv run python -m app.evaluation.cli extraction --publish
