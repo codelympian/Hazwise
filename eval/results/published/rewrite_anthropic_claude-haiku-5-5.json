@@ -1,0 +1,220 @@
+{
+  "kind": "rewrite",
+  "name": "anthropic_claude-haiku-5-5",
+  "created_at": "2026-12-16T08:59:59+00:00",
+  "config": {
+    "provider": "anthropic",
+    "model_fast": "claude-haiku-5-5",
+    "rewrite_prompt_version": "rewrite-v2"
+  },
+  "dataset": {
+    "general_after_specific": 9,
+    "vague_follow_up": 5,
+    "standalone_new_topic": 3
+  },
+  "metrics": {
+    "passed": "17 of 17",
+    "pass_rate": 1.0,
+    "by_kind": {
+      "general_after_specific": "9 of 9",
+      "vague_follow_up": "5 of 5",
+      "standalone_new_topic": "3 of 3"
+    },
+    "narrowed": 0,
+    "lost_context": 0,
+    "rewrite_failures": {},
+    "total_cost_usd": 0.00122,
+    "mean_latency_ms": 956.4
+  },
+  "wall_time_s": 16.3,
+  "per_case": [
+    {
+      "case_id": "rw01",
+      "kind": "general_after_specific",
+      "query": "corrosion incidents",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 6.8e-05,
+      "latency_ms": 1284
+    },
+    {
+      "case_id": "rw02",
+      "kind": "general_after_specific",
+      "query": "lessons verifying isolation before opening equipment",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 7.3e-05,
+      "latency_ms": 608
+    },
+    {
+      "case_id": "rw03",
+      "kind": "general_after_specific",
+      "query": "dropped objects incidents",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 6.4e-05,
+      "latency_ms": 582
+    },
+    {
+      "case_id": "rw04",
+      "kind": "general_after_specific",
+      "query": "gas testing problems incident reports frequency",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 6.7e-05,
+      "latency_ms": 870
+    },
+    {
+      "case_id": "rw05",
+      "kind": "general_after_specific",
+      "query": "Which incidents happened at night?",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 5.9e-05,
+      "latency_ms": 853
+    },
+    {
+      "case_id": "rw06",
+      "kind": "general_after_specific",
+      "query": "near miss fuel transfer incidents",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 7.1e-05,
+      "latency_ms": 884
+    },
+    {
+      "case_id": "rw07",
+      "kind": "vague_follow_up",
+      "query": "IR-0005 Northmoor Gas Terminal crane lift load swing wind speed",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 7.9e-05,
+      "latency_ms": 980
+    },
+    {
+      "case_id": "rw08",
+      "kind": "vague_follow_up",
+      "query": "IR-0002 Halden Chemical Works confined space entry incident date",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 7.1e-05,
+      "latency_ms": 706
+    },
+    {
+      "case_id": "rw09",
+      "kind": "vague_follow_up",
+      "query": "IR-0002 Halden Chemical Works confined space entrant PPE",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 7.2e-05,
+      "latency_ms": 656
+    },
+    {
+      "case_id": "rw10",
+      "kind": "vague_follow_up",
+      "query": "SP-03 energy isolation lockout tagout lock removal by other persons",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 6.7e-05,
+      "latency_ms": 1364
+    },
+    {
+      "case_id": "rw11",
+      "kind": "vague_follow_up",
+      "query": "IR-0007 Kestrel Bay Refinery hand injury pump maintenance February 2024",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 7.2e-05,
+      "latency_ms": 843
+    },
+    {
+      "case_id": "rw12",
+      "kind": "standalone_new_topic",
+      "query": "confined space entry procedure gas testing requirements",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 7.3e-05,
+      "latency_ms": 1750
+    },
+    {
+      "case_id": "rw13",
+      "kind": "standalone_new_topic",
+      "query": "NM-0012 near miss incident",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 6e-05,
+      "latency_ms": 1030
+    },
+    {
+      "case_id": "rw14",
+      "kind": "standalone_new_topic",
+      "query": "Hot work permit sign-off authority",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 6.6e-05,
+      "latency_ms": 1041
+    },
+    {
+      "case_id": "rw15",
+      "kind": "general_after_specific",
+      "query": "Which incidents involved corrosion?",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 8.4e-05,
+      "latency_ms": 1011
+    },
+    {
+      "case_id": "rw16",
+      "kind": "general_after_specific",
+      "query": "lessons verifying isolation before opening equipment",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 8.7e-05,
+      "latency_ms": 1008
+    },
+    {
+      "case_id": "rw17",
+      "kind": "general_after_specific",
+      "query": "permit-to-work failures",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 8.3e-05,
+      "latency_ms": 788
+    }
+  ],
+  "publish_blockers": []
+}
