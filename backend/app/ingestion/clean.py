@@ -5,9 +5,9 @@ import math
 import re
 from collections import Counter
 
+from app.ingestion.text import PAGE_NUMBER
 from app.ingestion.types import Block
 
-_PAGE_NUMBER = re.compile(r"^(page\s*)?\d{1,4}(\s*(of|/)\s*\d{1,4})?$", re.IGNORECASE)
 _DIGITS = re.compile(r"\d+")
 
 # Front-matter page numbers: i to xxxix, lower case, as written. A real numeral only,
@@ -54,7 +54,7 @@ def _is_entry(text: str) -> bool:
         _is_leader_entries(text)
         or bool(_PLAIN_ENTRY.match(text))
         or bool(_ROMAN_PAGE.match(text))
-        or bool(_PAGE_NUMBER.match(text))
+        or bool(PAGE_NUMBER.match(text))
     )
 
 
@@ -111,7 +111,7 @@ def clean_blocks(blocks: list[Block], page_count: int | None) -> list[Block]:
     cleaned: list[Block] = []
     for i, block in enumerate(blocks):
         text = block.text.strip()
-        if not text or _PAGE_NUMBER.match(text) or i in contents:
+        if not text or PAGE_NUMBER.match(text) or i in contents:
             continue
         if block.kind != "heading" and _ROMAN_PAGE.match(text):
             continue
