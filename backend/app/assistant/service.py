@@ -9,6 +9,7 @@ question (+ history)
   -> answered | insufficient_evidence | error
 """
 
+import re
 import time
 import uuid
 from collections.abc import AsyncIterator, Sequence
@@ -39,6 +40,7 @@ from app.llm.base import (
     LLMProvider,
     LLMRequest,
     LLMResult,
+    StopReason,
     TextDelta,
     Usage,
     complete,
@@ -55,6 +57,45 @@ REFUSAL_CONTENT = (
     "or contact your administrator if this keeps happening."
 )
 MAX_QUERY_CHARS = 500
+# A rewrite that starts "HSE document search query: ..." would search for those words too.
+_QUERY_LABEL = re.compile(r"^(?:[\w-]+\s+){0,3}(?:search\s+)?query\s*:\s*", re.IGNORECASE)
+# The model explaining its decision ("The question is general, so ...") instead of
+# replying with a query: searching that text would match on the explanation's words.
+_EXPLANATION = re.compile(
+    r"^(?:the|this|that)\s+(?:latest\s+|follow-up\s+)?question\b|\bstandalone\b|\brefers back\b",
+    re.IGNORECASE,
+)
+
+
+def rewrite_request(question: str, history: Sequence[ChatMessage]) -> LLMRequest:
+    """The fast-model call that turns a follow-up into a standalone search query."""
+    return LLMRequest(
+        system=REWRITE_SYSTEM_PROMPT,
+        messages=rewrite_messages(question, history),
+        tier="fast",
+        max_tokens=2000,
+        purpose="rewrite",
+    )
+
+
+@dataclass(frozen=True)
+class RewriteCheck:
+    query: str | None  # None: the rewrite can't be used, search the question as typed
+    reason: str | None  # why not, for the log
+
+
+def check_rewrite(text: str, stop_reason: StopReason) -> RewriteCheck:
+    """Whether the rewrite model's reply can be used as the search query, and why not."""
+    query = _QUERY_LABEL.sub("", text.strip().strip('"').strip()).strip().strip('"').strip()
+    if stop_reason != "end":
+        return RewriteCheck(None, f"stop_reason:{stop_reason}")
+    if not query:
+        return RewriteCheck(None, "empty")
+    if _EXPLANATION.search(query):
+        return RewriteCheck(None, "explanation")
+    if len(query) > MAX_QUERY_CHARS:
+        return RewriteCheck(None, f"too_long:{len(query)}")
+    return RewriteCheck(query, None)
 
 
 @dataclass
@@ -151,22 +192,23 @@ class AssistantService:
     ) -> tuple[str, list[str]]:
         if not history:
             return question, []
-        request = LLMRequest(
-            system=REWRITE_SYSTEM_PROMPT,
-            messages=rewrite_messages(question, history),
-            tier="fast",
-            max_tokens=2000,
-            purpose="rewrite",
-        )
+        request = rewrite_request(question, history)
+        # The query text itself isn't logged: it is stored on the message
+        # (messages.search_query), where the org's access rules apply.
         try:
             result = await complete(self.provider, request)
-        except LLMError:
+        except LLMError as exc:
+            log.warning("assistant.rewrite_failed", reason=f"provider_error:{type(exc).__name__}")
             return question, ["rewrite_failed"]
         calls.append(result)
-        query = result.text.strip().strip('"').strip()
-        if result.stop_reason != "end" or not query or len(query) > MAX_QUERY_CHARS:
+        check = check_rewrite(result.text, result.stop_reason)
+        if check.query is None:
+            log.warning(
+                "assistant.rewrite_failed", reason=check.reason, reply_chars=len(result.text)
+            )
             return question, ["rewrite_failed"]
-        return query, []
+        log.info("assistant.rewrite", question_chars=len(question), query_chars=len(check.query))
+        return check.query, []
 
     async def answer(
         self,

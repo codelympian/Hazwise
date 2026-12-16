@@ -171,7 +171,7 @@ make eval-fast  # quick retrieval evaluation, as run in CI
 make help       # every command
 ```
 
-The full evaluations are `make eval`, `make eval-models`, `make eval-risk` and `make eval-codes` (free, local), and `make eval-assistant` and `make eval-extraction` (call the configured LLM provider and cost money).
+The full evaluations are `make eval`, `make eval-models`, `make eval-risk` and `make eval-codes` (free, local), and `make eval-assistant`, `make eval-rewrite` and `make eval-extraction` (call the configured LLM provider and cost money; `eval-rewrite` about $0.001).
 
 ## Project structure
 

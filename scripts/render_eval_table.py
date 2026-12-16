@@ -131,6 +131,38 @@ def assistant_table(reports: dict[str, dict]) -> str:
     return "\n".join(lines)
 
 
+KIND_LABELS = {
+    "general_after_specific": "General question after several about one incident (must stay general)",
+    "vague_follow_up": "Vague follow-up (must keep the incident, site or document)",
+    "standalone_new_topic": "New topic in the same chat (must not drag the old one in)",
+}
+
+
+def rewrite_section(report: dict) -> list[str]:
+    m, c = report["metrics"], report["config"]
+    failures = ", ".join(f"{k} {v}" for k, v in m["rewrite_failures"].items()) or "none"
+    rows = [
+        "| Metric | Result |",
+        "|---|---|",
+        f"| All cases passed | **{m['passed']}** |",
+        *(f"| {KIND_LABELS[k]} | {v} |" for k, v in m["by_kind"].items()),
+        f"| Queries that picked up the earlier incident, site or topic | {m['narrowed']} |",
+        f"| Vague follow-ups that lost what they referred to | {m['lost_context']} |",
+        f"| Rewrites that couldn't be used | {failures} |",
+        f"| Cost, whole run (USD) | {_fmt(m['total_cost_usd'])} |",
+    ]
+    return [
+        "## Follow-up rewrite",
+        "",
+        f"{sum(report['dataset'].values())} multi-turn cases: the follow-up question is rewritten into a standalone search "
+        f"query by `{c['model_fast']}` (prompt `{c['rewrite_prompt_version']}`), and the query is checked for terms it "
+        "must and must not contain (ADR-077). Only the rewrite runs, not retrieval or the answer.",
+        "",
+        *rows,
+        "",
+    ]
+
+
 def judge_note(reports: dict[str, dict]) -> str:
     """How the grounding numbers were judged, warning when the columns used different judges."""
     judges = sorted({r["config"].get("judge_model") or "none" for r in reports.values()})
@@ -456,6 +488,8 @@ def main() -> None:
             assistant_table(assistant),
             "",
         ]
+    for report in (r for r in reports if r["kind"] == "rewrite"):
+        parts += rewrite_section(report)
     if len(extraction) > 1:
         parts += extraction_comparison_section(extraction)
     detail = next((r for r in extraction if r["config"]["model"] == DETAIL_EXTRACTION_MODEL), None)
