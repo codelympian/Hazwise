@@ -157,6 +157,7 @@ Other useful settings:
 |---|---|---|
 | `RETRIEVAL_MODE` | `hybrid` | `vector`, `keyword`, `hybrid` or `hybrid_rerank` |
 | `RETRIEVAL_TOP_N` | `8` | Chunks sent to the model per answer |
+| `RETRIEVAL_NEIGHBOURS` | `4` | How many of the top chunks also get the chunk after them, merged into the same source (`0` turns it off) |
 | `EMBEDDING_THREADS` | `2` | CPU threads per model; worker concurrency follows it |
 | `MAX_UPLOAD_MB` | `20` | Upload size limit |
 

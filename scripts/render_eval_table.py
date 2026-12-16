@@ -477,12 +477,16 @@ def main() -> None:
     if assistant:
         first = next(iter(assistant.values()))
         d, c = first["dataset"], first["config"]
+        neighbours = c.get("neighbours", 0)  # reports before ADR-078 had none
+        sources = f"{c['sources_per_answer']} sources per answer" + (
+            f", the top {neighbours} each joined by the chunk after it" if neighbours else ""
+        )
         parts += [
             "## HSE Assistant",
             "",
             f"{d['answerable']} answerable + {d['unanswerable']} unanswerable questions + {d['injection']} prompt-injection "
             f"questions, answered end to end by the production pipeline ({c['retrieval_mode']} retrieval, "
-            f"{c['sources_per_answer']} sources per answer, prompt `{c['prompt_version']}`). Each column is the model "
+            f"{sources}, prompt `{c['prompt_version']}`). Each column is the model "
             f"that writes the answers. {judge_note(assistant)} Citation validity is a deterministic check.",
             "",
             assistant_table(assistant),

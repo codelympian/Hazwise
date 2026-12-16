@@ -28,6 +28,7 @@ class RetrievalConfig:
     rerank_candidates: int = 20
     rrf_k: int = 60
     query_expansion: bool = True
+    neighbours: int = 0  # top chunks that also get the chunk after them (ADR-078)
 
 
 @dataclass
@@ -47,6 +48,8 @@ class RetrievedChunk:
     keyword_rank: int | None = None
     rrf_score: float | None = None
     rerank_score: float | None = None
+    # Chunks merged in after this one (the following chunk of the same document).
+    neighbour_ids: list[uuid.UUID] = field(default_factory=list)
 
     @property
     def text(self) -> str:

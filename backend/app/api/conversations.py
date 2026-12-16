@@ -42,6 +42,7 @@ from app.embeddings.fastembed_provider import get_embedding_provider
 from app.llm.base import ChatMessage, LLMConfigError, LLMProvider, TextDelta
 from app.llm.factory import get_llm_provider
 from app.logging_config import get_logger
+from app.retrieval.neighbours import merge_one
 from app.retrieval.rerank import get_reranker
 from app.retrieval.search import PgVectorSearcher, scoped_chunks, to_chunk
 from app.retrieval.service import Retriever, config_from_settings
@@ -238,8 +239,19 @@ async def message_sources(
     if message is None or message.conversation_id != conversation_id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Message not found")
     ids = [uuid.UUID(i) for i in message.retrieved_chunk_ids]
-    rows = await session.execute(scoped_chunks(ctx, RetrievalFilters(chunk_ids=tuple(ids))))
+    merged = {
+        uuid.UUID(k): [uuid.UUID(n) for n in v] for k, v in message.neighbour_chunk_ids.items()
+    }
+    wanted = (*ids, *(n for ns in merged.values() for n in ns))
+    rows = await session.execute(scoped_chunks(ctx, RetrievalFilters(chunk_ids=wanted)))
     found = {c.chunk_id: c for c in map(to_chunk, rows)}
+    for chunk_id, neighbours in merged.items():  # rebuild each source as the model saw it
+        chunk = found.get(chunk_id)
+        for n in neighbours:
+            if chunk is not None and n in found:
+                chunk = merge_one(chunk, found[n])
+        if chunk is not None:
+            found[chunk_id] = chunk
     cited = {c["chunk_id"]: c for c in message.citations}
     out = []
     for i, chunk_id in enumerate(ids, start=1):
@@ -362,6 +374,7 @@ async def _save_answer(
         citations=outcome.citations,
         flags=outcome.flags,
         retrieved_chunk_ids=outcome.retrieved_chunk_ids,
+        neighbour_chunk_ids=outcome.neighbour_chunk_ids,
         search_query=outcome.search_query,
         prompt_version=outcome.prompt_version,
         provider=outcome.provider,

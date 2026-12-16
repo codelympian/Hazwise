@@ -595,6 +595,7 @@ async def run_assistant_eval(
             "judge_prompt_version": JUDGE_PROMPT_VERSION if judge else None,
             "retrieval_mode": config.mode,
             "sources_per_answer": config.top_n,
+            "neighbours": config.neighbours,
             "embedding_model": searcher.model_id,
             "index_chunks": index.chunk_count,
             "index_fingerprint": index.fingerprint,

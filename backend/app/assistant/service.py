@@ -134,6 +134,15 @@ class AnswerOutcome:
     def retrieved_chunk_ids(self) -> list[str]:
         return [str(s.chunk.chunk_id) for s in self.sources]
 
+    @property
+    def neighbour_chunk_ids(self) -> dict[str, list[str]]:
+        """Chunks merged into a source after its own chunk, keyed by that chunk (ADR-078)."""
+        return {
+            str(s.chunk.chunk_id): [str(n) for n in s.chunk.neighbour_ids]
+            for s in self.sources
+            if s.chunk.neighbour_ids
+        }
+
 
 @dataclass
 class AnswerDone:
@@ -225,7 +234,7 @@ class AssistantService:
         search_query, flags = await self.rewrite_query(question, history, calls)
 
         retrieval = await retriever.retrieve(search_query, filters or RetrievalFilters())
-        sources = number_sources(retrieval.chunks)
+        sources = number_sources(await retriever.add_neighbours(retrieval.chunks))
         yield SourcesEvent(search_query=search_query, sources=sources)
 
         def outcome(status: AnswerStatus, content: str, **extra: Any) -> AnswerDone:
@@ -284,8 +293,13 @@ class AssistantService:
         if result.stop_reason == "max_tokens":
             flags.append("truncated")
 
-        in_org = await chunks_in_org(session, ctx, [s.chunk.chunk_id for s in sources])
-        allowed = {s.ref for s in sources if s.chunk.chunk_id in in_org}
+        shown = [i for s in sources for i in (s.chunk.chunk_id, *s.chunk.neighbour_ids)]
+        in_org = await chunks_in_org(session, ctx, shown)
+        allowed = {
+            s.ref
+            for s in sources
+            if s.chunk.chunk_id in in_org and all(n in in_org for n in s.chunk.neighbour_ids)
+        }
         if len(allowed) < len(sources):  # would mean a retrieval scoping bug: shout about it
             log.error("assistant.cross_org_chunk_blocked", count=len(sources) - len(allowed))
             flags.append("cross_org_source_blocked")
