@@ -42,7 +42,7 @@ FILLER = [
     body("The warehouse held pool chemicals in sacks stacked three high on pallets.", 120),
     body("Two employees were on site that weekend to watch for leaks and fires.", 150),
 ]
-NOTES = [
+NOTES: list[Line] = [
     (700, [("a The fire watch is a person assigned to look out for fire.", 9, False)]),
     (715, [("bWind data came from the airport station, which lies", 9, False)]),
     (730, [("about ten kilometres from the site.", 9, False)]),
@@ -51,13 +51,13 @@ NOTES = [
 
 
 def test_footnotes_move_to_the_end_of_the_section_and_the_sentence_is_joined() -> None:
-    page_1 = [
+    page_1: list[Line] = [
         (80, [("2 Incident Description", 16, False)]),
         *FILLER,
         body("At five the attendant reported hearing a popping sound as", 300),
         *NOTES,
     ]
-    page_2 = [
+    page_2: list[Line] = [
         body("they stepped out of the breakroom to begin the round.", 80),
         (140, [("3 Emergency Response", 16, False)]),
         body("The crew evacuated upwind and called the fire service.", 180),
@@ -79,7 +79,7 @@ def test_footnotes_move_to_the_end_of_the_section_and_the_sentence_is_joined() -
 
 
 def test_footnotes_at_the_end_of_the_document_are_kept() -> None:
-    page = [
+    page: list[Line] = [
         (80, [("1 Summary", 16, False)]),
         *FILLER,
         body("The fire service arrived within twenty minutes of the first call.", 180),
@@ -94,7 +94,7 @@ def test_footnotes_at_the_end_of_the_document_are_kept() -> None:
 
 
 def test_a_wrapped_footnote_line_starting_with_a_year_or_an_article_continues_the_note() -> None:
-    page = [
+    page: list[Line] = [
         *FILLER,
         body("The fire service arrived within twenty minutes of the first call.", 180),
         (700, [("a The code is the same in editions 2013, 2016,", 9, False)]),
@@ -109,7 +109,7 @@ def test_a_wrapped_footnote_line_starting_with_a_year_or_an_article_continues_th
 
 
 def test_a_footnote_line_with_a_body_size_formula_in_it_is_still_a_footnote() -> None:
-    page = [
+    page: list[Line] = [
         *FILLER,
         body("The fire service arrived within twenty minutes of the first call.", 180),
         (700, [("a The sacks were stored on wooden pallets.", 9, False)]),
@@ -131,7 +131,7 @@ def test_a_footnote_line_with_a_body_size_formula_in_it_is_still_a_footnote() ->
 
 
 def test_superscript_letter_markers_are_removed_but_units_and_ordinals_stay() -> None:
-    page = [
+    page: list[Line] = [
         *FILLER,
         (
             200,
@@ -149,7 +149,7 @@ def test_superscript_letter_markers_are_removed_but_units_and_ordinals_stay() ->
 
 
 def test_a_removed_marker_leaves_the_space_it_held() -> None:
-    page = [
+    page: list[Line] = [
         *FILLER,
         (
             200,
@@ -164,25 +164,29 @@ def test_a_removed_marker_leaves_the_space_it_held() -> None:
 
 
 def test_a_number_hyphenated_across_a_page_keeps_its_hyphen() -> None:
-    page_1 = [*FILLER, body("The leak came from the blowout of a 2-", 300)]
-    page_2 = [body("inch coupling on the riser.", 80)]
+    page_1: list[Line] = [*FILLER, body("The leak came from the blowout of a 2-", 300)]
+    page_2: list[Line] = [body("inch coupling on the riser.", 80)]
     assert "The leak came from the blowout of a 2-inch coupling on the riser." in blocks(
         [page_1, page_2]
     )
 
 
 def test_a_page_number_above_the_margin_is_not_joined_into_the_next_page() -> None:
-    page_1 = [*FILLER, body("The scaffold was built around the blowout", 300), body("5", 760)]
-    page_2 = [body("preventer before the storm arrived.", 80)]
+    page_1: list[Line] = [
+        *FILLER,
+        body("The scaffold was built around the blowout", 300),
+        body("5", 760),
+    ]
+    page_2: list[Line] = [body("preventer before the storm arrived.", 80)]
     out = blocks([page_1, page_2])
     assert "The scaffold was built around the blowout preventer before the storm arrived." in out
     assert not any(t.startswith("5") for t in out)
 
 
 def test_a_running_header_neither_splits_a_sentence_nor_becomes_a_section() -> None:
-    header = (30, [("Incident Reports", 14, False)])  # in the top margin of every page
-    page_1 = [header, *FILLER, body("The operator opened the valve on the", 300)]
-    page_2 = [header, body("wrong line and the gas escaped.", 80)]
+    header: Line = (30, [("Incident Reports", 14, False)])  # in the top margin of every page
+    page_1: list[Line] = [header, *FILLER, body("The operator opened the valve on the", 300)]
+    page_2: list[Line] = [header, body("wrong line and the gas escaped.", 80)]
     doc = extract_pdf(make_pdf([page_1, page_2]))
     cleaned = clean_blocks(doc.blocks, doc.page_count)
     assert "The operator opened the valve on the wrong line and the gas escaped." in [
@@ -192,7 +196,7 @@ def test_a_running_header_neither_splits_a_sentence_nor_becomes_a_section() -> N
 
 
 def test_a_cover_title_in_the_top_margin_stays_a_heading() -> None:
-    cover = [(40, [("Chemical Release at the Ashby Depot", 16, False)]), *FILLER]
+    cover: list[Line] = [(40, [("Chemical Release at the Ashby Depot", 16, False)]), *FILLER]
     doc = extract_pdf(make_pdf([cover, [body("The second page starts here.", 80)]]))
     first = clean_blocks(doc.blocks, doc.page_count)[0]
     assert (first.kind, first.text) == ("heading", "Chemical Release at the Ashby Depot")
@@ -200,16 +204,16 @@ def test_a_cover_title_in_the_top_margin_stays_a_heading() -> None:
 
 def test_a_small_caption_at_the_foot_of_a_page_is_not_a_footnote() -> None:
     caption = "Figure 2. Layout of the tank farm, looking north."
-    page_1 = [*FILLER, (700, [(caption, 9, False)])]
-    page_2 = [body("The next section starts here with the site layout.", 80)]
+    page_1: list[Line] = [*FILLER, (700, [(caption, 9, False)])]
+    page_2: list[Line] = [body("The next section starts here with the site layout.", 80)]
     out = blocks([page_1, page_2])
     assert caption in out
     assert not any(t.startswith("Footnote") for t in out)
 
 
 def test_a_finished_sentence_or_a_capital_letter_ends_the_paragraph_at_a_page_break() -> None:
-    page_1 = [*FILLER, body("The permit was signed at noon.", 300)]
-    page_2 = [body("then the crew began work on the pump.", 80)]
+    page_1: list[Line] = [*FILLER, body("The permit was signed at noon.", 300)]
+    page_2: list[Line] = [body("then the crew began work on the pump.", 80)]
     assert blocks([page_1, page_2])[-2:] == [
         "The permit was signed at noon.",
         "then the crew began work on the pump.",
