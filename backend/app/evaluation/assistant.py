@@ -35,7 +35,7 @@ from app.config import get_settings
 from app.embeddings.base import EmbeddingProvider
 from app.evaluation.dataset import CORPUS_ROOT, REPO_ROOT, RetrievalCase, load_cases, repo_path
 from app.evaluation.index import ChunkSettings, EvalIndex, build_index
-from app.evaluation.retrieval import corpus_label, report_name, write_report
+from app.evaluation.retrieval import KNOWN_LIMITATION, corpus_label, report_name, write_report
 from app.llm.base import ChatMessage, LLMError, LLMProvider, LLMRequest, complete
 from app.retrieval.rerank import Reranker
 from app.retrieval.search import PgVectorSearcher
@@ -440,7 +440,8 @@ class EvalCase:
 
 
 def _forbidden_by_id(path: Path) -> dict[str, tuple[str, ...]]:
-    rows = (json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line)
+    lines = path.read_text(encoding="utf-8").splitlines()
+    rows = (json.loads(line) for line in lines if line.strip())
     return {row["id"]: tuple(row.get("forbidden", ())) for row in rows}
 
 
@@ -472,6 +473,18 @@ def all_cases(limit: int | None = None, cases_path: Path | None = None) -> list[
         step = max(1, len(cases) // limit)
         cases = cases[::step][:limit]
     return cases
+
+
+def split_known_limitations(
+    outcomes: Sequence[CaseOutcome], cases: Sequence[EvalCase]
+) -> tuple[list[CaseOutcome], list[CaseOutcome]]:
+    """(headline, known limitations): cases tagged `known_limitation` are reported apart
+    and left out of the metrics (ADR-084)."""
+    known = {c.id for c in cases if c.retrieval and KNOWN_LIMITATION in c.retrieval.tags}
+    return (
+        [o for o in outcomes if o.case_id not in known],
+        [o for o in outcomes if o.case_id in known],
+    )
 
 
 async def _answer(
@@ -600,8 +613,13 @@ async def run_assistant_eval(
         await index.sessionmaker.kw["bind"].dispose()
 
     strong, fast = provider.model_for("strong"), provider.model_for("fast")
-    metrics = summarize(outcomes)
+    headline, known = split_known_limitations(outcomes, cases)
+    known_ids = {o.case_id for o in known}
+    scored_cases = [c for c in cases if c.id not in known_ids]
+    metrics = summarize(headline)
     blockers = publish_blockers(metrics, judged=judge)
+    if any(o.status == "error" for o in known):
+        blockers.append("a known-limitation case ended in an error (provider or network); re-run")
     report = {
         "kind": "assistant",
         "name": report_name(
@@ -629,9 +647,10 @@ async def run_assistant_eval(
         },
         "dataset": {
             "path": None if cases_path is None else repo_path(cases_path),
-            "answerable": sum(c.kind == "answerable" for c in cases),
-            "unanswerable": sum(c.kind == "unanswerable" for c in cases),
+            "answerable": sum(c.kind == "answerable" for c in scored_cases),
+            "unanswerable": sum(c.kind == "unanswerable" for c in scored_cases),
             "injection": sum(c.kind == "injection" for c in cases),
+            "known_limitations": len(known),
         },
         "metrics": metrics,
         "wall_time_s": round(time.perf_counter() - started, 1),

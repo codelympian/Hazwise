@@ -18,6 +18,7 @@ from app.evaluation.assistant import (
     parse_injection_verdict,
     parse_judgement,
     publish_blockers,
+    split_known_limitations,
     summarize,
 )
 
@@ -318,3 +319,22 @@ def test_another_case_set_reads_its_own_forbidden_phrases_and_skips_injections(
         ("r1", "answerable", ()),
         ("r2", "unanswerable", ("it is safe",)),
     ]
+
+
+def test_known_limitation_cases_are_left_out_of_the_headline(tmp_path: Path) -> None:
+    rows = [
+        {"id": "a", "question": "Q?", "gold": [{"file": "a.pdf", "contains": ["x"]}]},
+        {
+            "id": "k",
+            "question": "Which is worst?",
+            "tags": ["known_limitation"],
+            "gold": [{"file": "a.pdf", "contains": ["y"]}],
+        },
+    ]
+    path = tmp_path / "cases.jsonl"
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows) + "   \n", encoding="utf-8")
+    cases = all_cases(cases_path=path)
+    outcomes = [outcome(case_id="a"), outcome(case_id="k")]
+    headline, known = split_known_limitations(outcomes, cases)
+    assert [o.case_id for o in headline] == ["a"]
+    assert [o.case_id for o in known] == ["k"]
