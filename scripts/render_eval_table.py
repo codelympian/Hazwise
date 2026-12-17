@@ -38,7 +38,9 @@ LABELS = {
     "hybrid_rerank20": "Hybrid + rerank (top 20)",
     "hybrid_t250": "Hybrid + glossary, 250-token chunks",
     "hybrid_rerank20_t250": "Hybrid + rerank (top 20), 250-token chunks",
+    "hybrid_rerank20_len512": "Hybrid + rerank (top 20), reranker reads 512 tokens",
 }
+REAL_ORDER = ["hybrid", "hybrid_rerank10", "hybrid_rerank20", "hybrid_rerank20_len512"]
 
 
 def _fmt(value: object) -> str:
@@ -61,6 +63,52 @@ def retrieval_table(reports: dict[str, dict]) -> str:
             f"{r['latency'].get('mean_ms', 0):.0f} ms |"
         )
     return "\n".join(rows)
+
+
+def _corpus(report: dict) -> str:
+    return report.get("corpus", "synthetic")  # reports before ADR-084 were all synthetic
+
+
+def real_retrieval_table(reports: dict[str, dict]) -> str:
+    rows = [
+        "| Configuration | Recall@5 | Recall@10 | Hit@5 | Hit@10 | MRR@10 | Known limitations, Hit@10 | Mean latency |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for name in [n for n in REAL_ORDER if n in reports] + sorted(set(reports) - set(REAL_ORDER)):
+        r = reports[name]
+        m, known = r["metrics"], r["by_tag"].get("known_limitation", {})
+        rows.append(
+            f"| {LABELS.get(name, name)} | {_fmt(m.get('recall@5'))} | {_fmt(m.get('recall@10'))} | "
+            f"{_fmt(m.get('hit@5'))} | {_fmt(m.get('hit@10'))} | {_fmt(m.get('mrr@10'))} | "
+            f"{_fmt(known.get('hit@10'))} | {r['latency'].get('mean_ms', 0):.0f} ms |"
+        )
+    return "\n".join(rows)
+
+
+def real_section(reports: list[dict]) -> list[str]:
+    """Results on the three public reports (ADR-084), apart from the synthetic tables."""
+    retrieval = {
+        r["name"].removeprefix("real_"): r for r in reports if r["kind"] == "retrieval"
+    }
+    if not retrieval:
+        return []
+    sample = retrieval.get("hybrid") or next(iter(retrieval.values()))
+    d, c = sample["dataset"], sample["config"]
+    lines = [
+        "## Real public documents",
+        "",
+        f"{d['answerable']} answerable questions over three public reports (BSEE Panel Report 2024-01, "
+        f"CSB Incident Reports Volume 4, CSB Bio-Lab Conyers; {c['index_chunks']} chunks), from the owner's manual "
+        f"test. `make eval-real` downloads them by URL and SHA-256; they are not in the repo. Production settings: "
+        f"{c['candidates_per_search']} candidates per search, at most {c['max_per_document']} chunks from one document. "
+        f"Top {c['top_k']} scored, as above. {d.get('known_limitations', 0)} questions that need every Volume 4 "
+        "incident at once (most property damage, wrong or un-isolated equipment) are known limitations until "
+        "incidents are extracted one by one; they are scored apart and left out of the other columns.",
+        "",
+        real_retrieval_table(retrieval),
+        "",
+    ]
+    return lines
 
 
 def models_table(reports: dict[str, dict]) -> str:
@@ -447,7 +495,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
-    reports = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(PUBLISHED.glob("*.json"))]
+    every = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(PUBLISHED.glob("*.json"))]
+    reports = [r for r in every if _corpus(r) == "synthetic"]
+    real = [r for r in every if _corpus(r) == "real"]
     retrieval = {r["name"]: r for r in reports if r["kind"] == "retrieval"}
     models = {r["name"]: r for r in reports if r["kind"] == "models"}
     assistant = {r["name"]: r for r in reports if r["kind"] == "assistant"}
@@ -506,11 +556,14 @@ def main() -> None:
         parts += risk_section(report)
     for report in (r for r in reports if r["kind"] == "codes"):
         parts += codes_section(report)
+    real_part = real_section(real)
     parts += [
-        "> **Caveat:** the corpus and questions are synthetic and templated, so these numbers are likely optimistic "
-        "compared with real-world HSE documents.",
+        "> **Caveat:** the corpus and questions above are synthetic and templated, so those numbers are likely "
+        "optimistic compared with real-world HSE documents."
+        + (" The next section is the real-document check." if real_part else ""),
         "",
     ]
+    parts += real_part
     markdown = "\n".join(parts)
     print(markdown)
     if args.write:
