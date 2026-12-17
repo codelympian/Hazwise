@@ -229,4 +229,15 @@ Activity and hazard codes given to incidents by synonym matching against the tax
 
 </details>
 
-> **Caveat:** the corpus and questions are synthetic and templated, so these numbers are likely optimistic compared with real-world HSE documents.
+> **Caveat:** the corpus and questions above are synthetic and templated, so those numbers are likely optimistic compared with real-world HSE documents. The next section is the real-document check.
+
+## Real public documents
+
+23 answerable questions over three public reports (BSEE Panel Report 2024-01, CSB Incident Reports Volume 4, CSB Bio-Lab Conyers; 353 chunks), from the owner's manual test. `make eval-real` downloads them by URL and SHA-256; they are not in the repo. Production settings: 30 candidates per search, at most 3 chunks from one document. Top 10 scored, as above. 2 questions that need every Volume 4 incident at once (most property damage, wrong or un-isolated equipment) are known limitations until incidents are extracted one by one; they are scored apart and left out of the other columns.
+
+| Configuration | Recall@5 | Recall@10 | Hit@5 | Hit@10 | MRR@10 | Known limitations, Hit@10 | Mean latency |
+|---|---|---|---|---|---|---|---|
+| Hybrid RRF + glossary | 0.553 | 0.616 | 0.739 | 0.783 | 0.507 | 0.500 | 79 ms |
+| Hybrid + rerank (top 10) | 0.582 | 0.621 | 0.739 | 0.783 | 0.545 | 0.500 | 2020 ms |
+| Hybrid + rerank (top 20) | 0.560 | 0.599 | 0.696 | 0.739 | 0.547 | 0.500 | 3083 ms |
+| Hybrid + rerank (top 20), reranker reads 512 tokens | 0.633 | 0.650 | 0.783 | 0.783 | 0.583 | 0.500 | 5362 ms |
