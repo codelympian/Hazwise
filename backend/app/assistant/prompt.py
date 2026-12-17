@@ -171,11 +171,28 @@ def answer_messages(
     return (*earlier, ChatMessage("user", turn))
 
 
+# How much of each earlier turn the rewrite sees (ADR-085). The rewrite needs the topic
+# (incident, site, document), which an answer names near its start; the rest of a long
+# answer is what pulls a general follow-up towards that one document.
+REWRITE_QUESTION_CHARS = 1500
+REWRITE_ANSWER_CHARS = 600
+
+
+def recent_turns(history: Sequence[ChatMessage], limit: int) -> list[ChatMessage]:
+    """The last whole question/answer pairs, at most `limit` messages. `history` must
+    alternate and start with a user turn, so an odd limit rounds down to whole pairs."""
+    keep = limit - limit % 2
+    return list(history[-keep:]) if keep > 0 else []
+
+
 def rewrite_messages(question: str, history: Sequence[ChatMessage]) -> tuple[ChatMessage, ...]:
     lines = []
     for m in history:
-        text = clean_for_history(m.content) if m.role == "assistant" else m.content
-        lines.append(f"{m.role.upper()}: {neutralize(text[:1500])}")
+        if m.role == "assistant":
+            text = clean_for_history(m.content)[:REWRITE_ANSWER_CHARS]
+        else:
+            text = m.content[:REWRITE_QUESTION_CHARS]
+        lines.append(f"{m.role.upper()}: {neutralize(text)}")
     transcript = "\n".join(lines)
     prompt = (
         f"<conversation>\n{transcript}\n</conversation>\n\n"

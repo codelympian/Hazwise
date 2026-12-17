@@ -24,8 +24,13 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
 
-from app.assistant.prompt import REWRITE_PROMPT_VERSION
-from app.assistant.service import check_rewrite, rewrite_request
+from app.assistant.prompt import (
+    REWRITE_ANSWER_CHARS,
+    REWRITE_PROMPT_VERSION,
+    REWRITE_QUESTION_CHARS,
+    recent_turns,
+)
+from app.assistant.service import check_rewrite, fallback_query, rewrite_request
 from app.evaluation.dataset import REPO_ROOT
 from app.evaluation.retrieval import write_report
 from app.llm.base import ChatMessage, LLMError, LLMProvider, complete
@@ -61,7 +66,7 @@ class Score:
 class RewriteOutcome:
     case_id: str
     kind: RewriteKind
-    query: str  # what was searched: the rewrite, or the question as typed if it failed
+    query: str  # what was searched: the rewrite, or fallback_query if it failed
     failure: str | None  # why the rewrite couldn't be used
     passed: bool
     narrowed: list[str]
@@ -134,18 +139,25 @@ def publish_blockers(metrics: dict[str, Any]) -> list[str]:
     return [f"{errors} case(s) hit a provider error; re-run"] if errors else []
 
 
-async def run_case(case: RewriteCase, provider: LLMProvider) -> RewriteOutcome:
+async def run_case(
+    case: RewriteCase, provider: LLMProvider, *, history_messages: int
+) -> RewriteOutcome:
+    """Rewrite one case's question, seeing the same window of earlier turns as the app
+    (`assistant_history_messages`)."""
     started = time.perf_counter()
+    history = recent_turns(case.history, history_messages)
     cost: Decimal | None = Decimal(0)
     failure: str | None
     try:
-        result = await complete(provider, rewrite_request(case.question, case.history))
+        result = await complete(provider, rewrite_request(case.question, history))
     except LLMError as exc:
-        query, failure = case.question, f"{PROVIDER_ERROR}:{type(exc).__name__}"
+        query = fallback_query(case.question, history)
+        failure = f"{PROVIDER_ERROR}:{type(exc).__name__}"
     else:
         cost = result.cost_usd
         check = check_rewrite(result.text, result.stop_reason)
-        query, failure = check.query or case.question, check.reason
+        query = check.query or fallback_query(case.question, history)
+        failure = check.reason
     s = score(case, query)
     return RewriteOutcome(
         case_id=case.id,
@@ -160,12 +172,14 @@ async def run_case(case: RewriteCase, provider: LLMProvider) -> RewriteOutcome:
     )
 
 
-async def run_rewrite_eval(provider: LLMProvider, publish: bool) -> dict[str, Any]:
+async def run_rewrite_eval(
+    provider: LLMProvider, publish: bool, *, history_messages: int
+) -> dict[str, Any]:
     cases = load_cases()
     outcomes = []
     started = time.perf_counter()
     for i, case in enumerate(cases, start=1):
-        o = await run_case(case, provider)
+        o = await run_case(case, provider, history_messages=history_messages)
         outcomes.append(o)
         verdict = "ok  " if o.passed else "FAIL"
         detail = o.failure or (f"narrowed {o.narrowed}" if o.narrowed else "")
@@ -183,6 +197,9 @@ async def run_rewrite_eval(provider: LLMProvider, publish: bool) -> dict[str, An
             "provider": provider.name,
             "model_fast": fast,
             "rewrite_prompt_version": REWRITE_PROMPT_VERSION,
+            "history_messages": history_messages,
+            "question_chars": REWRITE_QUESTION_CHARS,
+            "answer_chars": REWRITE_ANSWER_CHARS,
         },
         "dataset": {kind: sum(c.kind == kind for c in cases) for kind in KINDS},
         "metrics": metrics,

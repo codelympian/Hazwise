@@ -4,17 +4,20 @@ The runner needs a real provider; these tests pin how a rewritten query is score
 that the shipped cases are well formed, because a scoring bug corrupts every result.
 """
 
+from collections.abc import AsyncIterator
 from decimal import Decimal
+from typing import Any
 
 from app.evaluation.rewrite import (
     RewriteCase,
     RewriteOutcome,
     load_cases,
     publish_blockers,
+    run_case,
     score,
     summarize,
 )
-from app.llm.base import ChatMessage
+from app.llm.base import ChatMessage, Completed, LLMRequest, LLMResult, StreamEvent, Usage
 
 HISTORY = [
     ChatMessage("user", "What happened in IR-0005 at Northmoor?"),
@@ -110,3 +113,32 @@ def test_the_shipped_cases_are_well_formed() -> None:
             assert len(c.must_include) >= 1, c.id
         else:  # general or a new topic: there is something it must not drag in
             assert c.must_not_include, c.id
+
+
+class _RecordingProvider:
+    name = "fake"
+
+    def __init__(self) -> None:
+        self.requests: list[LLMRequest] = []
+
+    def model_for(self, tier: Any) -> str:
+        return "fake"
+
+    async def stream(self, request: LLMRequest) -> AsyncIterator[StreamEvent]:
+        self.requests.append(request)
+        yield Completed(LLMResult("corrosion", "fake", "fake", Usage(1, 1), Decimal(0), "end", 1))
+
+
+async def test_the_eval_sends_the_same_history_window_as_the_app() -> None:
+    # The API sends the last `assistant_history_messages` turns; the eval must too, or
+    # it measures a rewrite the app never makes.
+    long_history = [
+        m
+        for i in range(5)
+        for m in (ChatMessage("user", f"question {i}"), ChatMessage("assistant", f"answer {i}"))
+    ]
+    provider = _RecordingProvider()
+    await run_case(case(history=long_history), provider, history_messages=6)
+    prompt = provider.requests[0].messages[0].content
+    assert "question 1" not in prompt
+    assert all(f"question {i}" in prompt for i in (2, 3, 4))

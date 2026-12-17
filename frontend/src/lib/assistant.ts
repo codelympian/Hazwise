@@ -185,7 +185,7 @@ export const FLAG_LABELS: Record<string, string> = {
   format_not_followed: "The model didn't use the expected answer format.",
   truncated: "The answer hit the length limit and may be incomplete.",
   refusal_fallback_used: "The primary model declined; a fallback model answered.",
-  rewrite_failed: "The follow-up couldn't be rewritten; the question was searched as typed.",
+  rewrite_failed: "The follow-up couldn't be rewritten; it was searched together with your previous question.",
 };
 
 /** Hide the model's INSUFFICIENT_EVIDENCE marker line while the answer streams. */

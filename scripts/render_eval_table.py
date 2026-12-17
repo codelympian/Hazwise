@@ -235,6 +235,18 @@ KIND_LABELS = {
 }
 
 
+def _rewrite_window(config: dict) -> list[str]:
+    """Reports from before ADR-085 sent each case's whole history and don't say so."""
+    if "history_messages" not in config:
+        return []
+    pairs = config["history_messages"] // 2
+    return [
+        "",
+        f"Like the app, the rewrite sees the last {pairs} question/answer pairs, with each earlier "
+        f"answer cut to its first {config['answer_chars']} characters (ADR-085).",
+    ]
+
+
 def rewrite_section(report: dict) -> list[str]:
     m, c = report["metrics"], report["config"]
     failures = ", ".join(f"{k} {v}" for k, v in m["rewrite_failures"].items()) or "none"
@@ -254,6 +266,7 @@ def rewrite_section(report: dict) -> list[str]:
         f"{sum(report['dataset'].values())} multi-turn cases: the follow-up question is rewritten into a standalone search "
         f"query by `{c['model_fast']}` (prompt `{c['rewrite_prompt_version']}`), and the query is checked for terms it "
         "must and must not contain (ADR-077). Only the rewrite runs, not retrieval or the answer.",
+        *_rewrite_window(c),
         "",
         *rows,
         "",
