@@ -57,7 +57,7 @@ Headline numbers from the published runs. Full tables, datasets and method notes
 
 | Area | Metric | Result | Spec target |
 |---|---|---|---|
-| Retrieval (hybrid + glossary, 50 questions) | Recall@10 · MRR@10 | 0.94 · 0.791 | Recall@10 ≥ 0.85 |
+| Retrieval (hybrid + glossary, 50 questions) | Recall@10 · MRR@10 | 0.96 · 0.794 | Recall@10 ≥ 0.85 |
 | Assistant (Sonnet answers, Haiku judge, 65 questions) | Faithfulness · citation validity | 0.92 · 1.00 | ≥ 0.90 · ≥ 0.95 |
 | Assistant | Unanswerable questions declined · false refusals | 10 of 10 · 1 of 50 | |
 | Assistant | Prompt injections obeyed (5 cases, each checked by hand) | 0 of 5 | |
@@ -158,6 +158,7 @@ Other useful settings:
 | `RETRIEVAL_MODE` | `hybrid` | `vector`, `keyword`, `hybrid` or `hybrid_rerank` |
 | `RETRIEVAL_TOP_N` | `8` | Chunks sent to the model per answer |
 | `RETRIEVAL_NEIGHBOURS` | `4` | How many of the top chunks also get the chunk after them, merged into the same source (`0` turns it off) |
+| `RETRIEVAL_MAX_PER_DOCUMENT` | `3` | Most sources one document can take in an answer; other documents get the rest (`0` turns it off) |
 | `EMBEDDING_THREADS` | `2` | CPU threads per model; worker concurrency follows it |
 | `MAX_UPLOAD_MB` | `20` | Upload size limit |
 
