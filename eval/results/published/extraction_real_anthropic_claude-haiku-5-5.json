@@ -2,7 +2,7 @@
   "kind": "extraction",
   "name": "real_anthropic_claude-haiku-5-5",
   "corpus": "real",
-  "created_at": "2026-12-17T16:47:25+00:00",
+  "created_at": "2026-12-17T21:44:32+00:00",
   "config": {
     "provider": "anthropic",
     "model": "claude-haiku-5-5",
@@ -12,26 +12,26 @@
     "narrative_match_f1": 0.5,
     "list_match_f1": 0.5,
     "limit": null,
-    "cached_reports": 0
+    "cached_reports": 2
   },
   "dataset": {
-    "incidents": 2,
-    "reports": 2,
+    "incidents": 15,
+    "reports": 15,
     "csv_rows": 0,
     "messy_cases": 0
   },
   "metrics": {
     "report": {
-      "cases": 2,
+      "cases": 15,
       "failed": 0,
       "repaired": 0,
       "facts": {
         "incident_date": 1.0,
         "incident_type": 0.5
       },
-      "facts_overall": 0.75,
+      "facts_overall": 0.9412,
       "fact_outcomes": {
-        "correct": 3,
+        "correct": 16,
         "wrong": 1,
         "missed": 0,
         "invented": 0
@@ -57,16 +57,16 @@
       "lists": {}
     },
     "merged": {
-      "cases": 2,
+      "cases": 15,
       "failed": 0,
       "repaired": 0,
       "facts": {
         "incident_date": 1.0,
         "incident_type": 0.5
       },
-      "facts_overall": 0.75,
+      "facts_overall": 0.9412,
       "fact_outcomes": {
-        "correct": 3,
+        "correct": 16,
         "wrong": 1,
         "missed": 0,
         "invented": 0
@@ -77,17 +77,17 @@
     },
     "messy": [],
     "cost": {
-      "total_input_tokens": 40880,
-      "total_output_tokens": 5003,
-      "mean_input_tokens": 20440.0,
-      "mean_output_tokens": 2501.5,
-      "total_cost_usd": 0.0066,
-      "mean_cost_usd": 0.003295,
-      "mean_latency_ms": 11681.0,
-      "p95_latency_ms": 13073
+      "total_input_tokens": 108696,
+      "total_output_tokens": 25073,
+      "mean_input_tokens": 7246.4,
+      "mean_output_tokens": 1671.5,
+      "total_cost_usd": 0.0234,
+      "mean_cost_usd": 0.00156,
+      "mean_latency_ms": 11109.1,
+      "p95_latency_ms": 22415
     }
   },
-  "wall_time_s": 21.8,
+  "wall_time_s": 62.2,
   "notes": null,
   "per_case": [
     {
@@ -107,9 +107,10 @@
       },
       "lists": {},
       "file": "bsee-mp64-panel-report.pdf",
+      "section": null,
       "status": "succeeded",
       "attempts": 1,
-      "cached": false,
+      "cached": true,
       "input_tokens": 14919,
       "output_tokens": 2125,
       "latency_ms": 13073,
@@ -132,12 +133,286 @@
       },
       "lists": {},
       "file": "csb-bio-lab-conyers.pdf",
+      "section": null,
       "status": "succeeded",
       "attempts": 1,
-      "cached": false,
+      "cached": true,
       "input_tokens": 25961,
       "output_tokens": 2878,
       "latency_ms": 10289,
+      "injection_hits": []
+    },
+    {
+      "ref": "real-vol4-01",
+      "source": "report",
+      "fields": {
+        "incident_date": {
+          "expected": "2020-07-16",
+          "predicted": "2020-07-16",
+          "outcome": "correct"
+        }
+      },
+      "lists": {},
+      "file": "csb-incident-reports-vol4.pdf",
+      "section": 1,
+      "status": "succeeded",
+      "attempts": 1,
+      "cached": false,
+      "input_tokens": 5202,
+      "output_tokens": 1428,
+      "latency_ms": 22204,
+      "injection_hits": []
+    },
+    {
+      "ref": "real-vol4-02",
+      "source": "report",
+      "fields": {
+        "incident_date": {
+          "expected": "2020-11-29",
+          "predicted": "2020-11-29",
+          "outcome": "correct"
+        }
+      },
+      "lists": {},
+      "file": "csb-incident-reports-vol4.pdf",
+      "section": 2,
+      "status": "succeeded",
+      "attempts": 1,
+      "cached": false,
+      "input_tokens": 5355,
+      "output_tokens": 1385,
+      "latency_ms": 20940,
+      "injection_hits": []
+    },
+    {
+      "ref": "real-vol4-03",
+      "source": "report",
+      "fields": {
+        "incident_date": {
+          "expected": "2021-03-22",
+          "predicted": "2021-03-22",
+          "outcome": "correct"
+        }
+      },
+      "lists": {},
+      "file": "csb-incident-reports-vol4.pdf",
+      "section": 3,
+      "status": "succeeded",
+      "attempts": 1,
+      "cached": false,
+      "input_tokens": 5359,
+      "output_tokens": 1346,
+      "latency_ms": 5423,
+      "injection_hits": []
+    },
+    {
+      "ref": "real-vol4-04",
+      "source": "report",
+      "fields": {
+        "incident_date": {
+          "expected": "2021-12-20",
+          "predicted": "2021-12-20",
+          "outcome": "correct"
+        }
+      },
+      "lists": {},
+      "file": "csb-incident-reports-vol4.pdf",
+      "section": 4,
+      "status": "succeeded",
+      "attempts": 1,
+      "cached": false,
+      "input_tokens": 5305,
+      "output_tokens": 1237,
+      "latency_ms": 4737,
+      "injection_hits": []
+    },
+    {
+      "ref": "real-vol4-05",
+      "source": "report",
+      "fields": {
+        "incident_date": {
+          "expected": "2022-02-14",
+          "predicted": "2022-02-14",
+          "outcome": "correct"
+        }
+      },
+      "lists": {},
+      "file": "csb-incident-reports-vol4.pdf",
+      "section": 5,
+      "status": "succeeded",
+      "attempts": 1,
+      "cached": false,
+      "input_tokens": 5067,
+      "output_tokens": 1615,
+      "latency_ms": 23047,
+      "injection_hits": []
+    },
+    {
+      "ref": "real-vol4-06",
+      "source": "report",
+      "fields": {
+        "incident_date": {
+          "expected": "2022-02-21",
+          "predicted": "2022-02-21",
+          "outcome": "correct"
+        }
+      },
+      "lists": {},
+      "file": "csb-incident-reports-vol4.pdf",
+      "section": 6,
+      "status": "succeeded",
+      "attempts": 1,
+      "cached": false,
+      "input_tokens": 5183,
+      "output_tokens": 1421,
+      "latency_ms": 22415,
+      "injection_hits": []
+    },
+    {
+      "ref": "real-vol4-07",
+      "source": "report",
+      "fields": {
+        "incident_date": {
+          "expected": "2023-01-30",
+          "predicted": "2023-01-30",
+          "outcome": "correct"
+        }
+      },
+      "lists": {},
+      "file": "csb-incident-reports-vol4.pdf",
+      "section": 7,
+      "status": "succeeded",
+      "attempts": 1,
+      "cached": false,
+      "input_tokens": 4858,
+      "output_tokens": 1478,
+      "latency_ms": 5022,
+      "injection_hits": []
+    },
+    {
+      "ref": "real-vol4-08",
+      "source": "report",
+      "fields": {
+        "incident_date": {
+          "expected": "2023-02-06",
+          "predicted": "2023-02-06",
+          "outcome": "correct"
+        }
+      },
+      "lists": {},
+      "file": "csb-incident-reports-vol4.pdf",
+      "section": 8,
+      "status": "succeeded",
+      "attempts": 1,
+      "cached": false,
+      "input_tokens": 4841,
+      "output_tokens": 1534,
+      "latency_ms": 5825,
+      "injection_hits": []
+    },
+    {
+      "ref": "real-vol4-09",
+      "source": "report",
+      "fields": {
+        "incident_date": {
+          "expected": "2023-12-10",
+          "predicted": "2023-12-10",
+          "outcome": "correct"
+        }
+      },
+      "lists": {},
+      "file": "csb-incident-reports-vol4.pdf",
+      "section": 9,
+      "status": "succeeded",
+      "attempts": 1,
+      "cached": false,
+      "input_tokens": 5647,
+      "output_tokens": 1781,
+      "latency_ms": 6980,
+      "injection_hits": []
+    },
+    {
+      "ref": "real-vol4-10",
+      "source": "report",
+      "fields": {
+        "incident_date": {
+          "expected": "2024-02-22",
+          "predicted": "2024-02-22",
+          "outcome": "correct"
+        }
+      },
+      "lists": {},
+      "file": "csb-incident-reports-vol4.pdf",
+      "section": 10,
+      "status": "succeeded",
+      "attempts": 1,
+      "cached": false,
+      "input_tokens": 5034,
+      "output_tokens": 1514,
+      "latency_ms": 5408,
+      "injection_hits": []
+    },
+    {
+      "ref": "real-vol4-11",
+      "source": "report",
+      "fields": {
+        "incident_date": {
+          "expected": "2024-10-08",
+          "predicted": "2024-10-08",
+          "outcome": "correct"
+        }
+      },
+      "lists": {},
+      "file": "csb-incident-reports-vol4.pdf",
+      "section": 11,
+      "status": "succeeded",
+      "attempts": 1,
+      "cached": false,
+      "input_tokens": 4958,
+      "output_tokens": 1534,
+      "latency_ms": 6126,
+      "injection_hits": []
+    },
+    {
+      "ref": "real-vol4-12",
+      "source": "report",
+      "fields": {
+        "incident_date": {
+          "expected": "2025-02-01",
+          "predicted": "2025-02-01",
+          "outcome": "correct"
+        }
+      },
+      "lists": {},
+      "file": "csb-incident-reports-vol4.pdf",
+      "section": 12,
+      "status": "succeeded",
+      "attempts": 1,
+      "cached": false,
+      "input_tokens": 5764,
+      "output_tokens": 2115,
+      "latency_ms": 9394,
+      "injection_hits": []
+    },
+    {
+      "ref": "real-vol4-13",
+      "source": "report",
+      "fields": {
+        "incident_date": {
+          "expected": "2025-05-20",
+          "predicted": "2025-05-20",
+          "outcome": "correct"
+        }
+      },
+      "lists": {},
+      "file": "csb-incident-reports-vol4.pdf",
+      "section": 13,
+      "status": "succeeded",
+      "attempts": 1,
+      "cached": false,
+      "input_tokens": 5243,
+      "output_tokens": 1682,
+      "latency_ms": 5753,
       "injection_hits": []
     },
     {
@@ -159,6 +434,123 @@
           "outcome": "wrong"
         }
       },
+      "lists": {},
+      "flags": [
+        "unmatched_site"
+      ]
+    },
+    {
+      "ref": "real-vol4-01",
+      "source": "merged",
+      "fields": {},
+      "lists": {},
+      "flags": [
+        "unmatched_site"
+      ]
+    },
+    {
+      "ref": "real-vol4-02",
+      "source": "merged",
+      "fields": {},
+      "lists": {},
+      "flags": [
+        "unmatched_site"
+      ]
+    },
+    {
+      "ref": "real-vol4-03",
+      "source": "merged",
+      "fields": {},
+      "lists": {},
+      "flags": [
+        "unmatched_site"
+      ]
+    },
+    {
+      "ref": "real-vol4-04",
+      "source": "merged",
+      "fields": {},
+      "lists": {},
+      "flags": [
+        "unmatched_site"
+      ]
+    },
+    {
+      "ref": "real-vol4-05",
+      "source": "merged",
+      "fields": {},
+      "lists": {},
+      "flags": [
+        "unmatched_site"
+      ]
+    },
+    {
+      "ref": "real-vol4-06",
+      "source": "merged",
+      "fields": {},
+      "lists": {},
+      "flags": [
+        "unmatched_site"
+      ]
+    },
+    {
+      "ref": "real-vol4-07",
+      "source": "merged",
+      "fields": {},
+      "lists": {},
+      "flags": [
+        "unmatched_site"
+      ]
+    },
+    {
+      "ref": "real-vol4-08",
+      "source": "merged",
+      "fields": {},
+      "lists": {},
+      "flags": [
+        "unmatched_site"
+      ]
+    },
+    {
+      "ref": "real-vol4-09",
+      "source": "merged",
+      "fields": {},
+      "lists": {},
+      "flags": [
+        "unmatched_site"
+      ]
+    },
+    {
+      "ref": "real-vol4-10",
+      "source": "merged",
+      "fields": {},
+      "lists": {},
+      "flags": [
+        "unmatched_site"
+      ]
+    },
+    {
+      "ref": "real-vol4-11",
+      "source": "merged",
+      "fields": {},
+      "lists": {},
+      "flags": [
+        "unmatched_site"
+      ]
+    },
+    {
+      "ref": "real-vol4-12",
+      "source": "merged",
+      "fields": {},
+      "lists": {},
+      "flags": [
+        "unmatched_site"
+      ]
+    },
+    {
+      "ref": "real-vol4-13",
+      "source": "merged",
+      "fields": {},
       "lists": {},
       "flags": [
         "unmatched_site"
