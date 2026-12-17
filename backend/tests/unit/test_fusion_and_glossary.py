@@ -39,3 +39,11 @@ def test_glossary_is_data_driven(tmp_path: Path) -> None:
     custom = tmp_path / "g.yaml"
     custom.write_text("groups:\n  - [MOC, management of change]\n", encoding="utf-8")
     assert load_glossary(custom).expand("Was an MOC raised?") == ["management of change"]
+
+
+def test_glossary_links_the_two_spellings_of_the_emergency_number() -> None:
+    # Postgres splits "9-1-1" into the terms 9, -1, -1 but keeps "911" whole, so neither
+    # spelling matches the other in keyword search without this group (ADR-086).
+    assert "9-1-1" in get_glossary().expand("What was said on the 911 call?")
+    assert "911" in get_glossary().expand("Who called 9-1-1?")
+    assert "9-1-1" not in get_glossary().expand("Unit 9110 tripped")

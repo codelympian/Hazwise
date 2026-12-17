@@ -152,6 +152,33 @@ async def test_glossary_expansion_lets_keyword_search_match_acronyms(
     assert "lockout tagout" in with_expansion.expanded_terms
 
 
+EMERGENCY_CALL_REPORT = b"""Incident Report IR-9200
+=======================
+
+Site: Alpha Site (fictional)
+
+1. Sequence of Events
+
+The shift operator called 9-1-1 at approximately 05:10 and reported smoke from the store.
+"""
+
+
+async def test_a_question_saying_911_finds_a_report_saying_9_1_1(
+    session: AsyncSession, corpus: tuple[OrgContext, OrgContext], embedder: FastEmbedProvider
+) -> None:
+    org_a, _ = corpus
+    await _ingest(session, org_a, "ir-9200.txt", EMERGENCY_CALL_REPORT, embedder)
+    # The report spells it "9-1-1", which Postgres splits into 9, -1, -1. The other words
+    # aren't in the report, so only the number can match.
+    query = "What did the 911 dispatcher hear?"
+    without = await _retriever(
+        session, org_a, embedder, None, "keyword", query_expansion=False
+    ).retrieve(query)
+    with_expansion = await _retriever(session, org_a, embedder, None, "keyword").retrieve(query)
+    assert "ir-9200.txt" not in {c.filename for c in without.chunks}
+    assert with_expansion.chunks[0].filename == "ir-9200.txt"
+
+
 async def test_metadata_filters_are_applied_in_sql(
     session: AsyncSession, corpus: tuple[OrgContext, OrgContext], embedder: FastEmbedProvider
 ) -> None:

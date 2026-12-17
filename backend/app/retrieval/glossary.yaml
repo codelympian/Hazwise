@@ -27,3 +27,5 @@ groups:
   - [standby attendant, hole watch, attendant]
   - [lift plan, lifting plan]
   - [test before touch, test-before-touch, prove dead]
+  # Postgres splits "9-1-1" into the terms 9, -1, -1 but keeps "911" whole (ADR-086).
+  - ["9-1-1", "911"]
