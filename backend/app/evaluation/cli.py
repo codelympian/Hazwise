@@ -227,7 +227,8 @@ def run_rewrite(publish: bool) -> None:
         print("FAIL: --publish needs a real provider.", file=sys.stderr)
         raise SystemExit(2)
     print(f"Rewrite eval with {provider.name} (fast={provider.model_for('fast')}) ...", flush=True)
-    report = asyncio.run(run_rewrite_eval(provider, publish))
+    history = get_settings().assistant_history_messages
+    report = asyncio.run(run_rewrite_eval(provider, publish, history_messages=history))
     print(json.dumps(report["metrics"], indent=2))
     if publish and report["publish_blockers"]:
         print("FAIL: not published: " + "; ".join(report["publish_blockers"]), file=sys.stderr)

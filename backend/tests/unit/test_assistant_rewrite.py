@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 
 from app.assistant import service as service_module
+from app.assistant.prompt import REWRITE_ANSWER_CHARS, rewrite_messages
 from app.assistant.service import (
     MAX_QUERY_CHARS,
     AssistantService,
@@ -167,3 +168,16 @@ async def test_a_good_rewrite_logs_no_failure(monkeypatch: pytest.MonkeyPatch) -
     query, flags = await AssistantService(provider).rewrite_query(FOLLOW_UP, HISTORY, [])
     assert (query, flags) == ("IR-0005 Northmoor wind speed during the lift", [])
     assert "assistant.rewrite_failed" not in [event for event, _ in recorder.events]
+
+
+def test_the_rewrite_sees_only_the_start_of_each_earlier_answer() -> None:
+    # The rewrite needs the topic, not the whole answer; long answer text is what pulls
+    # it towards one document (ADR-085). Earlier questions are short and kept whole.
+    question = "What happened in IR-0005? " + "q" * 900
+    reply = "IR-0005 was a crane lift. " + "a" * 2000
+    prompt = rewrite_messages(
+        "And the wind?", [ChatMessage("user", question), ChatMessage("assistant", reply)]
+    )[0].content
+    assert f"USER: {question}\n" in prompt
+    assert f"ASSISTANT: {reply[:REWRITE_ANSWER_CHARS]}\n" in prompt
+    assert reply[: REWRITE_ANSWER_CHARS + 1] not in prompt

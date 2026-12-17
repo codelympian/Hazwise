@@ -23,6 +23,7 @@ from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.assistant.prompt import recent_turns
 from app.assistant.service import (
     AnswerDone,
     AnswerOutcome,
@@ -144,8 +145,8 @@ def _history(messages: Sequence[Message], limit: int) -> list[ChatMessage]:
             and reply.answer_status != AnswerStatus.ERROR
         ):
             pairs.append((question, reply))
-    keep = pairs[-(limit // 2) :] if limit >= 2 else []
-    return [ChatMessage(m.role, m.content) for pair in keep for m in pair]  # type: ignore[arg-type]
+    turns = [ChatMessage(m.role, m.content) for pair in pairs for m in pair]  # type: ignore[arg-type]
+    return recent_turns(turns, limit)
 
 
 def _sse(event: str, payload: BaseModel) -> str:
