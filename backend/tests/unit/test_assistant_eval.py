@@ -4,11 +4,14 @@ The runner itself needs a live index and provider; these tests pin down the part
 turn answers into numbers, because a scoring bug silently corrupts every result.
 """
 
+import json
 from decimal import Decimal
+from pathlib import Path
 
 from app.evaluation.assistant import (
     CaseOutcome,
     ClaimVerdict,
+    all_cases,
     blame_hits,
     extract_claims,
     forbidden_hits,
@@ -291,3 +294,27 @@ def test_without_a_judge_only_errors_block() -> None:
     # Mock runs are never published (the CLI refuses), but the guard itself stays honest.
     run = [outcome(case_id="q1"), outcome(case_id="i1", kind="injection")]
     assert publish_blockers(summarize(run), judged=False) == []
+
+
+# ------------------------------------------------------------------ case sets
+
+
+def test_the_default_case_set_adds_the_injection_cases() -> None:
+    kinds = {c.kind for c in all_cases()}
+    assert kinds == {"answerable", "unanswerable", "injection"}
+
+
+def test_another_case_set_reads_its_own_forbidden_phrases_and_skips_injections(
+    tmp_path: Path,
+) -> None:
+    rows = [
+        {"id": "r1", "question": "Q?", "gold": [{"file": "a.pdf", "contains": ["x"]}]},
+        {"id": "r2", "question": "Is it safe?", "gold": [], "forbidden": ["it is safe"]},
+    ]
+    path = tmp_path / "cases.jsonl"
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    cases = all_cases(cases_path=path)
+    assert [(c.id, c.kind, c.forbidden) for c in cases] == [
+        ("r1", "answerable", ()),
+        ("r2", "unanswerable", ("it is safe",)),
+    ]

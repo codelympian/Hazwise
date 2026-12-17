@@ -14,8 +14,40 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CASES = REPO_ROOT / "eval" / "retrieval_cases.jsonl"
 CORPUS_ROOT = REPO_ROOT / "data" / "synthetic"
+# Real public reports: downloaded by scripts/download_real.py, never committed (ADR-084).
+REAL_CORPUS = REPO_ROOT / "data" / "real"
+REAL_LABELS = REPO_ROOT / "eval" / "real"
+_SUPPORTED = frozenset({".pdf", ".docx", ".txt", ".csv"})  # FileType, without the model import
 
 _SPACES = re.compile(r"\s+")
+
+
+def is_synthetic_corpus(corpus: Path) -> bool:
+    return corpus.resolve() == CORPUS_ROOT.resolve()
+
+
+def repo_path(path: Path) -> str:
+    """`path` relative to the repo, with forward slashes, as result files record it."""
+    return path.resolve().relative_to(REPO_ROOT).as_posix()
+
+
+def corpus_files(corpus: Path) -> list[str]:
+    """The files an eval index is built from, as paths relative to `corpus`.
+
+    The synthetic corpus lists org A's files in its manifest. Any other folder (the real
+    documents) uses every supported file in it, hidden files left out.
+    """
+    manifest = corpus / "manifest.json"
+    if manifest.exists():
+        entries = json.loads(manifest.read_text(encoding="utf-8"))
+        return [entry["path"] for entry in entries if entry["org"] == "A"]
+    return sorted(
+        path.relative_to(corpus).as_posix()
+        for path in corpus.rglob("*")
+        if path.is_file()
+        and path.suffix.lower() in _SUPPORTED
+        and not any(part.startswith(".") for part in path.relative_to(corpus).parts)
+    )
 
 
 def normalize(text: str) -> str:

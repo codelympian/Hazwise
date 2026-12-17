@@ -42,7 +42,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from app.db.models.document import FileType
-from app.evaluation.dataset import CORPUS_ROOT, REPO_ROOT
+from app.evaluation.dataset import CORPUS_ROOT, REPO_ROOT, repo_path
 from app.incidents.csv_import import INCIDENT_LOG_COLUMNS, IncidentLogRow, parse_incident_log
 from app.incidents.extract import (
     PROMPT_VERSION,
@@ -105,8 +105,11 @@ class GroundTruth:
     org: str
     values: dict[str, Any]  # keyed by extraction field; lists are lists of strings
     messy: tuple[str, ...]
-    report_file: str | None  # path under data/synthetic
+    report_file: str | None  # path under the corpus (data/synthetic by default)
     in_csv: bool
+    # Only these fields are scored. None: all of them. Hand-labelled real reports set it,
+    # so a field nobody labelled isn't counted as an invented value (ADR-084).
+    scored: tuple[str, ...] | None = None
 
 
 def load_ground_truth(path: Path = GROUND_TRUTH) -> list[GroundTruth]:
@@ -130,6 +133,7 @@ def load_ground_truth(path: Path = GROUND_TRUTH) -> list[GroundTruth]:
                 messy=tuple(row.get("messy", [])),
                 report_file=next((f for f in files if not f.endswith(".csv")), None),
                 in_csv=any(f.endswith("incident_log.csv") for f in files),
+                scored=tuple(row["scored"]) if "scored" in row else None,
             )
         )
     return truth
@@ -221,6 +225,9 @@ def score_case(gt: GroundTruth, predicted: dict[str, Any], source: Source) -> di
     else:
         fields = (*FACT_FIELDS, *NARRATIVE_FIELDS)
         lists = MERGED_LISTS if source == "merged" else LIST_FIELDS
+    if gt.scored is not None:
+        fields = tuple(f for f in fields if f in gt.scored)
+        lists = tuple(f for f in lists if f in gt.scored)
     record: dict[str, Any] = {"ref": gt.ref, "source": source, "fields": {}, "lists": {}}
     for name in fields:
         want, got = gt.values.get(name), predicted.get(name)
@@ -364,6 +371,10 @@ def _cost_summary(outcomes: Sequence[ExtractionOutcome]) -> dict[str, Any]:
 
 
 def site_normaliser(org: str) -> SiteNormaliser:
+    """The demo org's sites for a synthetic incident; no sites (the site as written) for
+    an org outside the demo, such as the real reports."""
+    if org not in _ORG_SLUGS:
+        return SiteNormaliser([])
     demo = next(o for o in DEMO_ORGS if o.slug == _ORG_SLUGS[org])
     return SiteNormaliser(
         [SiteRef(uuid.uuid5(uuid.NAMESPACE_URL, s.name), s.name, s.aliases) for s in demo.sites]
@@ -440,11 +451,15 @@ class _ReportRun:
 
 
 async def _extract(
-    provider: LLMProvider, gt: GroundTruth, use_cache: bool, gate: asyncio.Semaphore
+    provider: LLMProvider,
+    gt: GroundTruth,
+    use_cache: bool,
+    gate: asyncio.Semaphore,
+    corpus: Path = CORPUS_ROOT,
 ) -> _ReportRun:
     if gt.report_file is None:
         raise ValueError(f"{gt.ref} has no report file to extract")
-    text, title = await asyncio.to_thread(document_inputs, CORPUS_ROOT / gt.report_file)
+    text, title = await asyncio.to_thread(document_inputs, corpus / gt.report_file)
     cacheable = use_cache and provider.name != "mock"
     path = _cache_path(provider, title, text)
     if cacheable and path.exists():
@@ -502,18 +517,25 @@ def _spread(reports: list[GroundTruth], limit: int) -> list[GroundTruth]:
 
 
 async def run_extraction_eval(
-    provider: LLMProvider, *, publish: bool, limit: int | None = None, use_cache: bool = True
+    provider: LLMProvider,
+    *,
+    publish: bool,
+    limit: int | None = None,
+    use_cache: bool = True,
+    truth_path: Path = GROUND_TRUTH,
+    corpus: Path = CORPUS_ROOT,
 ) -> dict[str, Any]:
-    from app.evaluation.retrieval import write_report  # heavy imports; only when running
+    # Heavy imports; only when running.
+    from app.evaluation.retrieval import corpus_label, report_name, write_report
     from app.incidents.service import CSV_PROMPT_VERSION
 
     started = time.perf_counter()
-    truth = load_ground_truth()
+    truth = load_ground_truth(truth_path)
     reports = [g for g in truth if g.report_file]
     if limit is not None:
         reports = _spread(reports, limit)
     gate = asyncio.Semaphore(CONCURRENCY)
-    runs = await asyncio.gather(*(_extract(provider, g, use_cache, gate) for g in reports))
+    runs = await asyncio.gather(*(_extract(provider, g, use_cache, gate, corpus) for g in reports))
     extracted = {run.gt.ref: run for run in runs}
     per_case: list[dict[str, Any]] = []
 
@@ -546,8 +568,8 @@ async def run_extraction_eval(
         per_case.append(record)
 
     # CSV rows (importer).
-    rows = _csv_rows()
     csv_truth = [g for g in truth if g.in_csv]
+    rows = _csv_rows() if csv_truth else {}  # the real reports have no incident log
     csv_records = []
     csv_failed = 0
     for gt in csv_truth:
@@ -586,11 +608,15 @@ async def run_extraction_eval(
     model = provider.model_for("fast")
     report = {
         "kind": "extraction",
-        "name": "mock" if provider.name == "mock" else f"{provider.name}_{model}",
+        "name": report_name(
+            "mock" if provider.name == "mock" else f"{provider.name}_{model}", corpus
+        ),
+        "corpus": corpus_label(corpus),
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "config": {
             "provider": provider.name,
             "model": model,
+            "ground_truth": repo_path(truth_path),
             "prompt_version": PROMPT_VERSION,
             "csv_importer_version": CSV_PROMPT_VERSION,
             "narrative_match_f1": NARRATIVE_MATCH,

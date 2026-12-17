@@ -6,8 +6,10 @@ from pathlib import Path
 import pytest
 
 from app.embeddings.fastembed_provider import FastEmbedProvider
-from app.evaluation.dataset import CORPUS_ROOT, GoldRef, load_cases
+from app.evaluation.dataset import CORPUS_ROOT, GoldRef, corpus_files, load_cases
+from app.evaluation.index import ChunkSettings, index_slug
 from app.evaluation.metrics import QueryOutcome, hit_at_k, recall_at_k, reciprocal_rank, summarize
+from app.evaluation.retrieval import headline_outcomes
 from app.ingestion.chunker import Chunker, ChunkingConfig
 from app.ingestion.pipeline import analyze
 from app.ingestion.validate import validate_upload
@@ -47,6 +49,32 @@ def test_gold_matching_is_by_file_and_normalized_anchor_text() -> None:
     )
     assert not ref.matches("other.pdf", "alarm set at 10% LEL")
     assert not ref.matches("sp-01.pdf", "alarm set at 20% LEL")
+
+
+def test_a_corpus_without_a_manifest_uses_every_supported_file(tmp_path: Path) -> None:
+    for name in ("b.txt", "a.pdf", "notes.md", "sub/c.docx", ".hidden.pdf"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_bytes(b"x")
+    assert corpus_files(tmp_path) == ["a.pdf", "b.txt", "sub/c.docx"]
+
+
+def test_the_synthetic_corpus_uses_its_manifest_org_a_files() -> None:
+    manifest = json.loads((CORPUS_ROOT / "manifest.json").read_text(encoding="utf-8"))
+    assert corpus_files(CORPUS_ROOT) == [e["path"] for e in manifest if e["org"] == "A"]
+
+
+def test_another_corpus_gets_its_own_eval_org(tmp_path: Path) -> None:
+    # The synthetic slug must not change, or the cached eval index would be rebuilt.
+    assert index_slug(ChunkSettings(), CORPUS_ROOT) == "eval-t400-o12"
+    assert index_slug(ChunkSettings(), tmp_path / "real") == "eval-real-t400-o12"
+
+
+def test_known_limitations_are_left_out_of_the_headline_metrics() -> None:
+    outcomes = [
+        QueryOutcome("a", ("x",), [True], n_gold=1, latency_ms=1),
+        QueryOutcome("k", ("known_limitation",), [False], n_gold=1, latency_ms=1),
+    ]
+    assert [o.case_id for o in headline_outcomes(outcomes)] == ["a"]
 
 
 def test_dataset_has_50_answerable_and_10_unanswerable_with_a_jargon_subset() -> None:

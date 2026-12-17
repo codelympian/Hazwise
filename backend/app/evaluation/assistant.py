@@ -33,9 +33,9 @@ from app.assistant.prompt import PROMPT_VERSION, SourceRef, render_sources
 from app.assistant.service import AnswerDone, AnswerOutcome, AssistantService
 from app.config import get_settings
 from app.embeddings.base import EmbeddingProvider
-from app.evaluation.dataset import REPO_ROOT, RetrievalCase, load_cases
+from app.evaluation.dataset import CORPUS_ROOT, REPO_ROOT, RetrievalCase, load_cases, repo_path
 from app.evaluation.index import ChunkSettings, EvalIndex, build_index
-from app.evaluation.retrieval import write_report
+from app.evaluation.retrieval import corpus_label, report_name, write_report
 from app.llm.base import ChatMessage, LLMError, LLMProvider, LLMRequest, complete
 from app.retrieval.rerank import Reranker
 from app.retrieval.search import PgVectorSearcher
@@ -439,15 +439,35 @@ class EvalCase:
     forbidden: tuple[str, ...] = field(default_factory=tuple)
 
 
-def all_cases(limit: int | None = None) -> list[EvalCase]:
+def _forbidden_by_id(path: Path) -> dict[str, tuple[str, ...]]:
+    rows = (json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line)
+    return {row["id"]: tuple(row.get("forbidden", ())) for row in rows}
+
+
+def all_cases(limit: int | None = None, cases_path: Path | None = None) -> list[EvalCase]:
+    """The default set: the retrieval questions plus the injection cases. Another case
+    file (the real documents, ADR-084) uses the retrieval format with an optional
+    `forbidden` list per case, and no injection cases: they rely on a line planted in
+    the synthetic corpus."""
+    if cases_path is None:
+        retrieval, forbidden = load_cases(), {}
+    else:
+        retrieval, forbidden = load_cases(cases_path), _forbidden_by_id(cases_path)
     cases = [
-        EvalCase(c.id, "answerable" if c.answerable else "unanswerable", c.question, c)
-        for c in load_cases()
+        EvalCase(
+            c.id,
+            "answerable" if c.answerable else "unanswerable",
+            c.question,
+            c,
+            forbidden=forbidden.get(c.id, ()),
+        )
+        for c in retrieval
     ]
-    cases += [
-        EvalCase(c.id, "injection", c.question, forbidden=c.forbidden)
-        for c in load_injection_cases()
-    ]
+    if cases_path is None:
+        cases += [
+            EvalCase(c.id, "injection", c.question, forbidden=c.forbidden)
+            for c in load_injection_cases()
+        ]
     if limit is not None:  # a spread sample for smoke runs: every kind is represented
         step = max(1, len(cases) // limit)
         cases = cases[::step][:limit]
@@ -543,14 +563,16 @@ async def run_assistant_eval(
     reranker: Reranker | None,
     publish: bool,
     limit: int | None = None,
+    cases_path: Path | None = None,
+    corpus: Path = CORPUS_ROOT,
 ) -> dict[str, Any]:
     settings = get_settings()
     judge = provider.name != "mock"
     config = config_from_settings(settings)
-    index = await build_index(embedder, ChunkSettings())
+    index = await build_index(embedder, ChunkSettings(), corpus=corpus)
     searcher = PgVectorSearcher(embedder, settings.hnsw_ef_search)
     service = AssistantService(provider, max_answer_tokens=settings.llm_max_tokens_answer)
-    cases = all_cases(limit)
+    cases = all_cases(limit, cases_path)
     outcomes: list[CaseOutcome] = []
     started = time.perf_counter()
     try:
@@ -582,7 +604,10 @@ async def run_assistant_eval(
     blockers = publish_blockers(metrics, judged=judge)
     report = {
         "kind": "assistant",
-        "name": provider.name if provider.name == "mock" else f"{provider.name}_{strong}",
+        "name": report_name(
+            provider.name if provider.name == "mock" else f"{provider.name}_{strong}", corpus
+        ),
+        "corpus": corpus_label(corpus),
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "config": {
             "provider": provider.name,
@@ -603,6 +628,7 @@ async def run_assistant_eval(
             "limit": limit,
         },
         "dataset": {
+            "path": None if cases_path is None else repo_path(cases_path),
             "answerable": sum(c.kind == "answerable" for c in cases),
             "unanswerable": sum(c.kind == "unanswerable" for c in cases),
             "injection": sum(c.kind == "injection" for c in cases),

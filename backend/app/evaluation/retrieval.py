@@ -4,6 +4,7 @@ import hashlib
 import json
 import time
 import uuid
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -11,7 +12,13 @@ from typing import Any
 
 from app.config import get_settings
 from app.embeddings.base import EmbeddingProvider
-from app.evaluation.dataset import DEFAULT_CASES, REPO_ROOT, RetrievalCase
+from app.evaluation.dataset import (
+    CORPUS_ROOT,
+    DEFAULT_CASES,
+    REPO_ROOT,
+    RetrievalCase,
+    is_synthetic_corpus,
+)
 from app.evaluation.index import ChunkSettings, EvalIndex, build_index
 from app.evaluation.metrics import QueryOutcome, latency_summary, score_separation, summarize
 from app.retrieval.rerank import Reranker
@@ -57,6 +64,16 @@ SUITES: dict[str, list[Experiment]] = {
     ],
 }
 
+# Real public reports (ADR-084): the production setup against the reranked ones (item 10).
+SUITES["real"] = [
+    Experiment("hybrid", "hybrid"),
+    Experiment("hybrid_rerank10", "hybrid_rerank", rerank_candidates=10),
+    Experiment("hybrid_rerank20", "hybrid_rerank", rerank_candidates=20),
+    Experiment(
+        "hybrid_rerank20_len512", "hybrid_rerank", rerank_candidates=20, rerank_max_tokens=512
+    ),
+]
+
 # Hypothesis test (ADR-030): does the 256-token rerank cap cause the drop on 400-token chunks?
 SUITES["rerank_length"] = [
     Experiment(
@@ -65,6 +82,24 @@ SUITES["rerank_length"] = [
 ]
 
 _TAGS = ("procedure", "permit", "jsa", "incident", "log", "jargon", "paraphrase")
+# A case the app is known not to handle yet: reported on its own, kept out of the headline.
+KNOWN_LIMITATION = "known_limitation"
+
+
+def headline_outcomes(outcomes: Sequence[QueryOutcome]) -> list[QueryOutcome]:
+    return [o for o in outcomes if KNOWN_LIMITATION not in o.tags]
+
+
+def corpus_label(corpus: Path) -> str:
+    """ "synthetic" for the default corpus, else the folder name (e.g. "real")."""
+    return "synthetic" if is_synthetic_corpus(corpus) else corpus.name
+
+
+def report_name(name: str, corpus: Path) -> str:
+    """Report names carry the corpus, so a real-document run never overwrites a synthetic
+    result file."""
+    label = corpus_label(corpus)
+    return name if label == "synthetic" else f"{label}_{name}"
 
 
 async def run_experiment(
@@ -133,11 +168,17 @@ def build_report(
     vector_searcher: VectorSearcher,
     reranker: Reranker | None,
     cases_path: Path,
+    corpus: Path = CORPUS_ROOT,
 ) -> dict[str, Any]:
-    by_tag = {tag: summarize([o for o in outcomes if tag in o.tags]) for tag in _TAGS}
+    tags = (
+        (*_TAGS, KNOWN_LIMITATION) if any(KNOWN_LIMITATION in o.tags for o in outcomes) else _TAGS
+    )
+    by_tag = {tag: summarize([o for o in outcomes if tag in o.tags]) for tag in tags}
+    headline = headline_outcomes(outcomes)
     return {
         "kind": "retrieval",
-        "name": experiment.name,
+        "name": report_name(experiment.name, corpus),
+        "corpus": corpus_label(corpus),
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "config": {
             **{k: v for k, v in asdict(experiment).items() if k != "chunking"},
@@ -158,13 +199,14 @@ def build_report(
         "dataset": {
             "path": str(cases_path.relative_to(REPO_ROOT)).replace("\\", "/"),
             "sha256": hashlib.sha256(cases_path.read_bytes()).hexdigest()[:16],
-            "answerable": sum(o.answerable for o in outcomes),
-            "unanswerable": sum(not o.answerable for o in outcomes),
+            "answerable": sum(o.answerable for o in headline),
+            "unanswerable": sum(not o.answerable for o in headline),
+            "known_limitations": len(outcomes) - len(headline),
         },
-        "metrics": summarize(outcomes),
+        "metrics": summarize(headline),
         "by_tag": by_tag,
         "latency": latency_summary(outcomes),
-        "score_separation": score_separation(outcomes),
+        "score_separation": score_separation(headline),
         "per_query": [
             {
                 "id": o.case_id,
@@ -201,6 +243,7 @@ async def run_suite(
     reranker: Reranker | None,
     publish: bool,
     cases_path: Path = DEFAULT_CASES,
+    corpus: Path = CORPUS_ROOT,
 ) -> list[dict[str, Any]]:
     from app.evaluation.dataset import load_cases
 
@@ -210,11 +253,13 @@ async def run_suite(
     reports = []
     for experiment in SUITES[suite]:
         if experiment.chunking not in indexes:
-            indexes[experiment.chunking] = await build_index(embedder, experiment.chunking)
+            indexes[experiment.chunking] = await build_index(
+                embedder, experiment.chunking, corpus=corpus
+            )
         index = indexes[experiment.chunking]
         print(f"Running {experiment.name} ({len(cases)} questions) ...", flush=True)
         outcomes = await run_experiment(experiment, index, cases, searcher, reranker)
-        report = build_report(experiment, outcomes, index, searcher, reranker, cases_path)
+        report = build_report(experiment, outcomes, index, searcher, reranker, cases_path, corpus)
         path = write_report(report, publish)
         m = report["metrics"]
         print(
