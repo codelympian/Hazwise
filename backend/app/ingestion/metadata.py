@@ -44,17 +44,36 @@ _DATE_FORMATS = (
 )
 _SEVERITY_IN_TEXT = re.compile(r"\bseverity\b[^.\n]{0,25}?\b([1-5])\b", re.IGNORECASE)
 
+# A title naming a procedure *about* investigating or reporting ("Incident Investigation
+# Procedure", "Near Miss Reporting Procedure") is a procedure, though it also matches the
+# incident and near-miss rules below. Checked on the title only: a report's body may cite
+# "the incident reporting procedure" without being one.
+_PROCEDURE_TITLE = re.compile(
+    r"\b(investigation|reporting) (procedure|process|standard|guideline|policy)\b", re.I
+)
+
 # Ordered: the first matching rule wins.
 _DOC_TYPE_RULES: list[tuple[re.Pattern[str], DocType]] = [
     (re.compile(r"near[\s-]?miss", re.I), DocType.NEAR_MISS),
     (
-        re.compile(r"incident (report|investigation)|investigation report", re.I),
+        re.compile(r"(incident|accident) (report|investigation)|investigation report", re.I),
         DocType.INCIDENT_REPORT,
     ),
     (re.compile(r"job (safety|hazard) analysis|\bJSA\b|\bJHA\b", re.I), DocType.JSA),
     (re.compile(r"corrective action", re.I), DocType.CORRECTIVE_ACTION_LOG),
     (re.compile(r"permit[\s-]to[\s-]work|\bpermit\b|isolation certificate", re.I), DocType.PERMIT),
     (re.compile(r"procedure|standard operating|\bSOP\b|work instruction", re.I), DocType.PROCEDURE),
+    # Regulator and board reports ("Investigation of March 25, 2022, ... Fatality") use
+    # neither "incident report" nor "investigation report". This wording is broad, so it
+    # comes after permits and procedures, which may describe how to investigate a fire.
+    (
+        re.compile(
+            r"investigation (of|into)\b[^\n]{0,80}?\b(fatalit|death|incident|accident|injur"
+            r"|explosion|fire|release|collapse|spill)",
+            re.I,
+        ),
+        DocType.INCIDENT_REPORT,
+    ),
     (re.compile(r"incident log|incident register", re.I), DocType.INCIDENT_LOG),
 ]
 
@@ -189,6 +208,8 @@ def _doc_type(
             return _field(DocType.CORRECTIVE_ACTION_LOG.value, "inferred", "CSV columns")
         if "incident" in columns or "severity" in columns:
             return _field(DocType.INCIDENT_LOG.value, "inferred", "CSV columns")
+    if match := _PROCEDURE_TITLE.search(title):
+        return _field(DocType.PROCEDURE.value, "inferred", f"title: {match.group(0)}")
     haystack = f"{title}\n{text[:600]}"
     for pattern, doc_type in _DOC_TYPE_RULES:
         if match := pattern.search(haystack):
