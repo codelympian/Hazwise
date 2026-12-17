@@ -10,9 +10,11 @@ from typing import Any
 
 import pytest
 from arq.worker import Retry
+from httpx import AsyncClient
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
 from app.db.models import (
     CorrectiveAction,
     Document,
@@ -28,7 +30,8 @@ from app.llm.base import LLMError, LLMRejectedError, LLMRequest, StreamEvent, Ti
 from app.llm.mock import MockProvider
 from app.worker.extract import extract_incidents
 from app.worker.ingest import ingest_document
-from tests.integration.corpus import CORPUS, ingest_corpus_file
+from tests.helpers import login
+from tests.integration.corpus import CORPUS, ingest_bytes, ingest_corpus_file
 
 _ingest = ingest_corpus_file
 
@@ -321,3 +324,52 @@ async def test_a_rejected_request_fails_without_retrying(
     assert await extract_incidents({"embedder": embedder, "job_try": 1}, str(doc.id)) == "failed"
     failure = (await session.execute(select(IncidentExtraction))).scalar_one()
     assert failure.status == "failed" and "rejected the request" in (failure.error or "")
+
+
+# Several short accounts with no report header: the extraction comes back blank.
+_MULTI_INCIDENT = (
+    b"Incident Reports, Volume 4\n\n"
+    b"This volume collects short accounts of several unrelated events at different companies.\n\n"
+    b"At a chemical plant a worker opened a valve on the wrong line and ammonia escaped.\n\n"
+    b"At a steel mill a corroded pipe failed and released hot water onto a walkway.\n"
+)
+
+
+async def test_a_blank_extraction_creates_no_incident_and_is_not_repeated(
+    session: AsyncSession, embedder: FastEmbedProvider, mock: MockProvider
+) -> None:
+    # Real-document brief item 6: a 13-incident volume produced one blank "Incident".
+    doc = await ingest_bytes(session, embedder, "incident_reports_vol4.txt", _MULTI_INCIDENT)
+    assert (await session.get(Document, doc.id)).doc_type == "incident_report"  # type: ignore[union-attr]
+
+    result = await extract_document(doc.id, provider=mock, embedder=embedder)
+    assert result.status == "no_incident"
+    assert result.incidents == 0
+    assert await _count(session, Incident, Incident.org_id == doc.org_id) == 0
+    row = (
+        await session.execute(
+            select(IncidentExtraction).where(IncidentExtraction.document_id == doc.id)
+        )
+    ).scalar_one()
+    assert row.status == "no_incident"
+    assert row.incident_id is None
+    assert row.validated_output is not None  # kept as produced, for the audit trail
+
+    # Asked again (a re-queued job), the model isn't called a second time.
+    again = await extract_document(doc.id, provider=mock, embedder=embedder)
+    assert again.status == "skipped"
+
+
+async def test_the_document_says_why_no_incident_was_created(
+    client: AsyncClient, session: AsyncSession, embedder: FastEmbedProvider, mock: MockProvider
+) -> None:
+    blank = await ingest_bytes(session, embedder, "incident_reports_vol4.txt", _MULTI_INCIDENT)
+    report = await _ingest(session, embedder, "reports/ir-0030_fire.txt")
+    for doc in (blank, report):
+        await extract_document(doc.id, provider=mock, embedder=embedder)
+    await login(client, "engineer@kestrel.example", get_settings().demo_password)
+
+    note = (await client.get(f"/documents/{blank.id}")).json()["extraction_note"]
+    assert note.startswith("No incident was created")
+    assert "several" in note
+    assert (await client.get(f"/documents/{report.id}")).json()["extraction_note"] is None

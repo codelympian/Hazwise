@@ -58,6 +58,7 @@ class ReviewStatus(StrEnum):
 class ExtractionStatus(StrEnum):
     SUCCEEDED = "succeeded"
     FAILED = "failed"
+    NO_INCIDENT = "no_incident"  # valid output, but no single incident in it (ADR-082)
 
 
 class ActionStatus(StrEnum):
@@ -234,10 +235,12 @@ class IncidentExtraction(UUIDPrimaryKeyMixin, OrgOwnedMixin, TimestampMixin, Bas
         Index("ix_incident_extractions_document_created", "document_id", "created_at"),
         Index("ix_incident_extractions_incident_id", "incident_id"),
         CheckConstraint(f"status IN ({_in(ExtractionStatus)})", name="status_valid"),
-        # A failed extraction produced no incident and no validated values.
+        # A failed extraction produced no incident and no validated values. One that
+        # found no single incident keeps its output and points at no incident.
         CheckConstraint(
             "(status = 'succeeded' AND validated_output IS NOT NULL) OR "
-            "(status = 'failed' AND validated_output IS NULL AND error IS NOT NULL)",
+            "(status = 'failed' AND validated_output IS NULL AND error IS NOT NULL) OR "
+            "(status = 'no_incident' AND validated_output IS NOT NULL AND incident_id IS NULL)",
             name="outcome_consistent",
         ),
         CheckConstraint("attempts BETWEEN 0 AND 2", name="attempts_range"),

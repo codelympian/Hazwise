@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from sqlalchemy import Select, func, or_, select, update
 
 from app.db.models.document import Document, DocumentChunk, DocumentStatus, reprocessable
+from app.db.models.incident import IncidentExtraction
 from app.db.repositories.base import OrgScopedRepository
 
 
@@ -12,6 +13,19 @@ class DocumentRepository(OrgScopedRepository[Document]):
 
     async def get_by_sha256(self, sha256: str) -> Document | None:
         result = await self.session.execute(self._select().where(Document.sha256 == sha256))
+        return result.scalar_one_or_none()
+
+    async def latest_extraction_status(self, document_id: uuid.UUID) -> str | None:
+        """The status of the document's most recent extraction, or None if it has none."""
+        result = await self.session.execute(
+            select(IncidentExtraction.status)
+            .where(
+                IncidentExtraction.org_id == self.ctx.org_id,
+                IncidentExtraction.document_id == document_id,
+            )
+            .order_by(IncidentExtraction.created_at.desc(), IncidentExtraction.id.desc())
+            .limit(1)
+        )
         return result.scalar_one_or_none()
 
     def _filtered(

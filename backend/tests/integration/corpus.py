@@ -32,17 +32,24 @@ async def ingest_corpus_file(
     session: AsyncSession, embedder: FastEmbedProvider, relative: str
 ) -> Ingested:
     """Seed the demo orgs, upload `org_a/<relative>` as org A's admin, and ingest it."""
+    path = CORPUS / relative
+    return await ingest_bytes(session, embedder, path.name, path.read_bytes())
+
+
+async def ingest_bytes(
+    session: AsyncSession, embedder: FastEmbedProvider, filename: str, data: bytes
+) -> Ingested:
+    """Seed the demo orgs, upload `data` as org A's admin, and ingest it."""
     await seed_orgs(session, get_settings().demo_password)
     admin = (
         await session.execute(select(User).where(User.email == "admin@kestrel.example"))
     ).scalar_one()
-    path = CORPUS / relative
     document = await create_document(
         session,
         OrgContext(admin.org_id, admin.id, Role.ADMIN),
         get_storage(),
-        path.name,
-        path.read_bytes(),
+        filename,
+        data,
         max_bytes=20 * 1024 * 1024,
     )
     ingested = Ingested(document.id, document.org_id)
