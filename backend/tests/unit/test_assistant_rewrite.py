@@ -1,5 +1,6 @@
 """The follow-up rewrite: when its output can be used as a search query, and that a
-failure is logged with its reason (real-document brief, item 8).
+failure is logged with its reason, and what is searched instead (real-document brief,
+item 8; ADR-077, ADR-085).
 
 The model's wording is measured by the rewrite eval (`make eval-rewrite`); these tests
 pin the deterministic parts around it.
@@ -12,7 +13,12 @@ from typing import Any
 import pytest
 
 from app.assistant import service as service_module
-from app.assistant.service import MAX_QUERY_CHARS, AssistantService, check_rewrite
+from app.assistant.service import (
+    MAX_QUERY_CHARS,
+    AssistantService,
+    check_rewrite,
+    fallback_query,
+)
 from app.llm.base import (
     ChatMessage,
     Completed,
@@ -122,16 +128,36 @@ class _Recorder:
         (_Provider(text=""), "empty"),
     ],
 )
-async def test_a_failed_rewrite_searches_as_typed_and_logs_why(
+async def test_a_failed_rewrite_searches_with_the_previous_question_and_logs_why(
     monkeypatch: pytest.MonkeyPatch, provider: _Provider, reason: str
 ) -> None:
     recorder = _Recorder()
     monkeypatch.setattr(service_module, "log", recorder)
     query, flags = await AssistantService(provider).rewrite_query(FOLLOW_UP, HISTORY, [])
-    assert (query, flags) == (FOLLOW_UP, ["rewrite_failed"])
-    assert ("assistant.rewrite_failed", reason) in [
-        (event, kw.get("reason")) for event, kw in recorder.events
+    assert (query, flags) == (f"{FOLLOW_UP} {HISTORY[0].content}", ["rewrite_failed"])
+    assert ("assistant.rewrite_failed", reason, "previous_question") in [
+        (event, kw.get("reason"), kw.get("fallback")) for event, kw in recorder.events
     ]
+
+
+def test_the_fallback_adds_the_most_recent_question_not_an_older_one() -> None:
+    history = (
+        ChatMessage("user", "What happened in IR-0002 at Halden Chemical Works?"),
+        ChatMessage("assistant", "An entrant felt dizzy inside a vessel."),
+        *HISTORY,
+    )
+    assert fallback_query(FOLLOW_UP, history) == f"{FOLLOW_UP} {HISTORY[0].content}"
+
+
+def test_the_fallback_cuts_a_long_previous_question() -> None:
+    long_question = "crane lift " * 300
+    history = (ChatMessage("user", long_question), ChatMessage("assistant", "An answer."))
+    query = fallback_query(FOLLOW_UP, history)
+    assert query == f"{FOLLOW_UP} {long_question[:MAX_QUERY_CHARS].strip()}"
+
+
+def test_the_fallback_without_an_earlier_question_is_the_question_as_typed() -> None:
+    assert fallback_query(FOLLOW_UP, ()) == FOLLOW_UP
 
 
 async def test_a_good_rewrite_logs_no_failure(monkeypatch: pytest.MonkeyPatch) -> None:

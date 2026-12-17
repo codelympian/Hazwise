@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from app.assistant.prompt import REWRITE_PROMPT_VERSION
-from app.assistant.service import check_rewrite, rewrite_request
+from app.assistant.service import check_rewrite, fallback_query, rewrite_request
 from app.evaluation.dataset import REPO_ROOT
 from app.evaluation.retrieval import write_report
 from app.llm.base import ChatMessage, LLMError, LLMProvider, complete
@@ -61,7 +61,7 @@ class Score:
 class RewriteOutcome:
     case_id: str
     kind: RewriteKind
-    query: str  # what was searched: the rewrite, or the question as typed if it failed
+    query: str  # what was searched: the rewrite, or fallback_query if it failed
     failure: str | None  # why the rewrite couldn't be used
     passed: bool
     narrowed: list[str]
@@ -141,11 +141,13 @@ async def run_case(case: RewriteCase, provider: LLMProvider) -> RewriteOutcome:
     try:
         result = await complete(provider, rewrite_request(case.question, case.history))
     except LLMError as exc:
-        query, failure = case.question, f"{PROVIDER_ERROR}:{type(exc).__name__}"
+        query = fallback_query(case.question, case.history)
+        failure = f"{PROVIDER_ERROR}:{type(exc).__name__}"
     else:
         cost = result.cost_usd
         check = check_rewrite(result.text, result.stop_reason)
-        query, failure = check.query or case.question, check.reason
+        query = check.query or fallback_query(case.question, case.history)
+        failure = check.reason
     s = score(case, query)
     return RewriteOutcome(
         case_id=case.id,

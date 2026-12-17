@@ -80,7 +80,7 @@ def rewrite_request(question: str, history: Sequence[ChatMessage]) -> LLMRequest
 
 @dataclass(frozen=True)
 class RewriteCheck:
-    query: str | None  # None: the rewrite can't be used, search the question as typed
+    query: str | None  # None: the rewrite can't be used, search fallback_query instead
     reason: str | None  # why not, for the log
 
 
@@ -191,6 +191,16 @@ async def chunks_in_org(
     return set(rows.scalars().all())
 
 
+def fallback_query(question: str, history: Sequence[ChatMessage]) -> str:
+    """What to search when the rewrite can't be used: the new question plus the user's
+    previous one (ADR-085). A follow-up such as "what was the wind speed?" means little
+    alone; the previous question usually names the incident, site or document. The new
+    question goes first so it survives if the embedder cuts a long query."""
+    previous = next((m.content for m in reversed(history) if m.role == "user"), "")
+    previous = previous[:MAX_QUERY_CHARS].strip()
+    return f"{question} {previous}" if previous else question
+
+
 class AssistantService:
     def __init__(self, provider: LLMProvider, *, max_answer_tokens: int = 16000) -> None:
         self.provider = provider
@@ -207,15 +217,22 @@ class AssistantService:
         try:
             result = await complete(self.provider, request)
         except LLMError as exc:
-            log.warning("assistant.rewrite_failed", reason=f"provider_error:{type(exc).__name__}")
-            return question, ["rewrite_failed"]
+            log.warning(
+                "assistant.rewrite_failed",
+                reason=f"provider_error:{type(exc).__name__}",
+                fallback="previous_question",
+            )
+            return fallback_query(question, history), ["rewrite_failed"]
         calls.append(result)
         check = check_rewrite(result.text, result.stop_reason)
         if check.query is None:
             log.warning(
-                "assistant.rewrite_failed", reason=check.reason, reply_chars=len(result.text)
+                "assistant.rewrite_failed",
+                reason=check.reason,
+                reply_chars=len(result.text),
+                fallback="previous_question",
             )
-            return question, ["rewrite_failed"]
+            return fallback_query(question, history), ["rewrite_failed"]
         log.info("assistant.rewrite", question_chars=len(question), query_chars=len(check.query))
         return check.query, []
 
