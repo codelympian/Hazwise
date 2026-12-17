@@ -29,6 +29,7 @@ class RetrievalConfig:
     rrf_k: int = 60
     query_expansion: bool = True
     neighbours: int = 0  # top chunks that also get the chunk after them (ADR-078)
+    max_per_document: int = 0  # most sources from one document; 0 = no cap (ADR-083)
 
 
 @dataclass

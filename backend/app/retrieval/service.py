@@ -1,4 +1,5 @@
-"""Hybrid retrieval: query → (expand) → vector + keyword → RRF → filters → rerank → top N.
+"""Hybrid retrieval: query → (expand) → vector + keyword → RRF → filters → rerank → top N
+(at most N per document).
 
 Every stage can be switched off through RetrievalConfig, so the evaluation can
 compare vector-only, keyword-only, hybrid, and hybrid + rerank on the same questions.
@@ -14,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import Settings
 from app.db.models.document import DocumentChunk
 from app.db.repositories.base import OrgContext
+from app.retrieval.diversity import cap_per_document
 from app.retrieval.fusion import reciprocal_rank_fusion
 from app.retrieval.glossary import Glossary, get_glossary
 from app.retrieval.neighbours import merge_neighbours, wanted_neighbours
@@ -31,6 +33,7 @@ def config_from_settings(settings: Settings) -> RetrievalConfig:
         rrf_k=settings.rrf_k,
         query_expansion=settings.query_expansion,
         neighbours=settings.retrieval_neighbours,
+        max_per_document=settings.retrieval_max_per_document,
     )
 
 
@@ -109,7 +112,7 @@ class Retriever:
         return RetrievalResult(
             query=query,
             mode=cfg.mode,
-            chunks=ranked[: cfg.top_n],
+            chunks=cap_per_document(ranked, cfg.top_n, cfg.max_per_document),
             expanded_terms=expanded,
             timings_ms=timings,
         )

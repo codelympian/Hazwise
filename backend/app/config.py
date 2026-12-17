@@ -85,6 +85,7 @@ class Settings(BaseSettings):
     retrieval_candidates: int = 30  # from each of vector and keyword search
     retrieval_top_n: int = 8  # chunks handed to the LLM
     retrieval_neighbours: int = Field(default=4, ge=0, le=8)  # top chunks given their next chunk
+    retrieval_max_per_document: int = Field(default=3, ge=0, le=8)  # 0 = no cap (ADR-083)
     # Cross-encoders are slow on CPU (~0.3 s per 350-token passage at 512 tokens), so
     # only the best fused candidates are reranked, each read up to this many tokens.
     rerank_candidates: int = 20

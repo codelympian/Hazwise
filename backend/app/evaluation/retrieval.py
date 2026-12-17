@@ -84,6 +84,7 @@ async def run_experiment(
         rerank_candidates=experiment.rerank_candidates,
         rrf_k=get_settings().rrf_k,
         query_expansion=experiment.query_expansion,
+        max_per_document=get_settings().retrieval_max_per_document,
     )
     gold = await index.gold_counts(cases, restrict=chunk_ids)
     filters = RetrievalFilters(chunk_ids=chunk_ids)
@@ -144,6 +145,7 @@ def build_report(
             "chunk_overlap_ratio": experiment.chunking.overlap_ratio,
             "top_k": TOP_K,
             "candidates_per_search": get_settings().retrieval_candidates,
+            "max_per_document": get_settings().retrieval_max_per_document,
             "rrf_k": get_settings().rrf_k,
             "rerank_max_tokens": experiment.rerank_max_tokens or get_settings().rerank_max_tokens,
             "embedding_model": vector_searcher.model_id,

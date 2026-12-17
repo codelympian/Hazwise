@@ -478,8 +478,11 @@ def main() -> None:
         first = next(iter(assistant.values()))
         d, c = first["dataset"], first["config"]
         neighbours = c.get("neighbours", 0)  # reports before ADR-078 had none
-        sources = f"{c['sources_per_answer']} sources per answer" + (
-            f", the top {neighbours} each joined by the chunk after it" if neighbours else ""
+        cap = c.get("max_per_document", 0)  # reports before ADR-083 had no cap
+        sources = (
+            f"{c['sources_per_answer']} sources per answer"
+            + (f", at most {cap} from one document" if cap else "")
+            + (f", the top {neighbours} each joined by the chunk after it" if neighbours else "")
         )
         parts += [
             "## HSE Assistant",

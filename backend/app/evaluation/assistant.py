@@ -596,6 +596,7 @@ async def run_assistant_eval(
             "retrieval_mode": config.mode,
             "sources_per_answer": config.top_n,
             "neighbours": config.neighbours,
+            "max_per_document": config.max_per_document,
             "embedding_model": searcher.model_id,
             "index_chunks": index.chunk_count,
             "index_fingerprint": index.fingerprint,
