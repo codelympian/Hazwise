@@ -1,3 +1,5 @@
+import pytest
+
 from app.db.models.document import FileType
 from app.ingestion.metadata import extract_metadata, parse_date
 from app.ingestion.types import Block, ExtractedDocument
@@ -83,3 +85,45 @@ def test_date_formats() -> None:
     assert str(parse_date("14th March 2025")) == "2025-03-14"
     assert str(parse_date("2025-03-14")) == "2025-03-14"
     assert parse_date("not a date") is None
+
+
+def _doc_type(title: str, *lines: str) -> str:
+    meta = extract_metadata(_doc(*lines, title=title), FileType.PDF, "x.pdf")
+    return str(meta["document_type"]["value"])
+
+
+def test_a_regulator_panel_report_on_a_fatality_is_an_incident_report() -> None:
+    # Real-document brief item 5: this cover was typed `other`, so it was never extracted.
+    cover = (
+        "BSEE PANEL REPORT 2024-01",
+        "Investigation of March 25, 2022, Hydraulic Workover Unit Failure Fatality",
+        "Main Pass Block 64 Platform #19",
+    )
+    assert _doc_type("PANEL REPORT", *cover) == "incident_report"
+
+
+@pytest.mark.parametrize(
+    ("title", "body"),
+    [
+        ("Accident Investigation: Crane Boom Strike", "The boom struck the pipe rack."),
+        ("Final Report", "Investigation into the explosion at the Ashby depot on 4 May."),
+        ("Incident Reports, Volume 4", "1. Company A, 2 June: a release of ammonia."),
+    ],
+)
+def test_more_incident_report_wording_is_recognised(title: str, body: str) -> None:
+    assert _doc_type(title, body) == "incident_report"
+
+
+@pytest.mark.parametrize(
+    ("title", "body", "expected"),
+    [
+        ("Incident Investigation Procedure", "Steps for the investigating team.", "procedure"),
+        ("Near Miss Reporting Procedure", "How to report a near miss.", "procedure"),
+        ("Safe Work Procedure", "This covers the investigation of incidents on site.", "procedure"),
+        ("Hot Work Permit", "Investigation of any fire must start within 24 hours.", "permit"),
+    ],
+)
+def test_procedures_and_permits_that_mention_investigation_keep_their_type(
+    title: str, body: str, expected: str
+) -> None:
+    assert _doc_type(title, body) == expected
