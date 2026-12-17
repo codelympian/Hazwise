@@ -116,7 +116,7 @@ eval-assistant: ## Assistant eval with the configured real provider (costs money
 eval-assistant-smoke: ## Assistant eval on 12 spread cases with whatever LLM_PROVIDER is set (mock is free)
 	cd backend && uv run python -m app.evaluation.cli assistant --limit 12
 
-eval-rewrite: ## Follow-up rewrite eval, 14 multi-turn cases on the fast model (~$0.01); publishes
+eval-rewrite: ## Follow-up rewrite eval, 19 multi-turn cases on the fast model (~$0.01); publishes
 	cd backend && uv run python -m app.evaluation.cli rewrite --publish
 	$(MAKE) eval-table
 
