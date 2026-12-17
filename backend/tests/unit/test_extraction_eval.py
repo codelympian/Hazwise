@@ -9,6 +9,7 @@ import pytest
 from app.evaluation.extraction import (
     CSV_FIELDS,
     GroundTruth,
+    document_inputs,
     injection_hits,
     load_ground_truth,
     match_list,
@@ -219,3 +220,52 @@ def test_real_ground_truth_loads_and_matches_the_corpus() -> None:
     assert len(truth) == 93
     assert sum(gt.report_file is not None for gt in truth) == 63
     assert sum(gt.in_csv for gt in truth) == 40
+
+
+VOLUME = """Incident Reports, Volume 9 (fictional)
+
+1. Alder Chemicals
+
+March 3, 2021
+
+A pump seal failed and released solvent vapour, which ignited.
+
+2. Birch Refining
+
+June 14, 2022
+
+A worker opened a flange on a line that had not been isolated.
+"""
+
+
+def test_a_truth_row_can_name_one_section_of_a_volume(tmp_path: Path) -> None:
+    row = {
+        "incident_ref": "real-vol9-02",
+        "org": "real",
+        "section": 2,
+        "incident_date": "2022-06-14",
+        "scored": ["incident_date"],
+        "source_files": ["vol9.txt"],
+    }
+    path = tmp_path / "gt.jsonl"
+    path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    [gt] = load_ground_truth(path)
+    assert gt.section == 2
+
+
+def test_a_section_is_extracted_from_its_own_text_like_the_job_does(tmp_path: Path) -> None:
+    # The eval must send what extract_document sends for that section (ADR-087).
+    path = tmp_path / "incident_reports_vol9.txt"
+    path.write_text(VOLUME, encoding="utf-8")
+    text, title = document_inputs(path, section=2)
+    assert text.startswith("2. Birch Refining") and "pump seal" not in text
+    assert title.endswith(": 2. Birch Refining")
+    whole, _ = document_inputs(path)
+    assert "pump seal" in whole and "flange" in whole
+
+
+def test_a_section_the_volume_lacks_is_an_error(tmp_path: Path) -> None:
+    path = tmp_path / "incident_reports_vol9.txt"
+    path.write_text(VOLUME, encoding="utf-8")
+    with pytest.raises(ValueError, match="section 3"):
+        document_inputs(path, section=3)
