@@ -7,6 +7,7 @@ import {
   draftFrom,
   evidenceLocation,
   type IncidentDetail,
+  sourcePart,
 } from "@/lib/incidents";
 
 function incident(overrides: Partial<IncidentDetail> = {}): IncidentDetail {
@@ -129,6 +130,14 @@ describe("evidenceLocation", () => {
     expect(evidenceLocation({ source: "report", page: null })).toBe("Report");
     expect(evidenceLocation({ source: "csv", row: 12, column: "severity" })).toBe("Incident log, row 12 (severity)");
     expect(evidenceLocation({ source: "reviewer" })).toBe("Corrected by a reviewer");
+  });
+});
+
+describe("sourcePart", () => {
+  it("calls a number a row in the incident log and a section in a report", () => {
+    expect(sourcePart(12, true)).toBe("row 12");
+    expect(sourcePart(3, false)).toBe("section 3");
+    expect(sourcePart(null, false)).toBe("");
   });
 });
 
