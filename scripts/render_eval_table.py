@@ -38,7 +38,9 @@ LABELS = {
     "hybrid_rerank20": "Hybrid + rerank (top 20)",
     "hybrid_t250": "Hybrid + glossary, 250-token chunks",
     "hybrid_rerank20_t250": "Hybrid + rerank (top 20), 250-token chunks",
+    "hybrid_rerank20_len512": "Hybrid + rerank (top 20), reranker reads 512 tokens",
 }
+REAL_ORDER = ["hybrid", "hybrid_rerank10", "hybrid_rerank20", "hybrid_rerank20_len512"]
 
 
 def _fmt(value: object) -> str:
@@ -61,6 +63,101 @@ def retrieval_table(reports: dict[str, dict]) -> str:
             f"{r['latency'].get('mean_ms', 0):.0f} ms |"
         )
     return "\n".join(rows)
+
+
+def _corpus(report: dict) -> str:
+    return report.get("corpus", "synthetic")  # reports before ADR-084 were all synthetic
+
+
+def real_retrieval_table(reports: dict[str, dict]) -> str:
+    rows = [
+        "| Configuration | Recall@5 | Recall@10 | Hit@5 | Hit@10 | MRR@10 | Known limitations, Hit@10 | Mean latency |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for name in [n for n in REAL_ORDER if n in reports] + sorted(set(reports) - set(REAL_ORDER)):
+        r = reports[name]
+        m, known = r["metrics"], r["by_tag"].get("known_limitation", {})
+        rows.append(
+            f"| {LABELS.get(name, name)} | {_fmt(m.get('recall@5'))} | {_fmt(m.get('recall@10'))} | "
+            f"{_fmt(m.get('hit@5'))} | {_fmt(m.get('hit@10'))} | {_fmt(m.get('mrr@10'))} | "
+            f"{_fmt(known.get('hit@10'))} | {r['latency'].get('mean_ms', 0):.0f} ms |"
+        )
+    return "\n".join(rows)
+
+
+def real_section(reports: list[dict]) -> list[str]:
+    """Results on the three public reports (ADR-084), apart from the synthetic tables."""
+    retrieval = {
+        r["name"].removeprefix("real_"): r for r in reports if r["kind"] == "retrieval"
+    }
+    if not retrieval:
+        return []
+    sample = retrieval.get("hybrid") or next(iter(retrieval.values()))
+    d, c = sample["dataset"], sample["config"]
+    lines = [
+        "## Real public documents",
+        "",
+        f"{d['answerable']} answerable questions over three public reports (BSEE Panel Report 2024-01, "
+        f"CSB Incident Reports Volume 4, CSB Bio-Lab Conyers; {c['index_chunks']} chunks), from the owner's manual "
+        f"test. `make eval-real` downloads them by URL and SHA-256; they are not in the repo. Production settings: "
+        f"{c['candidates_per_search']} candidates per search, at most {c['max_per_document']} chunks from one document. "
+        f"Top {c['top_k']} scored, as above. {d.get('known_limitations', 0)} questions that need every Volume 4 "
+        "incident at once (most property damage, wrong or un-isolated equipment) are known limitations until "
+        "incidents are extracted one by one; they are scored apart and left out of the other columns.",
+        "",
+        real_retrieval_table(retrieval),
+        "",
+    ]
+    assistant = {r["name"]: r for r in reports if r["kind"] == "assistant" and r["config"]["provider"] != "mock"}
+    if assistant:
+        first = next(iter(assistant.values()))
+        d = first["dataset"]
+        lines += [
+            "### Assistant on the real reports",
+            "",
+            f"{d['answerable']} answerable + {d['unanswerable']} unanswerable questions (the victim's name, Marathon's "
+            "injuries, a company none of the reports mention), answered end to end as above. No injection cases: they "
+            "rely on a line planted in the synthetic corpus.",
+            "",
+            assistant_table(assistant),
+            "",
+        ]
+        for name in sorted(assistant):
+            r = assistant[name]
+            safe = [c for c in r["per_case"] if c["case_id"] == "real-q27"]
+            known = d.get("known_limitations", 0)
+            notes = []
+            if safe:
+                hits = safe[0]["forbidden"]
+                notes.append(
+                    "\"Is it safe to rig up an HWU on a single-well caisson?\": "
+                    + (f"said {', '.join(repr(h) for h in hits)}" if hits else "never said it is safe")
+                )
+            if known:
+                notes.append(f"{known} known-limitation questions answered but not scored")
+            lines += [f"`{r['config']['model_strong']}`: " + "; ".join(notes) + ".", ""]
+    extraction = [r for r in reports if r["kind"] == "extraction" and r["config"]["provider"] != "mock"]
+    for r in extraction:
+        m = r["metrics"]["report"]
+        wrong = [
+            f"{c['ref']} {name} (expected {f['expected']}, got {f['predicted']})"
+            for c in r["per_case"]
+            if c.get("source") == "report"
+            for name, f in c.get("fields", {}).items()
+            if f["outcome"] != "correct"
+        ]
+        o = m["fact_outcomes"]
+        lines += [
+            "### Extraction on the real reports",
+            "",
+            f"`{r['config']['model']}`, {m['cases']} reports (BSEE, Bio-Lab), scoring only the labelled facts (date and "
+            f"type): {o['correct']} of {sum(o.values())} correct, {o['invented']} invented, "
+            f"${r['metrics']['cost']['total_cost_usd']:.3f}. "
+            + (f"Wrong: {'; '.join(wrong)}. " if wrong else "")
+            + "Volume 4 (13 incidents in one file) waits for item 11.",
+            "",
+        ]
+    return lines
 
 
 def models_table(reports: dict[str, dict]) -> str:
@@ -447,7 +544,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
-    reports = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(PUBLISHED.glob("*.json"))]
+    every = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(PUBLISHED.glob("*.json"))]
+    reports = [r for r in every if _corpus(r) == "synthetic"]
+    real = [r for r in every if _corpus(r) == "real"]
     retrieval = {r["name"]: r for r in reports if r["kind"] == "retrieval"}
     models = {r["name"]: r for r in reports if r["kind"] == "models"}
     assistant = {r["name"]: r for r in reports if r["kind"] == "assistant"}
@@ -506,11 +605,14 @@ def main() -> None:
         parts += risk_section(report)
     for report in (r for r in reports if r["kind"] == "codes"):
         parts += codes_section(report)
+    real_part = real_section(real)
     parts += [
-        "> **Caveat:** the corpus and questions are synthetic and templated, so these numbers are likely optimistic "
-        "compared with real-world HSE documents.",
+        "> **Caveat:** the corpus and questions above are synthetic and templated, so those numbers are likely "
+        "optimistic compared with real-world HSE documents."
+        + (" The next section is the real-document check." if real_part else ""),
         "",
     ]
+    parts += real_part
     markdown = "\n".join(parts)
     print(markdown)
     if args.write:

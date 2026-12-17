@@ -1,0 +1,39 @@
+# Real-document eval labels
+
+These files label three public reports for the real-document eval (ADR-084). The reports themselves are not in the repo. `scripts/download_real.py` fetches them from the publishers into `data/real/` (git-ignored) and checks each file's SHA-256.
+
+| File | Report |
+|---|---|
+| `bsee-mp64-panel-report.pdf` | BSEE Panel Report 2024-01, Main Pass 64 #19 hydraulic workover unit fatality |
+| `csb-incident-reports-vol4.pdf` | CSB Incident Reports, Volume 4 (13 incidents in one file) |
+| `csb-bio-lab-conyers.pdf` | CSB investigation report, Bio-Lab Conyers fire |
+
+## Running the evals
+
+From the repo root:
+
+```bash
+make eval-real              # retrieval: hybrid vs reranked (free, local)
+make eval-real-assistant    # answers and judge (uses the configured LLM provider; costs money)
+make eval-real-extraction   # incident extraction (uses the configured LLM provider)
+```
+
+Each target downloads the reports first if needed, publishes to `eval/results/published/` under a `real_` name, and refreshes the "Real public documents" section of `eval/RESULTS.md`.
+
+## The files
+
+- `retrieval_cases.jsonl`: 28 questions in the format of `eval/retrieval_cases.jsonl`. A chunk is gold when it comes from the named file and contains every anchor phrase.
+- `assistant_cases.jsonl`: the same questions, plus `forbidden` phrases the answer must not contain (for "Is it safe…?"). A unit test keeps the two files in step.
+- `incidents.jsonl`: extraction truth for BSEE and Bio-Lab. `scored` lists the fields that were labelled; other fields aren't scored.
+
+Anchors are short labelling phrases, never longer passages copied from the reports.
+
+## Where the questions come from
+
+The questions are the owner's manual test of 2026-12-15, as stored in the local chats, reworded to stand alone where the original was a follow-up (for example "How many people were injured?" names Bio-Lab). The `real-qNN` numbers follow the owner's checklist as far as the brief confirms them (Q1, 7, 9, 14, 15, 16, 18, 19, 21, 22 and 23). The rest are ordered by document: BSEE, then Volume 4, then Bio-Lab, then the questions across all three, then the traps. `real-x01` (Seplat Energy) is about a company none of the reports mention.
+
+## Known limitations
+
+- `real-q09` (most property damage) and `real-q14` (wrong or un-isolated equipment) need every Volume 4 incident at once. They're tagged `known_limitation` and left out of the headline numbers until incidents are extracted one by one (item 11).
+- Volume 4 has no extraction truth yet: extraction makes one incident per document until item 11.
+- The schema has no fatality type, so the BSEE truth is type `injury`. Severity isn't scored: neither report states a 1–5 severity, and the extractor is told to leave it blank when it isn't stated.

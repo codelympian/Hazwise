@@ -1,0 +1,2 @@
+{"incident_ref": "real-bsee-mp64", "org": "real", "incident_date": "2022-03-25", "incident_type": "injury", "scored": ["incident_date", "incident_type"], "source_files": ["bsee-mp64-panel-report.pdf"], "messy": []}
+{"incident_ref": "real-bio-lab", "org": "real", "incident_date": "2024-09-29", "incident_type": "fire", "scored": ["incident_date", "incident_type"], "source_files": ["csb-bio-lab-conyers.pdf"], "messy": []}

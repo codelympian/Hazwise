@@ -9,16 +9,44 @@ uv run python -m app.evaluation.cli extraction --limit 12     # make eval-extrac
 uv run python -m app.evaluation.cli extraction --publish      # make eval-extraction (real provider)
 uv run python -m app.evaluation.cli risk --publish --gate     # make eval-risk (also in CI)
 uv run python -m app.evaluation.cli codes --publish --gate    # make eval-codes (also in CI)
+
+Real public reports (ADR-084; scripts/download_real.py first), make eval-real:
+uv run python -m app.evaluation.cli retrieval --suite real \
+    --corpus ../data/real --cases ../eval/real/retrieval_cases.jsonl
 """
 
 import argparse
 import asyncio
 import json
 import sys
+from collections.abc import Callable
+from pathlib import Path
 
 from app.config import get_settings
 from app.embeddings.fastembed_provider import FastEmbedProvider
+from app.evaluation.dataset import CORPUS_ROOT, DEFAULT_CASES
 from app.logging_config import configure_logging
+
+
+def _existing(kind: str) -> Callable[[str], Path]:
+    """An argparse type: the path, resolved, or a usage error if it doesn't exist."""
+
+    def check(value: str) -> Path:
+        path = Path(value).resolve()
+        if not path.exists():
+            raise argparse.ArgumentTypeError(f"{kind} not found: {path}")
+        return path
+
+    return check
+
+
+def _corpus_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--corpus",
+        type=_existing("corpus folder"),
+        default=CORPUS_ROOT,
+        help="folder of documents to index (default: the synthetic corpus, org A)",
+    )
 
 
 def main() -> None:
@@ -26,7 +54,16 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
 
     retrieval = sub.add_parser("retrieval", help="retrieval experiments on the eval index")
-    retrieval.add_argument("--suite", choices=["fast", "full", "rerank_length"], default="full")
+    retrieval.add_argument(
+        "--suite", choices=["fast", "full", "rerank_length", "real"], default="full"
+    )
+    _corpus_option(retrieval)
+    retrieval.add_argument(
+        "--cases",
+        type=_existing("case file"),
+        default=DEFAULT_CASES,
+        help="retrieval cases (default: eval/retrieval_cases.jsonl)",
+    )
     retrieval.add_argument(
         "--publish", action="store_true", help="also write to eval/results/published/"
     )
@@ -50,6 +87,14 @@ def main() -> None:
     assistant.add_argument(
         "--limit", type=int, default=None, help="run a spread sample of this many cases"
     )
+    _corpus_option(assistant)
+    assistant.add_argument(
+        "--cases",
+        type=_existing("case file"),
+        default=None,
+        help="cases in the retrieval format with optional `forbidden` (default: the "
+        "retrieval questions plus the injection cases)",
+    )
 
     extraction = sub.add_parser(
         "extraction", help="incident extraction vs ground truth: reports, CSV rows, merged"
@@ -62,6 +107,13 @@ def main() -> None:
     )
     extraction.add_argument(
         "--fresh", action="store_true", help="ignore cached model replies and call the model again"
+    )
+    _corpus_option(extraction)
+    extraction.add_argument(
+        "--truth",
+        type=_existing("ground-truth file"),
+        default=None,
+        help="incidents ground truth (default: data/synthetic/ground_truth/incidents.jsonl)",
     )
 
     risk = sub.add_parser("risk", help="risk rules vs job scenarios: precision, recall, traps")
@@ -108,7 +160,9 @@ def main() -> None:
         settings = get_settings()
         embedder = FastEmbedProvider(settings)
         reranker = CrossEncoderReranker(settings) if args.suite != "fast" else None
-        reports = asyncio.run(run_suite(args.suite, embedder, reranker, args.publish))
+        reports = asyncio.run(
+            run_suite(args.suite, embedder, reranker, args.publish, args.cases, args.corpus)
+        )
         if args.min_hit10 is not None:
             worst = min(r["metrics"]["hit@10"] for r in reports)
             if worst < args.min_hit10:
@@ -116,16 +170,16 @@ def main() -> None:
                 raise SystemExit(1)
             print(f"OK: hit@10 {worst} >= floor {args.min_hit10}")
     elif args.command == "assistant":
-        run_assistant(args.publish, args.limit)
+        run_assistant(args.publish, args.limit, args.cases, args.corpus)
     elif args.command == "extraction":
-        run_extraction(args.publish, args.limit, fresh=args.fresh)
+        run_extraction(args.publish, args.limit, args.truth, args.corpus, fresh=args.fresh)
     else:
         from app.evaluation.models import run_models
 
         asyncio.run(run_models(args.publish, args.download, args.only))
 
 
-def run_assistant(publish: bool, limit: int | None) -> None:
+def run_assistant(publish: bool, limit: int | None, cases: Path | None, corpus: Path) -> None:
     from app.evaluation.assistant import run_assistant_eval
     from app.llm.base import LLMConfigError
     from app.llm.factory import get_llm_provider
@@ -150,7 +204,9 @@ def run_assistant(publish: bool, limit: int | None) -> None:
         f"(strong={provider.model_for('strong')}, fast={provider.model_for('fast')}) ...",
         flush=True,
     )
-    report = asyncio.run(run_assistant_eval(provider, embedder, reranker, publish, limit))
+    report = asyncio.run(
+        run_assistant_eval(provider, embedder, reranker, publish, limit, cases, corpus)
+    )
     print(json.dumps(report["metrics"], indent=2))
     if publish and report["publish_blockers"]:
         print("FAIL: not published: " + "; ".join(report["publish_blockers"]), file=sys.stderr)
@@ -178,8 +234,10 @@ def run_rewrite(publish: bool) -> None:
         raise SystemExit(1)
 
 
-def run_extraction(publish: bool, limit: int | None, *, fresh: bool) -> None:
-    from app.evaluation.extraction import run_extraction_eval
+def run_extraction(
+    publish: bool, limit: int | None, truth: Path | None, corpus: Path, *, fresh: bool
+) -> None:
+    from app.evaluation.extraction import GROUND_TRUTH, run_extraction_eval
     from app.llm.base import LLMConfigError
     from app.llm.factory import get_llm_provider
 
@@ -193,7 +251,14 @@ def run_extraction(publish: bool, limit: int | None, *, fresh: bool) -> None:
         raise SystemExit(2)
     print(f"Extraction eval with {provider.name} (fast={provider.model_for('fast')}) ...")
     report = asyncio.run(
-        run_extraction_eval(provider, publish=publish, limit=limit, use_cache=not fresh)
+        run_extraction_eval(
+            provider,
+            publish=publish,
+            limit=limit,
+            use_cache=not fresh,
+            truth_path=truth or GROUND_TRUTH,
+            corpus=corpus,
+        )
     )
     m = report["metrics"]
     for source in ("report", "csv", "merged"):

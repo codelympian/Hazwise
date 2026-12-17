@@ -1,18 +1,19 @@
-"""The evaluation index: the org-A synthetic corpus, ingested into a separate database.
+"""The evaluation index: a corpus (org A of the synthetic one by default, or the real
+public reports), ingested into a separate database.
 
 - Lives in its own database (`hazwise_eval`), never the dev or test database.
-- One organization per chunking configuration, so two chunk sizes can coexist,
-  kept apart by the same tenant scoping as real data.
+- One organization per corpus and chunking configuration, so two chunk sizes (and the
+  synthetic and real corpora) coexist, kept apart by the same tenant scoping as real data.
 - Reused while its fingerprint (corpus files + model + chunking settings) is
   unchanged. Otherwise that org is dropped and rebuilt.
 """
 
 import asyncio
 import hashlib
-import json
 import os
 import uuid
 from dataclasses import dataclass
+from pathlib import Path
 
 from alembic.config import Config
 from sqlalchemy import select, text, true
@@ -25,7 +26,13 @@ from app.core.roles import Role
 from app.db.models import Document, DocumentChunk, Organization, User
 from app.db.repositories.base import OrgContext
 from app.embeddings.base import EmbeddingProvider
-from app.evaluation.dataset import CORPUS_ROOT, REPO_ROOT, RetrievalCase
+from app.evaluation.dataset import (
+    CORPUS_ROOT,
+    REPO_ROOT,
+    RetrievalCase,
+    corpus_files,
+    is_synthetic_corpus,
+)
 from app.ingestion.chunker import Chunker, ChunkingConfig
 from app.ingestion.pipeline import ingest
 from app.ingestion.validate import validate_upload
@@ -69,16 +76,21 @@ async def _ensure_database(url: str) -> None:
     await asyncio.to_thread(command.upgrade, config, "head")
 
 
-def _corpus_files() -> list[str]:
-    manifest = json.loads((CORPUS_ROOT / "manifest.json").read_text(encoding="utf-8"))
-    return [entry["path"] for entry in manifest if entry["org"] == "A"]
+def index_slug(chunking: ChunkSettings, corpus: Path) -> str:
+    """The eval org's slug. The synthetic corpus keeps the original slug, so its cached
+    index survives; any other corpus is named after its folder."""
+    if is_synthetic_corpus(corpus):
+        return chunking.slug
+    return chunking.slug.replace("eval-", f"eval-{corpus.name}-", 1)
 
 
-def _fingerprint(files: list[str], embedder: EmbeddingProvider, chunking: ChunkSettings) -> str:
+def _fingerprint(
+    corpus: Path, files: list[str], embedder: EmbeddingProvider, chunking: ChunkSettings
+) -> str:
     digest = hashlib.sha256(f"{INDEX_VERSION}|{embedder.model_id}|{chunking}".encode())
     for rel in files:
         digest.update(rel.encode())
-        digest.update((CORPUS_ROOT / rel).read_bytes())
+        digest.update((corpus / rel).read_bytes())
     return digest.hexdigest()[:16]
 
 
@@ -143,20 +155,29 @@ class EvalIndex:
 
 
 async def build_index(
-    embedder: EmbeddingProvider, chunking: ChunkSettings, log: bool = True
+    embedder: EmbeddingProvider,
+    chunking: ChunkSettings,
+    log: bool = True,
+    corpus: Path = CORPUS_ROOT,
 ) -> EvalIndex:
+    files = corpus_files(corpus)
+    if not files:
+        raise FileNotFoundError(
+            f"No documents in {corpus}. For the real corpus run scripts/download_real.py."
+        )
+    synthetic = is_synthetic_corpus(corpus)
+    slug = index_slug(chunking, corpus)
     url = eval_database_url()
     await _ensure_database(url)
     # pre_ping: long eval runs outlive idle connections (laptop sleep, DB restart).
     engine = create_async_engine(url, pool_pre_ping=True)
     sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
-    files = _corpus_files()
-    fingerprint = _fingerprint(files, embedder, chunking)
+    fingerprint = _fingerprint(corpus, files, embedder, chunking)
     name = f"Eval index {fingerprint}"
 
     async with sessionmaker() as session:
         org = (
-            await session.execute(select(Organization).where(Organization.slug == chunking.slug))
+            await session.execute(select(Organization).where(Organization.slug == slug))
         ).scalar_one_or_none()
         if org is not None and org.name != name:
             await session.delete(org)  # stale: corpus, model or chunking changed
@@ -164,13 +185,13 @@ async def build_index(
             org = None
         if org is None:
             if log:
-                print(f"Building eval index {chunking.slug} ({len(files)} files) ...", flush=True)
-            org = Organization(name=name, slug=chunking.slug)
+                print(f"Building eval index {slug} ({len(files)} files) ...", flush=True)
+            org = Organization(name=name, slug=slug)
             session.add(org)
             await session.flush()
             user = User(
                 org_id=org.id,
-                email=f"{chunking.slug}@eval.example",
+                email=f"{slug}@eval.example",
                 full_name="Evaluation",
                 password_hash="!",  # noqa: S106 - not a valid hash, so this account can never log in
                 role=Role.ADMIN.value,
@@ -186,7 +207,7 @@ async def build_index(
                 ),
             )
             for rel in files:
-                data = (CORPUS_ROOT / rel).read_bytes()
+                data = (corpus / rel).read_bytes()
                 validated = validate_upload(rel.rsplit("/", 1)[-1], data, 20 * 1024 * 1024)
                 document = Document(
                     org_id=org.id,
@@ -199,7 +220,7 @@ async def build_index(
                     sha256=validated.sha256,
                     status="processing",
                     doc_type="other",
-                    is_synthetic=True,
+                    is_synthetic=synthetic,
                 )
                 session.add(document)
                 await session.flush()

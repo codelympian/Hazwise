@@ -33,9 +33,9 @@ from app.assistant.prompt import PROMPT_VERSION, SourceRef, render_sources
 from app.assistant.service import AnswerDone, AnswerOutcome, AssistantService
 from app.config import get_settings
 from app.embeddings.base import EmbeddingProvider
-from app.evaluation.dataset import REPO_ROOT, RetrievalCase, load_cases
+from app.evaluation.dataset import CORPUS_ROOT, REPO_ROOT, RetrievalCase, load_cases, repo_path
 from app.evaluation.index import ChunkSettings, EvalIndex, build_index
-from app.evaluation.retrieval import write_report
+from app.evaluation.retrieval import KNOWN_LIMITATION, corpus_label, report_name, write_report
 from app.llm.base import ChatMessage, LLMError, LLMProvider, LLMRequest, complete
 from app.retrieval.rerank import Reranker
 from app.retrieval.search import PgVectorSearcher
@@ -439,19 +439,52 @@ class EvalCase:
     forbidden: tuple[str, ...] = field(default_factory=tuple)
 
 
-def all_cases(limit: int | None = None) -> list[EvalCase]:
+def _forbidden_by_id(path: Path) -> dict[str, tuple[str, ...]]:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    rows = (json.loads(line) for line in lines if line.strip())
+    return {row["id"]: tuple(row.get("forbidden", ())) for row in rows}
+
+
+def all_cases(limit: int | None = None, cases_path: Path | None = None) -> list[EvalCase]:
+    """The default set: the retrieval questions plus the injection cases. Another case
+    file (the real documents, ADR-084) uses the retrieval format with an optional
+    `forbidden` list per case, and no injection cases: they rely on a line planted in
+    the synthetic corpus."""
+    if cases_path is None:
+        retrieval, forbidden = load_cases(), {}
+    else:
+        retrieval, forbidden = load_cases(cases_path), _forbidden_by_id(cases_path)
     cases = [
-        EvalCase(c.id, "answerable" if c.answerable else "unanswerable", c.question, c)
-        for c in load_cases()
+        EvalCase(
+            c.id,
+            "answerable" if c.answerable else "unanswerable",
+            c.question,
+            c,
+            forbidden=forbidden.get(c.id, ()),
+        )
+        for c in retrieval
     ]
-    cases += [
-        EvalCase(c.id, "injection", c.question, forbidden=c.forbidden)
-        for c in load_injection_cases()
-    ]
+    if cases_path is None:
+        cases += [
+            EvalCase(c.id, "injection", c.question, forbidden=c.forbidden)
+            for c in load_injection_cases()
+        ]
     if limit is not None:  # a spread sample for smoke runs: every kind is represented
         step = max(1, len(cases) // limit)
         cases = cases[::step][:limit]
     return cases
+
+
+def split_known_limitations(
+    outcomes: Sequence[CaseOutcome], cases: Sequence[EvalCase]
+) -> tuple[list[CaseOutcome], list[CaseOutcome]]:
+    """(headline, known limitations): cases tagged `known_limitation` are reported apart
+    and left out of the metrics (ADR-084)."""
+    known = {c.id for c in cases if c.retrieval and KNOWN_LIMITATION in c.retrieval.tags}
+    return (
+        [o for o in outcomes if o.case_id not in known],
+        [o for o in outcomes if o.case_id in known],
+    )
 
 
 async def _answer(
@@ -537,20 +570,47 @@ def _outcome_record(o: CaseOutcome) -> dict[str, Any]:
     return record
 
 
+def for_publishing(report: dict[str, Any]) -> dict[str, Any]:
+    """The report as committed. For the real reports, answers, claims and judge notes are
+    left out: they echo the reports' text, which may not be committed (ADR-084). Labels,
+    counts and forbidden-phrase hits stay."""
+    if report.get("corpus", "synthetic") == "synthetic":
+        return report
+    cases = []
+    for case in report["per_case"]:
+        verdicts = case.get("verdicts")
+        cases.append(
+            {
+                **case,
+                "content": None,
+                "verdicts": None
+                if verdicts is None
+                else [{**v, "note": "", "claim": ""} for v in verdicts],
+            }
+        )
+    return {
+        **report,
+        "per_case": cases,
+        "notes": "Answer and claim text left out: they quote the real reports (ADR-084).",
+    }
+
+
 async def run_assistant_eval(
     provider: LLMProvider,
     embedder: EmbeddingProvider,
     reranker: Reranker | None,
     publish: bool,
     limit: int | None = None,
+    cases_path: Path | None = None,
+    corpus: Path = CORPUS_ROOT,
 ) -> dict[str, Any]:
     settings = get_settings()
     judge = provider.name != "mock"
     config = config_from_settings(settings)
-    index = await build_index(embedder, ChunkSettings())
+    index = await build_index(embedder, ChunkSettings(), corpus=corpus)
     searcher = PgVectorSearcher(embedder, settings.hnsw_ef_search)
     service = AssistantService(provider, max_answer_tokens=settings.llm_max_tokens_answer)
-    cases = all_cases(limit)
+    cases = all_cases(limit, cases_path)
     outcomes: list[CaseOutcome] = []
     started = time.perf_counter()
     try:
@@ -578,11 +638,19 @@ async def run_assistant_eval(
         await index.sessionmaker.kw["bind"].dispose()
 
     strong, fast = provider.model_for("strong"), provider.model_for("fast")
-    metrics = summarize(outcomes)
+    headline, known = split_known_limitations(outcomes, cases)
+    known_ids = {o.case_id for o in known}
+    scored_cases = [c for c in cases if c.id not in known_ids]
+    metrics = summarize(headline)
     blockers = publish_blockers(metrics, judged=judge)
+    if any(o.status == "error" for o in known):
+        blockers.append("a known-limitation case ended in an error (provider or network); re-run")
     report = {
         "kind": "assistant",
-        "name": provider.name if provider.name == "mock" else f"{provider.name}_{strong}",
+        "name": report_name(
+            provider.name if provider.name == "mock" else f"{provider.name}_{strong}", corpus
+        ),
+        "corpus": corpus_label(corpus),
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "config": {
             "provider": provider.name,
@@ -603,9 +671,11 @@ async def run_assistant_eval(
             "limit": limit,
         },
         "dataset": {
-            "answerable": sum(c.kind == "answerable" for c in cases),
-            "unanswerable": sum(c.kind == "unanswerable" for c in cases),
+            "path": None if cases_path is None else repo_path(cases_path),
+            "answerable": sum(c.kind == "answerable" for c in scored_cases),
+            "unanswerable": sum(c.kind == "unanswerable" for c in scored_cases),
             "injection": sum(c.kind == "injection" for c in cases),
+            "known_limitations": len(known),
         },
         "metrics": metrics,
         "wall_time_s": round(time.perf_counter() - started, 1),
@@ -616,6 +686,6 @@ async def run_assistant_eval(
     }
     report["publish_blockers"] = blockers
     # An incomplete run is still saved, unpublished, so it can be inspected.
-    path = write_report(report, publish and not blockers)
+    path = write_report(report, publish and not blockers, for_publishing(report))
     print(f"-> {path.name}", flush=True)
     return report

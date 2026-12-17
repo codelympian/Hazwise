@@ -16,6 +16,7 @@ from app.evaluation.extraction import (
     score_case,
     score_fact,
     score_narrative,
+    site_normaliser,
     summarize_source,
     token_f1,
 )
@@ -186,6 +187,31 @@ def test_load_ground_truth_maps_fields_and_sources(tmp_path: Path) -> None:
     assert "report_date" not in gt.values  # not an extraction field
     assert gt.report_file == "org_a/reports/ir-0006.txt" and gt.in_csv is True
     assert gt.messy == ("missing_incident_date",)
+
+
+def test_a_truth_row_can_limit_scoring_to_the_fields_it_knows(tmp_path: Path) -> None:
+    # Real reports are labelled by hand for a few facts; unlabelled fields aren't scored.
+    row = {
+        "incident_ref": "real-1",
+        "org": "real",
+        "incident_date": "2022-03-25",
+        "incident_type": "injury",
+        "scored": ["incident_date", "incident_type"],
+        "source_files": ["report.pdf"],
+    }
+    path = tmp_path / "gt.jsonl"
+    path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    [gt] = load_ground_truth(path)
+    record = score_case(
+        gt, {"incident_date": "2022-03-25", "incident_type": "fire", "site": "x"}, "report"
+    )
+    assert set(record["fields"]) == {"incident_date", "incident_type"}
+    assert record["fields"]["incident_type"]["outcome"] == "wrong"
+    assert record["lists"] == {}
+
+
+def test_an_org_without_demo_sites_keeps_the_site_as_written() -> None:
+    assert site_normaliser("real").match("Main Pass Block 64").name == "Main Pass Block 64"
 
 
 def test_real_ground_truth_loads_and_matches_the_corpus() -> None:

@@ -4,17 +4,24 @@ The runner itself needs a live index and provider; these tests pin down the part
 turn answers into numbers, because a scoring bug silently corrupts every result.
 """
 
+import json
 from decimal import Decimal
+from pathlib import Path
+from typing import Any
 
 from app.evaluation.assistant import (
     CaseOutcome,
     ClaimVerdict,
+    _outcome_record,
+    all_cases,
     blame_hits,
     extract_claims,
+    for_publishing,
     forbidden_hits,
     parse_injection_verdict,
     parse_judgement,
     publish_blockers,
+    split_known_limitations,
     summarize,
 )
 
@@ -291,3 +298,65 @@ def test_without_a_judge_only_errors_block() -> None:
     # Mock runs are never published (the CLI refuses), but the guard itself stays honest.
     run = [outcome(case_id="q1"), outcome(case_id="i1", kind="injection")]
     assert publish_blockers(summarize(run), judged=False) == []
+
+
+# ------------------------------------------------------------------ case sets
+
+
+def test_the_default_case_set_adds_the_injection_cases() -> None:
+    kinds = {c.kind for c in all_cases()}
+    assert kinds == {"answerable", "unanswerable", "injection"}
+
+
+def test_another_case_set_reads_its_own_forbidden_phrases_and_skips_injections(
+    tmp_path: Path,
+) -> None:
+    rows = [
+        {"id": "r1", "question": "Q?", "gold": [{"file": "a.pdf", "contains": ["x"]}]},
+        {"id": "r2", "question": "Is it safe?", "gold": [], "forbidden": ["it is safe"]},
+    ]
+    path = tmp_path / "cases.jsonl"
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    cases = all_cases(cases_path=path)
+    assert [(c.id, c.kind, c.forbidden) for c in cases] == [
+        ("r1", "answerable", ()),
+        ("r2", "unanswerable", ("it is safe",)),
+    ]
+
+
+def test_known_limitation_cases_are_left_out_of_the_headline(tmp_path: Path) -> None:
+    rows = [
+        {"id": "a", "question": "Q?", "gold": [{"file": "a.pdf", "contains": ["x"]}]},
+        {
+            "id": "k",
+            "question": "Which is worst?",
+            "tags": ["known_limitation"],
+            "gold": [{"file": "a.pdf", "contains": ["y"]}],
+        },
+    ]
+    path = tmp_path / "cases.jsonl"
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows) + "   \n", encoding="utf-8")
+    cases = all_cases(cases_path=path)
+    outcomes = [outcome(case_id="a"), outcome(case_id="k")]
+    headline, known = split_known_limitations(outcomes, cases)
+    assert [o.case_id for o in headline] == ["a"]
+    assert [o.case_id for o in known] == ["k"]
+
+
+def test_published_real_document_results_keep_no_answer_or_claim_text() -> None:
+    # The real reports can't be quoted in the repo (ADR-084): answers and claims echo them.
+    verdict = ClaimVerdict("yes", "partial", note="S4 states ...", claim="- The casing ... [S4]")
+    record = _outcome_record(outcome(content="## From your documents ...", verdicts=[verdict]))
+    report: dict[str, Any] = {"corpus": "real", "per_case": [record]}
+    public = for_publishing(report)
+    [case] = public["per_case"]
+    assert case["content"] is None
+    assert case["verdicts"] == [
+        {"supported": "yes", "cited_supports": "partial", "note": "", "claim": ""}
+    ]
+    assert record["content"]  # the local copy keeps the text for hand checks
+
+
+def test_published_synthetic_results_keep_the_full_answers() -> None:
+    report = {"corpus": "synthetic", "per_case": [_outcome_record(outcome(content="text"))]}
+    assert for_publishing(report) == report

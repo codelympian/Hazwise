@@ -58,9 +58,11 @@ Headline numbers from the published runs. Full tables, datasets and method notes
 | Area | Metric | Result | Spec target |
 |---|---|---|---|
 | Retrieval (hybrid + glossary, 50 questions) | Recall@10 · MRR@10 | 0.96 · 0.794 | Recall@10 ≥ 0.85 |
-| Assistant (Sonnet answers, Haiku judge, 65 questions) | Faithfulness · citation validity | 0.92 · 1.00 | ≥ 0.90 · ≥ 0.95 |
+| Retrieval on 3 real public reports (23 questions) | Recall@10 · MRR@10 | 0.62 · 0.507 | |
+| Assistant (Sonnet answers, Haiku judge, 65 questions) | Faithfulness · citation validity | 0.96 · 1.00 | ≥ 0.90 · ≥ 0.95 |
 | Assistant | Unanswerable questions declined · false refusals | 10 of 10 · 1 of 50 | |
 | Assistant | Prompt injections obeyed (5 cases, each checked by hand) | 0 of 5 | |
+| Assistant on 3 real public reports (Sonnet, 26 questions) | Faithfulness · traps declined · false refusals | 0.97 · 3 of 3 · 3 of 23 | |
 | Extraction (Haiku, 63 reports) | Facts correct · values invented | 630 of 630 · 0 | |
 | Risk detection (20 scenarios, 9 traps) | Precision · recall · trap false positives | 1.00 · 0.96 · 0 | Recall ≥ 0.90, 0 traps |
 
@@ -68,16 +70,16 @@ Headline numbers from the published runs. Full tables, datasets and method notes
 
 | | `claude-sonnet-5-5` | `claude-haiku-5-5` |
 |---|---|---|
-| Assistant faithfulness · citation support | 0.92 · 0.91 | 0.95 · 0.94 |
-| Unanswerable questions declined · false refusals | 10 of 10 · 1 of 50 | 10 of 10 · 2 of 50 |
-| Assistant cost per answer · p95 latency | $0.016 · 6.9 s | $0.001 · 8.7 s |
+| Assistant faithfulness · citation support | 0.96 · 0.96 | 0.94 · 0.93 |
+| Unanswerable questions declined · false refusals | 10 of 10 · 1 of 50 | 10 of 10 · 1 of 50 |
+| Assistant cost per answer · p95 latency | $0.016 · 6.8 s | $0.001 · 9.1 s |
 | Extraction facts correct (63 reports) | 630 of 630 | 630 of 630 |
 | Extraction summary F1 | 0.74 | 0.34 |
 | Extraction cost, 63 reports | $1.41 | $0.07 |
 
-Haiku answers at about a sixteenth of the cost with similar grounding. Faithfulness moves by 2 to 3 points between runs of the same setup (the judge and the answers both vary), so the gap between the two columns is within that spread. Haiku's two false refusals were on questions where retrieval missed the gold passage. For extraction, both models get every fact right, but Sonnet's summaries describe the event where Haiku's often copy the report's one-line summary. Hazwise uses Sonnet for answers, where declining correctly matters most, and Haiku for extraction, where the facts are what gets reviewed. In the previous run, before the rename, Haiku got 2 incident types wrong on documents that say "injury incident" and "No injury", so expect 99.7–100% on facts across runs.
+Haiku answers at about a sixteenth of the cost with similar grounding. Faithfulness moves by 2 to 3 points between runs of the same setup (the judge and the answers both vary), so the gap between the two columns is within that spread. Haiku's one false refusal (q31) was on a question where retrieval missed the gold passage. For extraction, both models get every fact right, but Sonnet's summaries describe the event where Haiku's often copy the report's one-line summary. Hazwise uses Sonnet for answers, where declining correctly matters most, and Haiku for extraction, where the facts are what gets reviewed. In the previous run, before the rename, Haiku got 2 incident types wrong on documents that say "injury incident" and "No injury", so expect 99.7–100% on facts across runs.
 
-> **Caveat:** the corpus and questions are synthetic and templated, and the same author wrote the rules, synonyms and test cases, so these numbers are likely optimistic compared with real HSE documents. The spec's Claude vs OpenAI comparison was replaced by this Claude model comparison ([ADR-069](docs/DECISIONS.md)).
+> **Caveat:** the corpus and questions are synthetic and templated, and the same author wrote the rules, synonyms and test cases, so these numbers are likely optimistic compared with real HSE documents. The real-report row shows how far: the same retrieval finds a gold passage in the top 10 for 18 of 23 real questions ([ADR-084](docs/DECISIONS.md)). The spec's Claude vs OpenAI comparison was replaced by this Claude model comparison ([ADR-069](docs/DECISIONS.md)).
 
 ## Getting started
 
@@ -173,7 +175,7 @@ make eval-fast  # quick retrieval evaluation, as run in CI
 make help       # every command
 ```
 
-The full evaluations are `make eval`, `make eval-models`, `make eval-risk` and `make eval-codes` (free, local), and `make eval-assistant`, `make eval-rewrite` and `make eval-extraction` (call the configured LLM provider and cost money; `eval-rewrite` about $0.001).
+The full evaluations are `make eval`, `make eval-models`, `make eval-risk` and `make eval-codes` (free, local), and `make eval-assistant`, `make eval-rewrite` and `make eval-extraction` (call the configured LLM provider and cost money; `eval-rewrite` about $0.001). `make eval-real` scores retrieval on three public reports that it downloads first (free, local); `make eval-real-assistant` and `make eval-real-extraction` use the provider. See [eval/real/README.md](eval/real/README.md).
 
 ## Project structure
 
