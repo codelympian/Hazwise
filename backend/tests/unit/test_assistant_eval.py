@@ -7,13 +7,16 @@ turn answers into numbers, because a scoring bug silently corrupts every result.
 import json
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 from app.evaluation.assistant import (
     CaseOutcome,
     ClaimVerdict,
+    _outcome_record,
     all_cases,
     blame_hits,
     extract_claims,
+    for_publishing,
     forbidden_hits,
     parse_injection_verdict,
     parse_judgement,
@@ -338,3 +341,22 @@ def test_known_limitation_cases_are_left_out_of_the_headline(tmp_path: Path) -> 
     headline, known = split_known_limitations(outcomes, cases)
     assert [o.case_id for o in headline] == ["a"]
     assert [o.case_id for o in known] == ["k"]
+
+
+def test_published_real_document_results_keep_no_answer_or_claim_text() -> None:
+    # The real reports can't be quoted in the repo (ADR-084): answers and claims echo them.
+    verdict = ClaimVerdict("yes", "partial", note="S4 states ...", claim="- The casing ... [S4]")
+    record = _outcome_record(outcome(content="## From your documents ...", verdicts=[verdict]))
+    report: dict[str, Any] = {"corpus": "real", "per_case": [record]}
+    public = for_publishing(report)
+    [case] = public["per_case"]
+    assert case["content"] is None
+    assert case["verdicts"] == [
+        {"supported": "yes", "cited_supports": "partial", "note": "", "claim": ""}
+    ]
+    assert record["content"]  # the local copy keeps the text for hand checks
+
+
+def test_published_synthetic_results_keep_the_full_answers() -> None:
+    report = {"corpus": "synthetic", "per_case": [_outcome_record(outcome(content="text"))]}
+    assert for_publishing(report) == report

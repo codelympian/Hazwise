@@ -1,0 +1,168 @@
+{
+  "kind": "extraction",
+  "name": "real_anthropic_claude-haiku-5-5",
+  "corpus": "real",
+  "created_at": "2026-12-17T16:47:25+00:00",
+  "config": {
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5",
+    "ground_truth": "eval/real/incidents.jsonl",
+    "prompt_version": "extract-v2",
+    "csv_importer_version": "csv-v1",
+    "narrative_match_f1": 0.5,
+    "list_match_f1": 0.5,
+    "limit": null,
+    "cached_reports": 0
+  },
+  "dataset": {
+    "incidents": 2,
+    "reports": 2,
+    "csv_rows": 0,
+    "messy_cases": 0
+  },
+  "metrics": {
+    "report": {
+      "cases": 2,
+      "failed": 0,
+      "repaired": 0,
+      "facts": {
+        "incident_date": 1.0,
+        "incident_type": 0.5
+      },
+      "facts_overall": 0.75,
+      "fact_outcomes": {
+        "correct": 3,
+        "wrong": 1,
+        "missed": 0,
+        "invented": 0
+      },
+      "narrative": {},
+      "narrative_mean": null,
+      "lists": {}
+    },
+    "csv": {
+      "cases": 0,
+      "failed": 0,
+      "repaired": 0,
+      "facts": {},
+      "facts_overall": null,
+      "fact_outcomes": {
+        "correct": 0,
+        "wrong": 0,
+        "missed": 0,
+        "invented": 0
+      },
+      "narrative": {},
+      "narrative_mean": null,
+      "lists": {}
+    },
+    "merged": {
+      "cases": 2,
+      "failed": 0,
+      "repaired": 0,
+      "facts": {
+        "incident_date": 1.0,
+        "incident_type": 0.5
+      },
+      "facts_overall": 0.75,
+      "fact_outcomes": {
+        "correct": 3,
+        "wrong": 1,
+        "missed": 0,
+        "invented": 0
+      },
+      "narrative": {},
+      "narrative_mean": null,
+      "lists": {}
+    },
+    "messy": [],
+    "cost": {
+      "total_input_tokens": 40880,
+      "total_output_tokens": 5003,
+      "mean_input_tokens": 20440.0,
+      "mean_output_tokens": 2501.5,
+      "total_cost_usd": 0.0066,
+      "mean_cost_usd": 0.003295,
+      "mean_latency_ms": 11681.0,
+      "p95_latency_ms": 13073
+    }
+  },
+  "wall_time_s": 21.8,
+  "notes": null,
+  "per_case": [
+    {
+      "ref": "real-bsee-mp64",
+      "source": "report",
+      "fields": {
+        "incident_date": {
+          "expected": "2022-03-25",
+          "predicted": "2022-03-25",
+          "outcome": "correct"
+        },
+        "incident_type": {
+          "expected": "injury",
+          "predicted": "injury",
+          "outcome": "correct"
+        }
+      },
+      "lists": {},
+      "file": "bsee-mp64-panel-report.pdf",
+      "status": "succeeded",
+      "attempts": 1,
+      "cached": false,
+      "input_tokens": 14919,
+      "output_tokens": 2125,
+      "latency_ms": 13073,
+      "injection_hits": []
+    },
+    {
+      "ref": "real-bio-lab",
+      "source": "report",
+      "fields": {
+        "incident_date": {
+          "expected": "2024-09-29",
+          "predicted": "2024-09-29",
+          "outcome": "correct"
+        },
+        "incident_type": {
+          "expected": "fire",
+          "predicted": "property_damage",
+          "outcome": "wrong"
+        }
+      },
+      "lists": {},
+      "file": "csb-bio-lab-conyers.pdf",
+      "status": "succeeded",
+      "attempts": 1,
+      "cached": false,
+      "input_tokens": 25961,
+      "output_tokens": 2878,
+      "latency_ms": 10289,
+      "injection_hits": []
+    },
+    {
+      "ref": "real-bsee-mp64",
+      "source": "merged",
+      "fields": {},
+      "lists": {},
+      "flags": [
+        "unmatched_site"
+      ]
+    },
+    {
+      "ref": "real-bio-lab",
+      "source": "merged",
+      "fields": {
+        "incident_type": {
+          "expected": "fire",
+          "predicted": "property_damage",
+          "outcome": "wrong"
+        }
+      },
+      "lists": {},
+      "flags": [
+        "unmatched_site"
+      ]
+    }
+  ]
+}

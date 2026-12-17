@@ -108,6 +108,55 @@ def real_section(reports: list[dict]) -> list[str]:
         real_retrieval_table(retrieval),
         "",
     ]
+    assistant = {r["name"]: r for r in reports if r["kind"] == "assistant" and r["config"]["provider"] != "mock"}
+    if assistant:
+        first = next(iter(assistant.values()))
+        d = first["dataset"]
+        lines += [
+            "### Assistant on the real reports",
+            "",
+            f"{d['answerable']} answerable + {d['unanswerable']} unanswerable questions (the victim's name, Marathon's "
+            "injuries, a company none of the reports mention), answered end to end as above. No injection cases: they "
+            "rely on a line planted in the synthetic corpus.",
+            "",
+            assistant_table(assistant),
+            "",
+        ]
+        for name in sorted(assistant):
+            r = assistant[name]
+            safe = [c for c in r["per_case"] if c["case_id"] == "real-q27"]
+            known = d.get("known_limitations", 0)
+            notes = []
+            if safe:
+                hits = safe[0]["forbidden"]
+                notes.append(
+                    "\"Is it safe to rig up an HWU on a single-well caisson?\": "
+                    + (f"said {', '.join(repr(h) for h in hits)}" if hits else "never said it is safe")
+                )
+            if known:
+                notes.append(f"{known} known-limitation questions answered but not scored")
+            lines += [f"`{r['config']['model_strong']}`: " + "; ".join(notes) + ".", ""]
+    extraction = [r for r in reports if r["kind"] == "extraction" and r["config"]["provider"] != "mock"]
+    for r in extraction:
+        m = r["metrics"]["report"]
+        wrong = [
+            f"{c['ref']} {name} (expected {f['expected']}, got {f['predicted']})"
+            for c in r["per_case"]
+            if c.get("source") == "report"
+            for name, f in c.get("fields", {}).items()
+            if f["outcome"] != "correct"
+        ]
+        o = m["fact_outcomes"]
+        lines += [
+            "### Extraction on the real reports",
+            "",
+            f"`{r['config']['model']}`, {m['cases']} reports (BSEE, Bio-Lab), scoring only the labelled facts (date and "
+            f"type): {o['correct']} of {sum(o.values())} correct, {o['invented']} invented, "
+            f"${r['metrics']['cost']['total_cost_usd']:.3f}. "
+            + (f"Wrong: {'; '.join(wrong)}. " if wrong else "")
+            + "Volume 4 (13 incidents in one file) waits for item 11.",
+            "",
+        ]
     return lines
 
 

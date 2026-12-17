@@ -222,17 +222,21 @@ def build_report(
     }
 
 
-def write_report(report: dict[str, Any], publish: bool) -> Path:
+def write_report(
+    report: dict[str, Any], publish: bool, public: dict[str, Any] | None = None
+) -> Path:
+    """Write the run to eval/results/ (git-ignored) and, when publishing, to published/.
+    `public` replaces the published copy's content, e.g. without text quoted from the
+    real reports; the local copy always keeps everything."""
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     path = RESULTS_DIR / f"{stamp}_{report['kind']}_{report['name']}.json"
-    body = json.dumps(report, indent=2) + "\n"
-    path.write_text(body, encoding="utf-8", newline="\n")
+    path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     if publish:
         published = RESULTS_DIR / "published"
         published.mkdir(exist_ok=True)
         (published / f"{report['kind']}_{report['name']}.json").write_text(
-            body, encoding="utf-8", newline="\n"
+            json.dumps(public or report, indent=2) + "\n", encoding="utf-8", newline="\n"
         )
     return path
 

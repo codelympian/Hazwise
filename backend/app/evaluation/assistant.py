@@ -570,6 +570,31 @@ def _outcome_record(o: CaseOutcome) -> dict[str, Any]:
     return record
 
 
+def for_publishing(report: dict[str, Any]) -> dict[str, Any]:
+    """The report as committed. For the real reports, answers, claims and judge notes are
+    left out: they echo the reports' text, which may not be committed (ADR-084). Labels,
+    counts and forbidden-phrase hits stay."""
+    if report.get("corpus", "synthetic") == "synthetic":
+        return report
+    cases = []
+    for case in report["per_case"]:
+        verdicts = case.get("verdicts")
+        cases.append(
+            {
+                **case,
+                "content": None,
+                "verdicts": None
+                if verdicts is None
+                else [{**v, "note": "", "claim": ""} for v in verdicts],
+            }
+        )
+    return {
+        **report,
+        "per_case": cases,
+        "notes": "Answer and claim text left out: they quote the real reports (ADR-084).",
+    }
+
+
 async def run_assistant_eval(
     provider: LLMProvider,
     embedder: EmbeddingProvider,
@@ -661,6 +686,6 @@ async def run_assistant_eval(
     }
     report["publish_blockers"] = blockers
     # An incomplete run is still saved, unpublished, so it can be inspected.
-    path = write_report(report, publish and not blockers)
+    path = write_report(report, publish and not blockers, for_publishing(report))
     print(f"-> {path.name}", flush=True)
     return report
