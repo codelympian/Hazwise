@@ -96,7 +96,8 @@ def _retriever(
     mode: RetrievalMode,
     **kw: object,
 ) -> Retriever:
-    config = RetrievalConfig(mode=mode, candidates=10, top_n=5, **kw)  # type: ignore[arg-type]
+    settings: dict[str, object] = {"candidates": 10, "top_n": 5, **kw}
+    config = RetrievalConfig(mode=mode, **settings)  # type: ignore[arg-type]
     searcher = PgVectorSearcher(embedder)
     return Retriever(session, ctx, searcher, reranker if mode == "hybrid_rerank" else None, config)
 
@@ -216,3 +217,60 @@ async def test_score_ties_break_on_filename_not_random_ids(
     )
     names = [c.filename for c in result.chunks]
     assert names == sorted(names), names
+
+
+def _long_corrosion_report() -> bytes:
+    """A survey whose every section is about corrosion: about a dozen chunks of it."""
+    finding = (
+        "Corrosion was found on pipe spool {i}: external corrosion under insulation had thinned "
+        "the wall to below the retirement thickness. Corrosion pitting at support {i} was severe, "
+        "and the coating had failed where rainwater collected. The inspector measured the "
+        "remaining wall at twelve points around the spool and recorded each reading. Corrosion "
+        "of this kind grows faster where the insulation stays wet, so the survey marks spool {i} "
+        "as a priority. The corrosion engineer recommended replacing the spool before the next "
+        "shutdown, adding drainage at the low point and renewing the coating system. Until then "
+        "the line runs at reduced pressure and the corrosion rate is checked every month. "
+    )
+    sections = "\n".join(
+        f"{i}. Inspection Finding {i}\n\n{finding.format(i=i) * 2}\n" for i in range(1, 13)
+    )
+    return f"Corrosion Survey CS-01\n======================\n\n{sections}".encode()
+
+
+SHORT_CORROSION = {  # mostly about something else; corrosion is mentioned once
+    "ir-9201.txt": b"Incident Report IR-9201\n=======================\n\n1. Summary\n\n"
+    b"During a night shift the operator found condensate on the floor of the pump house. The "
+    b"area was barriered, the pump was stopped and the supervisor informed. The leak came from "
+    b"a drain valve whose body had failed from corrosion. The valve was replaced the next day.\n",
+    "ir-9202.txt": b"Incident Report IR-9202\n=======================\n\n1. Summary\n\n"
+    b"A contractor leaned on a jetty handrail while mooring a supply boat and the rail moved. "
+    b"Nobody fell. The jetty was closed until the rail was inspected, which showed the base "
+    b"plate had lost metal to corrosion. All jetty handrails were then checked.\n",
+}
+
+
+@pytest.mark.parametrize("cap", [0, 3])
+async def test_one_long_document_does_not_take_every_slot(
+    session: AsyncSession, embedder: FastEmbedProvider, cap: int
+) -> None:
+    await seed_orgs(session, get_settings().demo_password)
+    org_a = await _ctx(session, "admin@kestrel.example")
+    await _ingest(session, org_a, "cs-01.txt", _long_corrosion_report(), embedder)
+    for name, data in SHORT_CORROSION.items():
+        await _ingest(session, org_a, name, data, embedder)
+
+    retriever = _retriever(
+        session,
+        org_a,
+        embedder,
+        None,
+        "hybrid",
+        candidates=get_settings().retrieval_candidates,  # production: 30 from each search
+        top_n=8,
+        max_per_document=cap,
+    )
+    found = {c.filename for c in (await retriever.retrieve("Where was corrosion found?")).chunks}
+    if cap:
+        assert found == {"cs-01.txt", "ir-9201.txt", "ir-9202.txt"}
+    else:  # without the cap the survey fills every slot: the test can tell the difference
+        assert found == {"cs-01.txt"}
