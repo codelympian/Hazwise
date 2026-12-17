@@ -199,6 +199,12 @@ export function evidenceLocation(evidence: Partial<FieldEvidence>): string {
   return evidence.page ? `Report, page ${evidence.page}` : "Report";
 }
 
+/** What a source's row number points to: a row of the incident log, or a section of a report holding several incidents (ADR-087). */
+export function sourcePart(row: number | null, isCsv: boolean): string {
+  if (row === null) return "";
+  return isCsv ? `row ${row}` : `section ${row}`;
+}
+
 // ------------------------------------------------------------------ queries
 
 export type IncidentQuery = NonNullable<paths["/incidents"]["get"]["parameters"]["query"]> & {
