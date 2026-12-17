@@ -81,3 +81,6 @@ desktop.ini
 
 # ---------- Claude Code local settings ----------
 .claude/settings.local.json
+
+# ---------- Real public reports (never committed, ADR-084; scripts/download_real.py) ----------
+data/real/
