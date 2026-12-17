@@ -60,7 +60,7 @@ from app.incidents.merge import (
     text_key,
 )
 from app.incidents.normalize import SiteNormaliser, SiteRef
-from app.incidents.schema import Extraction, values_of
+from app.incidents.schema import NO_INCIDENT_NOTE, Extraction, finds_no_incident, values_of
 from app.incidents.source import document_text
 from app.llm.base import LLMProvider
 from app.logging_config import get_logger
@@ -81,7 +81,7 @@ CSV_PROMPT_VERSION = "csv-v1"  # the importer's version, recorded like a prompt 
 
 @dataclass(frozen=True)
 class ExtractResult:
-    status: Literal["succeeded", "failed", "skipped", "imported"]
+    status: Literal["succeeded", "failed", "skipped", "imported", "no_incident"]
     incidents: int = 0
     failed_rows: int = 0
     unmatched_rows: int = 0
@@ -219,6 +219,13 @@ async def _store_report_extraction(
         await session.commit()
         _log.info("extraction_failed", document_id=str(doc.id), error=outcome.error)
         return ExtractResult("failed", reason=outcome.error)
+    if finds_no_incident(extraction):
+        # A volume of several incidents (or none) comes back blank. Keep the output for
+        # the audit trail, but don't create an empty incident from it (ADR-082).
+        row.status = ExtractionStatus.NO_INCIDENT.value
+        await session.commit()
+        _log.info("extraction_found_no_incident", document_id=str(doc.id))
+        return ExtractResult("no_incident", reason=NO_INCIDENT_NOTE)
 
     incident = await _find_or_create_incident(session, doc, extraction.incident_ref.value, None)
     await _link_source(session, incident, doc, None)
@@ -465,7 +472,11 @@ async def _already_extracted(session: AsyncSession, doc: Document, version: str)
         .select_from(IncidentExtraction)
         .where(
             IncidentExtraction.document_id == doc.id,
-            IncidentExtraction.status == ExtractionStatus.SUCCEEDED.value,
+            # A run that found no incident is done too: asking again costs the same
+            # and gives the same answer. Reprocessing or forcing runs it again.
+            IncidentExtraction.status.in_(
+                (ExtractionStatus.SUCCEEDED.value, ExtractionStatus.NO_INCIDENT.value)
+            ),
             IncidentExtraction.prompt_version == version,
         )
     )

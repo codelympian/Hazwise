@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import Settings, get_settings
 from app.core.deps import get_org_context
 from app.db.models.document import DocType, DocumentStatus
+from app.db.models.incident import ExtractionStatus
 from app.db.repositories.base import OrgContext
 from app.db.repositories.documents import ChunkRepository, DocumentRepository
 from app.db.session import get_session
@@ -26,6 +27,7 @@ from app.documents.service import (
     create_document,
     mark_for_reprocessing,
 )
+from app.incidents.schema import NO_INCIDENT_NOTE
 from app.ingestion.types import IngestionError
 from app.logging_config import get_logger
 from app.schemas.documents import (
@@ -134,7 +136,11 @@ async def get_document(
     ctx: OrgContext = Depends(get_org_context),
     session: AsyncSession = Depends(get_session),
 ) -> DocumentDetailOut:
-    return await _get_or_404(session, ctx, document_id)
+    detail = await _get_or_404(session, ctx, document_id)
+    latest = await DocumentRepository(session, ctx).latest_extraction_status(document_id)
+    if latest == ExtractionStatus.NO_INCIDENT.value:
+        detail.extraction_note = NO_INCIDENT_NOTE
+    return detail
 
 
 @router.get("/{document_id}/chunks", response_model=ChunkListOut, responses=error_responses(404))

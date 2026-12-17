@@ -41,6 +41,10 @@ class DocumentOut(BaseModel):
 
 class DocumentDetailOut(DocumentOut):
     metadata: dict[str, MetadataFieldOut] = Field(validation_alias="metadata_")
+    extraction_note: str | None = Field(
+        default=None,
+        description="Why the latest incident extraction created no incident; null otherwise.",
+    )
 
 
 class DocumentListOut(BaseModel):

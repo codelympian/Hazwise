@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { checkFile } from "@/lib/documents";
 
 import { ProvenanceBadge, StatusBadge } from "./badges";
+import { ExtractionNote } from "./extraction-note";
 import { MetadataTable } from "./metadata-table";
 
 describe("checkFile", () => {
@@ -46,5 +47,21 @@ describe("MetadataTable", () => {
     expect(screen.getByText("“Site: Kestrel Bay Refinery (fictional)”")).toBeInTheDocument();
     expect(screen.getByText("—")).toBeInTheDocument();
     expect(screen.getByText(/Conflicting values in the document: 3 vs 4/)).toBeInTheDocument();
+  });
+});
+
+describe("ExtractionNote", () => {
+  it("says why no incident was created, as a note rather than an alert", () => {
+    const note = "No incident was created: no single incident was found. The document may describe several incidents, or none.";
+    render(<ExtractionNote note={note} />);
+    const region = screen.getByRole("note");
+    expect(region).toHaveTextContent("No incident created");
+    expect(region).toHaveTextContent(note);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("renders nothing when extraction created an incident or hasn't run", () => {
+    const { container } = render(<ExtractionNote note={null} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

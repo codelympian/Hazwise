@@ -146,6 +146,24 @@ def values_of(extraction: Extraction) -> dict[str, Any]:
     return values
 
 
+NO_INCIDENT_NOTE = (
+    "No incident was created: no single incident was found. "
+    "The document may describe several incidents, or none."
+)
+
+
+def finds_no_incident(extraction: Extraction) -> bool:
+    """True when the model found no single incident: no reference, date, type or summary.
+
+    A volume of several incidents comes back like this, and storing it would create a
+    blank incident titled "Incident". Any one of the four is enough for an incident.
+    """
+    return not any(
+        getattr(extraction, name).value
+        for name in ("incident_ref", "incident_date", "incident_type", "summary")
+    )
+
+
 class InvalidExtractionError(ValueError):
     """The model's output failed validation. The message is fed back on the repair retry."""
 

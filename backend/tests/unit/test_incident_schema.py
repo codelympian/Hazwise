@@ -12,6 +12,7 @@ from app.incidents.schema import (
     SCALAR_FIELDS,
     IncidentTypeValue,
     InvalidExtractionError,
+    finds_no_incident,
     llm_json_schema,
     parse_extraction,
 )
@@ -138,3 +139,22 @@ def test_empty_strings_mean_not_stated_for_dates_types_and_due_dates() -> None:
     assert result.incident_type.value is None
     assert result.corrective_actions[0].due_date is None
     assert result.corrective_actions[0].owner is None
+
+
+def test_an_extraction_with_no_ref_date_type_or_summary_finds_no_incident() -> None:
+    # Other fields alone (a site, a hazard category) don't make one incident.
+    raw = _payload(site={"value": "Ashby depot", "quote": "the Ashby depot"})
+    assert finds_no_incident(parse_extraction(json.dumps(raw)))
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        {"incident_ref": {"value": "IR-0030", "quote": "Report No: IR-0030"}},
+        {"incident_date": {"value": "2024-11-29", "quote": "29 November 2024"}},
+        {"incident_type": {"value": "fire", "quote": "a fire broke out"}},
+        {"summary": {"value": "A pump seal failed.", "quote": "A pump seal failed."}},
+    ],
+)
+def test_any_one_key_field_is_enough_for_an_incident(field: dict[str, Any]) -> None:
+    assert not finds_no_incident(parse_extraction(json.dumps(_payload(**field))))
