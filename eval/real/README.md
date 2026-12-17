@@ -34,6 +34,6 @@ The questions are the owner's manual test of 2026-12-15, as stored in the local 
 
 ## Known limitations
 
-- `real-q09` (most property damage) and `real-q14` (wrong or un-isolated equipment) need every Volume 4 incident at once. They're tagged `known_limitation` and left out of the headline numbers until incidents are extracted one by one (item 11).
-- Volume 4 has no extraction truth yet: extraction makes one incident per document until item 11.
+- `real-q09` (most property damage) and `real-q14` (wrong or un-isolated equipment) need every Volume 4 incident at once. They're tagged `known_limitation` and left out of the headline numbers. Since item 11 the 13 incidents are extracted one per section (ADR-087), but the assistant answers from document text and can't query incidents, and the schema has no damage amount, so both stay known limitations.
+- Volume 4's truth rows (`real-vol4-01` to `-13`) give each incident's `section` number and score only its date, taken from the section's own date line. Incident type isn't labelled: deciding it for 13 summaries is a judgement (Bio-Lab's fire or property damage shows how close the calls are).
 - The schema has no fatality type, so the BSEE truth is type `injury`. Severity isn't scored: neither report states a 1–5 severity, and the extractor is told to leave it blank when it isn't stated.
