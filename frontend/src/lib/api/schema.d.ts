@@ -1281,6 +1281,11 @@ export interface components {
             doc_type: components["schemas"]["DocType"];
             /** Error */
             error: string | null;
+            /**
+             * Extraction Note
+             * @description Why the latest incident extraction created no incident; null otherwise.
+             */
+            extraction_note?: string | null;
             file_type: components["schemas"]["FileType"];
             /** Filename */
             filename: string;

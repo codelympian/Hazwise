@@ -14,6 +14,7 @@ import { API_URL } from "@/lib/api/client";
 import { DOC_TYPE_LABELS, useChunks, useDocument, useReprocessDocument } from "@/lib/documents";
 
 import { StatusBadge, SyntheticBadge } from "./badges";
+import { ExtractionNote } from "./extraction-note";
 import { MetadataTable } from "./metadata-table";
 
 const CHUNK_PAGE = 10;
@@ -94,6 +95,7 @@ export function DocumentDetail({ id }: { id: string }) {
           <AlertDescription>{doc.error ?? "No reason was recorded."}</AlertDescription>
         </Alert>
       )}
+      {doc.status === "ready" && <ExtractionNote note={doc.extraction_note} />}
       {busy && (
         <p className="text-sm text-muted-foreground" role="status">
           This document is being processed. This page updates automatically.

@@ -1522,6 +1522,18 @@
             ],
             "title": "Error"
           },
+          "extraction_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the latest incident extraction created no incident; null otherwise.",
+            "title": "Extraction Note"
+          },
           "file_type": {
             "$ref": "#/components/schemas/FileType"
           },
