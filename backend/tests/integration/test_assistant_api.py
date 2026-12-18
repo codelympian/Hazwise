@@ -26,7 +26,7 @@ from app.llm.base import (
 )
 from app.llm.mock import MockProvider
 from app.seed import seed_orgs
-from tests.helpers import login
+from tests.helpers import login, set_technical_details
 from tests.integration.test_retrieval import LOTO_PROCEDURE, ORG_B_SECRET, _ctx, _ingest
 
 INJECTED_REPORT = b"""Incident Report IR-9038
@@ -185,12 +185,14 @@ USAGE_FIELDS = ("model", "input_tokens", "output_tokens", "cost_usd", "latency_m
 
 
 @pytest.mark.parametrize("email", ["engineer@kestrel.example", "reviewer@kestrel.example"])
-async def test_only_admins_see_what_an_answer_used_and_cost(
+async def test_what_an_answer_used_and_cost_needs_technical_details(
     client: AsyncClient, corpus: None, email: str
 ) -> None:
-    """Model, tokens, cost and time are for admins (ADR-075). Others get the answer only,
-    in the stream and when the conversation is reopened."""
+    """Model, tokens, cost and time are for admins, and for anyone who turns on "Show
+    technical details" (ADR-075, ADR-090), in the stream and when the conversation is
+    reopened."""
     headers = await _login(client, email)
+    await set_technical_details(client, headers["X-CSRF-Token"], False)
     conv = await new_conversation(client, headers)
     done = (await ask(client, headers, conv, QUESTION))[-1][1]
     saved = (await client.get(f"/conversations/{conv}")).json()["messages"][1]
@@ -198,13 +200,40 @@ async def test_only_admins_see_what_an_answer_used_and_cost(
         assert {field: message[field] for field in USAGE_FIELDS} == dict.fromkeys(USAGE_FIELDS)
         assert message["answer_status"] == "answered" and message["citations"]
 
+    await set_technical_details(client, headers["X-CSRF-Token"], True)
+    saved = (await client.get(f"/conversations/{conv}")).json()["messages"][1]
+    assert saved["model"] and saved["input_tokens"] > 0 and saved["latency_ms"] is not None
+
     headers = await _login(client, "admin@kestrel.example")
+    await set_technical_details(client, headers["X-CSRF-Token"], False)  # admins see them anyway
     conv = await new_conversation(client, headers)
     done = (await ask(client, headers, conv, QUESTION))[-1][1]
     saved = (await client.get(f"/conversations/{conv}")).json()["messages"][1]
     for message in (done, saved):
         assert message["model"] and message["input_tokens"] > 0 and message["output_tokens"] > 0
         assert message["cost_usd"] == 0.0 and message["latency_ms"] is not None
+
+
+async def test_every_answer_says_how_many_excerpts_and_documents_it_used(
+    client: AsyncClient, corpus: None
+) -> None:
+    """The line under each answer (ADR-090): the sources sent to the model, with merged
+    neighbours counted once, and the distinct documents among them. For everyone."""
+    headers = await _login(client, "engineer@kestrel.example")
+    await set_technical_details(client, headers["X-CSRF-Token"], False)
+    conv = await new_conversation(client, headers)
+    done = (await ask(client, headers, conv, QUESTION))[-1][1]
+    sources = (await client.get(f"/conversations/{conv}/messages/{done['id']}/sources")).json()
+    saved = (await client.get(f"/conversations/{conv}")).json()["messages"]
+    for message in (done, saved[1]):
+        assert message["excerpt_count"] == len(sources) > 0
+        assert message["document_count"] == len({s["document_id"] for s in sources})
+    assert saved[0]["excerpt_count"] is None  # the user's question has none
+
+    off_topic = await ask(client, headers, conv, "What is on the canteen menu on Fridays?")
+    done = off_topic[-1][1]
+    assert done["answer_status"] == "insufficient_evidence"
+    assert done["excerpt_count"] is not None and done["document_count"] is not None
 
 
 async def test_unanswerable_question_gets_insufficient_evidence(

@@ -25,6 +25,9 @@ class OrgContext:
     org_id: uuid.UUID
     user_id: uuid.UUID
     role: Role
+    # Whether responses include technical details (ADR-090). Set by get_auth from the
+    # role and the user's preference; contexts built outside a request never render any.
+    technical_details: bool = False
 
 
 class OrgScopedRepository[ModelT: OrgOwnedMixin]:

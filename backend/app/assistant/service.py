@@ -135,6 +135,11 @@ class AnswerOutcome:
         return [str(s.chunk.chunk_id) for s in self.sources]
 
     @property
+    def source_document_count(self) -> int:
+        """Distinct documents among the sources the model was given (ADR-090)."""
+        return len({s.chunk.document_id for s in self.sources})
+
+    @property
     def neighbour_chunk_ids(self) -> dict[str, list[str]]:
         """Chunks merged into a source after its own chunk, keyed by that chunk (ADR-078)."""
         return {

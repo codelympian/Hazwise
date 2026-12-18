@@ -14,7 +14,8 @@ class Role(StrEnum):
     ENGINEER = "engineer"
 
 
-def sees_usage(role: Role) -> bool:
-    """Model, token and cost figures are for admins only (ADR-075). Everyone else gets
-    the answer, the finding or the extraction without them, from the API itself."""
-    return role == Role.ADMIN
+def sees_technical_details(role: Role, preference: bool) -> bool:
+    """Chunks, token counts, model names and cost (ADR-075, ADR-090): admins always see
+    them; anyone else only with their own "Show technical details" preference on. The
+    API leaves them out otherwise, so they never reach the browser."""
+    return role == Role.ADMIN or preference

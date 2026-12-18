@@ -17,7 +17,7 @@ from app.embeddings.fastembed_provider import FastEmbedProvider
 from app.incidents.service import extract_document
 from app.llm.mock import MockProvider
 from app.seed import seed_orgs
-from tests.helpers import login
+from tests.helpers import login, set_technical_details
 from tests.integration.corpus import ingest_corpus_file
 
 PASSWORD = get_settings().demo_password
@@ -228,16 +228,19 @@ async def test_detail_shows_sources_evidence_and_extraction_history(
     client: AsyncClient, session: AsyncSession, embedder: FastEmbedProvider
 ) -> None:
     doc_id, incident_id = await _extracted_incident(session, embedder)
-    await login(client, ENGINEER, PASSWORD)
+    csrf = await login(client, ENGINEER, PASSWORD)
+    await set_technical_details(client, csrf, False)
     body = (await client.get(f"/incidents/{incident_id}")).json()
 
     assert body["incident_ref"] == "IR-0030"
     assert [s["document_id"] for s in body["sources"]] == [str(doc_id)]
     (extraction,) = body["extractions"]
     assert extraction["status"] == "succeeded" and extraction["provider"] == "mock"
-    # Tokens and cost are for admins only (ADR-075); where the extraction came from isn't.
+    # Tokens, cost and the model are technical details (ADR-075, ADR-090); whether the
+    # extraction was by AI or from the incident log (provider) isn't.
     assert extraction["input_tokens"] is None and extraction["output_tokens"] is None
     assert extraction["cost_usd"] is None
+    assert extraction["model"] is None and extraction["prompt_version"] is None
     severity = body["evidence"]["actual_severity"]
     assert severity["source"] == "report"
     assert severity["confidence"] == "high"
@@ -252,6 +255,7 @@ async def test_detail_shows_sources_evidence_and_extraction_history(
     await login(client, ADMIN, PASSWORD)
     (extraction,) = (await client.get(f"/incidents/{incident_id}")).json()["extractions"]
     assert extraction["input_tokens"] > 0 and extraction["cost_usd"] == 0.0
+    assert extraction["model"] and extraction["prompt_version"]
 
 
 async def test_correction_persists_keeps_the_original_and_is_audited(

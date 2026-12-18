@@ -27,9 +27,7 @@ async def test_unsafe_incoming_request_id_is_replaced(client: AsyncClient) -> No
 
 
 async def test_system_info_reports_mock_mode(client: AsyncClient) -> None:
-    body = (await client.get("/system/info")).json()
-    assert body["llm_provider"] == "mock"
-    assert body["mock_mode"] is True
+    assert (await client.get("/system/info")).json()["mock_mode"] is True
 
 
 async def test_unhandled_error_returns_generic_500_without_stack_trace() -> None:

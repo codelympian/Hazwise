@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings, get_settings
 from app.core.deps import get_org_context
-from app.db.models.document import DocType, DocumentStatus
+from app.db.models.document import DocType, Document, DocumentStatus
 from app.db.models.incident import ExtractionStatus
 from app.db.repositories.base import OrgContext
 from app.db.repositories.documents import ChunkRepository, DocumentRepository
@@ -26,6 +26,7 @@ from app.documents.service import (
     ReprocessConflictError,
     create_document,
     mark_for_reprocessing,
+    may_reprocess,
 )
 from app.incidents.schema import NO_INCIDENT_NOTE
 from app.ingestion.types import IngestionError
@@ -57,13 +58,25 @@ def get_queue(request: Request) -> JobQueue:
     return queue
 
 
+def _document_out(document: Document, ctx: OrgContext) -> DocumentOut:
+    """A document; its chunk count only with technical details (ADR-090)."""
+    out = DocumentOut.model_validate(document)
+    return out if ctx.technical_details else out.model_copy(update={"chunk_count": None})
+
+
 async def _get_or_404(
     session: AsyncSession, ctx: OrgContext, document_id: uuid.UUID
 ) -> DocumentDetailOut:
     document = await DocumentRepository(session, ctx).get(document_id)
     if document is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Document not found")
-    return DocumentDetailOut.model_validate(document)
+    detail = DocumentDetailOut.model_validate(document)
+    return detail.model_copy(
+        update={
+            "can_reprocess": may_reprocess(ctx, document.uploaded_by),
+            **({} if ctx.technical_details else {"chunk_count": None}),
+        }
+    )
 
 
 @router.post(
@@ -107,7 +120,7 @@ async def upload_document(
         file_type=document.file_type,
         size=document.size_bytes,
     )
-    return DocumentOut.model_validate(document)
+    return _document_out(document, ctx)
 
 
 @router.get("", response_model=DocumentListOut)
@@ -127,7 +140,7 @@ async def list_documents(
         limit=limit,
         offset=offset,
     )
-    return DocumentListOut(items=[DocumentOut.model_validate(d) for d in items], total=total)
+    return DocumentListOut(items=[_document_out(d, ctx) for d in items], total=total)
 
 
 @router.get("/{document_id}", response_model=DocumentDetailOut, responses=error_responses(404))
@@ -143,7 +156,9 @@ async def get_document(
     return detail
 
 
-@router.get("/{document_id}/chunks", response_model=ChunkListOut, responses=error_responses(404))
+@router.get(
+    "/{document_id}/chunks", response_model=ChunkListOut, responses=error_responses(403, 404)
+)
 async def list_chunks(
     document_id: uuid.UUID,
     ctx: OrgContext = Depends(get_org_context),
@@ -151,7 +166,12 @@ async def list_chunks(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> ChunkListOut:
-    await _get_or_404(session, ctx, document_id)
+    """The chunks the assistant searches: a technical detail (ADR-090)."""
+    await _get_or_404(session, ctx, document_id)  # 404 first: no hint a foreign id exists
+    if not ctx.technical_details:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, detail="Turn on technical details to see the chunks"
+        )
     items, total = await ChunkRepository(session, ctx).for_document(
         document_id, limit=limit, offset=offset
     )
@@ -159,7 +179,9 @@ async def list_chunks(
 
 
 @router.post(
-    "/{document_id}/reprocess", response_model=DocumentOut, responses=error_responses(404, 409)
+    "/{document_id}/reprocess",
+    response_model=DocumentOut,
+    responses=error_responses(403, 404, 409),
 )
 async def reprocess_document(
     document_id: uuid.UUID,
@@ -167,6 +189,15 @@ async def reprocess_document(
     session: AsyncSession = Depends(get_session),
     queue: JobQueue = Depends(get_queue),
 ) -> DocumentOut:
+    """Admins, or the document's uploader (ADR-090)."""
+    existing = await DocumentRepository(session, ctx).get(document_id)
+    if existing is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Document not found")
+    if not may_reprocess(ctx, existing.uploaded_by):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail="Only an admin or the person who uploaded this document can reprocess it.",
+        )
     try:
         document = await mark_for_reprocessing(session, ctx, document_id)
     except ReprocessConflictError as exc:
@@ -178,7 +209,7 @@ async def reprocess_document(
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Document not found")
     await queue.enqueue_ingest(document.id)
     _log.info("document_reprocess_requested", document_id=str(document.id))
-    return DocumentOut.model_validate(document)
+    return _document_out(document, ctx)
 
 
 @router.get(
