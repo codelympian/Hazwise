@@ -8,11 +8,14 @@ from collections.abc import AsyncIterator
 from decimal import Decimal
 from typing import Any
 
+from app.evaluation.dataset import REAL_LABELS
 from app.evaluation.rewrite import (
+    CASES,
     RewriteCase,
     RewriteOutcome,
     load_cases,
     publish_blockers,
+    report_name,
     run_case,
     score,
     summarize,
@@ -103,16 +106,36 @@ def test_provider_errors_block_publishing_but_bad_rewrites_dont() -> None:
     assert blocked and "provider" in blocked[0]
 
 
+REAL_CASES = REAL_LABELS / "rewrite_cases.jsonl"
+
+
 def test_the_shipped_cases_are_well_formed() -> None:
-    cases = load_cases()
-    assert len({c.id for c in cases}) == len(cases) >= 12
-    for c in cases:
+    synthetic, real = load_cases(), load_cases(REAL_CASES)
+    assert len({c.id for c in synthetic}) == len(synthetic) >= 12
+    assert len({c.id for c in real}) == len(real) >= 1
+    for c in [*synthetic, *real]:
         assert c.history and c.history[-1].role == "assistant", c.id
         assert c.must_include, c.id
         if c.kind == "vague_follow_up":
             assert len(c.must_include) >= 1, c.id
         else:  # general or a new topic: there is something it must not drag in
             assert c.must_not_include, c.id
+
+
+def test_the_real_cases_replay_the_q1_follow_up() -> None:
+    # The owner's long chat: Q1 asked after a Bio-Lab question was shortened to its key
+    # terms, which lost the answer (ADR-088). A complete question must stay as asked.
+    q1 = next(
+        c for c in load_cases(REAL_CASES) if c.question.startswith("What happened at Main Pass")
+    )
+    assert q1.kind == "standalone_new_topic"
+    assert ["happened"] in q1.must_include
+    assert "warehouse" in q1.must_not_include
+
+
+def test_a_real_run_publishes_under_its_own_name() -> None:
+    assert report_name("anthropic_haiku", CASES) == "anthropic_haiku"
+    assert report_name("anthropic_haiku", REAL_CASES) == "real_anthropic_haiku"
 
 
 class _RecordingProvider:

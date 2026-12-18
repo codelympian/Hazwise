@@ -11,7 +11,7 @@ EVAL_FAST_FLOOR ?= 0.9
         download-models-local synthetic test test-backend test-frontend e2e lint check-ignored \
         lint-backend lint-frontend format api-types eval eval-fast eval-models eval-table \
         eval-assistant eval-assistant-smoke eval-rewrite eval-extraction eval-extraction-smoke eval-risk eval-codes \
-        download-real eval-real eval-real-assistant eval-real-extraction
+        download-real eval-real eval-real-assistant eval-real-extraction eval-real-rewrite
 
 help: ## List available commands
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -151,6 +151,10 @@ eval-real-assistant: download-real ## Real-document assistant eval with the conf
 
 eval-real-extraction: download-real ## Real-document incident extraction with the configured real provider (~$0.01); publishes
 	cd backend && uv run python -m app.evaluation.cli extraction --publish $(REAL_ARGS) --truth ../eval/real/incidents.jsonl
+	$(MAKE) eval-table
+
+eval-real-rewrite: ## Follow-up rewrite on replays of the owner's real chats (no documents needed, <$0.001); publishes
+	cd backend && uv run python -m app.evaluation.cli rewrite --publish --cases ../eval/real/rewrite_cases.jsonl
 	$(MAKE) eval-table
 
 eval-table: ## Render eval/RESULTS.md from the published results
