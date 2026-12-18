@@ -270,4 +270,4 @@ Activity and hazard codes given to incidents by synonym matching against the tax
 
 ### Extraction on the real reports
 
-`claude-haiku-5-5`, 2 reports (BSEE, Bio-Lab), scoring only the labelled facts (date and type): 3 of 4 correct, 0 invented, $0.007. Wrong: real-bio-lab incident_type (expected fire, got property_damage). Volume 4 (13 incidents in one file) waits for item 11.
+`claude-haiku-5-5`, BSEE and Bio-Lab (date and type) and the 13 incidents of Volume 4, each extracted from its own section (date; ADR-087), scoring only the labelled facts: 16 of 17 correct, 0 invented, $0.023. Wrong: real-bio-lab incident_type (expected fire, got property_damage).

@@ -16,9 +16,10 @@ class DocumentRepository(OrgScopedRepository[Document]):
         return result.scalar_one_or_none()
 
     async def latest_extraction_status(self, document_id: uuid.UUID) -> str | None:
-        """The status of the document's most recent extraction, or None if it has none."""
+        """The status of the document's most recent extraction if it covered the whole
+        document; None if it has none, or if it was one row or section of several."""
         result = await self.session.execute(
-            select(IncidentExtraction.status)
+            select(IncidentExtraction.status, IncidentExtraction.source_row)
             .where(
                 IncidentExtraction.org_id == self.ctx.org_id,
                 IncidentExtraction.document_id == document_id,
@@ -26,7 +27,8 @@ class DocumentRepository(OrgScopedRepository[Document]):
             .order_by(IncidentExtraction.created_at.desc(), IncidentExtraction.id.desc())
             .limit(1)
         )
-        return result.scalar_one_or_none()
+        latest = result.one_or_none()
+        return latest.status if latest is not None and latest.source_row is None else None
 
     def _filtered(
         self, *, status: str | None, doc_type: str | None, query: str | None

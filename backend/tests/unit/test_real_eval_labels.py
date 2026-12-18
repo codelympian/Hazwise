@@ -63,3 +63,11 @@ def test_real_labels_hold_no_long_passages() -> None:
     for row in _rows("retrieval_cases.jsonl"):
         for ref in row["gold"]:  # type: ignore[attr-defined]
             assert all(len(anchor) <= 80 for anchor in ref["contains"])
+
+
+def test_volume_4_has_one_truth_row_per_incident() -> None:
+    truth = load_ground_truth(REAL_LABELS / "incidents.jsonl")
+    vol4 = [gt for gt in truth if gt.report_file == "csb-incident-reports-vol4.pdf"]
+    assert sorted(gt.section for gt in vol4 if gt.section is not None) == list(range(1, 14))
+    assert len({gt.ref for gt in truth}) == len(truth)
+    assert all(gt.section is None for gt in truth if gt not in vol4)

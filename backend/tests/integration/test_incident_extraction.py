@@ -373,3 +373,141 @@ async def test_the_document_says_why_no_incident_was_created(
     assert note.startswith("No incident was created")
     assert "several" in note
     assert (await client.get(f"/documents/{report.id}")).json()["extraction_note"] is None
+
+
+# ---------------------------------------------------------------- volumes (item 11)
+
+_VOLUME = (
+    b"Incident Reports, Volume 9 (fictional)\n\n"
+    b"SUMMARY\n\n"
+    b"This volume collects two unrelated events at fictional companies.\n\n"
+    b"1. Alder Chemicals\n\n"
+    b"March 3, 2021\n\n"
+    b"Date of Incident: 2021-03-03\n"
+    b"Incident Type: Fire\n\n"
+    b"INCIDENT SUMMARY\n\n"
+    b"A pump seal failed and released solvent vapour, which ignited.\n\n"
+    b"2. Birch Refining\n\n"
+    b"June 14, 2022\n\n"
+    b"Date of Incident: 2022-06-14\n"
+    b"Incident Type: Injury\n\n"
+    b"A worker opened a flange on a line that had not been isolated.\n"
+)
+
+
+class _Counting:
+    """The mock provider, counting calls and optionally failing on one section."""
+
+    name = "mock"
+
+    def __init__(self, fail_on: str | None = None, error: Exception | None = None) -> None:
+        self.calls = 0
+        self.fail_on, self.error = fail_on, error
+        self.inner = MockProvider()
+
+    def model_for(self, tier: Tier) -> str:
+        return self.inner.model_for(tier)
+
+    async def stream(self, request: LLMRequest) -> AsyncIterator[StreamEvent]:
+        self.calls += 1
+        if self.fail_on and self.fail_on in request.messages[0].content:
+            if self.error:
+                raise self.error
+            async for event in _Failing().stream(request):
+                yield event
+            return
+        async for event in self.inner.stream(request):
+            yield event
+
+
+async def _volume_incidents(session: AsyncSession, document_id: Any) -> list[tuple[int, str]]:
+    session.expire_all()
+    rows = await session.execute(
+        select(IncidentSource.csv_row, Incident.incident_date)
+        .join(Incident, Incident.id == IncidentSource.incident_id)
+        .where(IncidentSource.document_id == document_id)
+        .order_by(IncidentSource.csv_row)
+    )
+    return [(r.csv_row, r.incident_date.isoformat()) for r in rows]
+
+
+async def test_a_volume_creates_one_incident_per_section(
+    session: AsyncSession, embedder: FastEmbedProvider
+) -> None:
+    doc = await ingest_bytes(session, embedder, "incident_reports_vol9.txt", _VOLUME)
+    provider = _Counting()
+    result = await extract_document(doc.id, provider=provider, embedder=embedder)
+    assert (result.status, result.incidents, result.failed_rows) == ("succeeded", 2, 0)
+    assert provider.calls == 2  # one call per section, not one for the whole volume
+    assert await _volume_incidents(session, doc.id) == [(1, "2021-03-03"), (2, "2022-06-14")]
+
+    rows = (
+        await session.execute(
+            select(IncidentExtraction).where(IncidentExtraction.document_id == doc.id)
+        )
+    ).scalars()
+    assert sorted((r.source_row, r.status, r.incident_id is not None) for r in rows) == [
+        (1, "succeeded", True),
+        (2, "succeeded", True),
+    ]
+
+
+async def test_a_volume_runs_again_without_model_calls_or_duplicates(
+    session: AsyncSession, embedder: FastEmbedProvider
+) -> None:
+    doc = await ingest_bytes(session, embedder, "incident_reports_vol9.txt", _VOLUME)
+    await extract_document(doc.id, provider=_Counting(), embedder=embedder)
+
+    again = _Counting()
+    result = await extract_document(doc.id, provider=again, embedder=embedder)
+    assert (result.status, again.calls) == ("skipped", 0)
+
+    forced = _Counting()
+    result = await extract_document(doc.id, provider=forced, embedder=embedder, force=True)
+    assert (result.status, result.incidents, forced.calls) == ("succeeded", 2, 2)
+    assert await _volume_incidents(session, doc.id) == [(1, "2021-03-03"), (2, "2022-06-14")]
+    assert await _count(session, Incident, Incident.org_id == doc.org_id) == 2
+
+
+async def test_after_a_provider_error_the_retry_pays_only_for_missing_sections(
+    session: AsyncSession, embedder: FastEmbedProvider
+) -> None:
+    doc = await ingest_bytes(session, embedder, "incident_reports_vol9.txt", _VOLUME)
+    down = _Counting(fail_on="Birch Refining", error=LLMError("Could not reach the provider."))
+    with pytest.raises(LLMError):  # the worker turns this into an arq retry
+        await extract_document(doc.id, provider=down, embedder=embedder)
+    assert await _volume_incidents(session, doc.id) == [(1, "2021-03-03")]
+
+    retry = _Counting()
+    result = await extract_document(doc.id, provider=retry, embedder=embedder)
+    assert (result.status, result.incidents, retry.calls) == ("succeeded", 1, 1)
+    assert await _volume_incidents(session, doc.id) == [(1, "2021-03-03"), (2, "2022-06-14")]
+
+
+async def test_a_section_that_fails_validation_is_retried_on_its_own(
+    client: AsyncClient, session: AsyncSession, embedder: FastEmbedProvider
+) -> None:
+    doc = await ingest_bytes(session, embedder, "incident_reports_vol9.txt", _VOLUME)
+    result = await extract_document(
+        doc.id,
+        provider=_Counting(fail_on="Birch Refining"),
+        embedder=embedder,
+    )
+    assert (result.status, result.incidents, result.failed_rows) == ("succeeded", 1, 1)
+    failed = (
+        await session.execute(
+            select(IncidentExtraction).where(
+                IncidentExtraction.document_id == doc.id, IncidentExtraction.status == "failed"
+            )
+        )
+    ).scalar_one()
+    assert (failed.source_row, failed.incident_id) == (2, None)
+
+    retry = _Counting()
+    result = await extract_document(doc.id, provider=retry, embedder=embedder)
+    assert (result.incidents, retry.calls) == (1, 1)
+    assert await _volume_incidents(session, doc.id) == [(1, "2021-03-03"), (2, "2022-06-14")]
+
+    # Incidents were created, so the document doesn't say none were.
+    await login(client, "engineer@kestrel.example", get_settings().demo_password)
+    assert (await client.get(f"/documents/{doc.id}")).json()["extraction_note"] is None

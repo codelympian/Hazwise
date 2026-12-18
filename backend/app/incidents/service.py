@@ -12,6 +12,11 @@ Idempotency (backend-design:idempotency-and-side-effects). "What if this runs tw
 - The incident is rebuilt from the latest successful extraction of each source
   (`merge.build_incident`), so the result doesn't depend on job order, and a failed
   re-extraction never wipes values an earlier one found.
+- A volume of several incident reports is extracted one section at a time (ADR-087).
+  The unit of work is (document, section number): a section that already succeeded
+  since the document was last processed is skipped before its model call, so a retry
+  after a provider error pays only for the sections still missing. Each section's
+  incident is found by (document, section), as a CSV row's is by (document, row).
 
 Known gap: two jobs for the same document passing the "already extracted?" check at
 the same instant both pay for a model call. The rebuild still gives one identical
@@ -61,7 +66,12 @@ from app.incidents.merge import (
 )
 from app.incidents.normalize import SiteNormaliser, SiteRef
 from app.incidents.schema import NO_INCIDENT_NOTE, Extraction, finds_no_incident, values_of
-from app.incidents.source import document_text
+from app.incidents.source import (
+    ReportSection,
+    document_blocks,
+    render_blocks,
+    report_sections,
+)
 from app.llm.base import LLMProvider
 from app.logging_config import get_logger
 from app.risk.codes import IncidentCoder
@@ -117,11 +127,20 @@ async def extract_document(
             return await _import_incident_log(session, doc, embedder)
 
         data = get_storage().get(doc.storage_key)
-        text = await asyncio.to_thread(document_text, data, FileType(doc.file_type))
+        blocks = await asyncio.to_thread(document_blocks, data, FileType(doc.file_type))
+        sections = report_sections(blocks)
         chunks = await _chunks(session, doc.id)
         title = doc.title or doc.filename
+        if sections:
+            done = set() if force else await _sections_done(session, doc, PROMPT_VERSION)
+            sections = [s for s in sections if s.number not in done]
+            if not sections:
+                return ExtractResult("skipped", reason="already extracted")
         await session.rollback()  # end the read transaction before the model call
 
+    if sections:
+        return await _extract_sections(document_id, sections, chunks, title, provider, embedder)
+    text = render_blocks(blocks)
     outcome = await run_extraction(provider, text, title=title)  # outside any transaction
 
     async with sessions() as session:
@@ -189,17 +208,72 @@ async def record_provider_failure(document_id: uuid.UUID, provider: str, error: 
 # ---------------------------------------------------------------- reports (LLM)
 
 
+async def _extract_sections(
+    document_id: uuid.UUID,
+    sections: list[ReportSection],
+    chunks: list[SourceChunk],
+    title: str,
+    provider: LLMProvider,
+    embedder: EmbeddingProvider | None,
+) -> ExtractResult:
+    """One model call per section, each stored in its own short transaction. A provider
+    error stops the loop and propagates (the job retries); finished sections stay."""
+    results = []
+    for section in sections:
+        outcome = await run_extraction(provider, section.text, title=f"{title}: {section.heading}")
+        async with get_sessionmaker()() as session:
+            doc = await session.get(Document, document_id)
+            if doc is None:  # deleted while the model was working
+                return ExtractResult("skipped", reason="document was deleted")
+            results.append(
+                await _store_report_extraction(
+                    session,
+                    doc,
+                    outcome,
+                    _on_pages(chunks, section),
+                    embedder,
+                    section=section.number,
+                )
+            )
+    incidents = sum(r.incidents for r in results)
+    failed = sum(r.status == "failed" for r in results)
+    _log.info(
+        "volume_extracted",
+        document_id=str(document_id),
+        sections=len(sections),
+        incidents=incidents,
+        failed_sections=failed,
+    )
+    status: Literal["succeeded", "failed", "no_incident"] = (
+        "succeeded" if incidents else "failed" if failed else "no_incident"
+    )
+    return ExtractResult(status, incidents=incidents, failed_rows=failed)
+
+
+def _on_pages(chunks: list[SourceChunk], section: ReportSection) -> list[SourceChunk]:
+    """The chunks on a section's pages, so a value's evidence can't point at another
+    incident in the same volume. Formats without pages keep every chunk."""
+    if section.page_start is None or section.page_end is None:
+        return chunks
+    lo, hi = section.page_start, section.page_end
+    inside = [c for c in chunks if c.page is not None and lo <= c.page <= hi]
+    return inside or chunks
+
+
 async def _store_report_extraction(
     session: AsyncSession,
     doc: Document,
     outcome: ExtractionOutcome,
     chunks: list[SourceChunk],
     embedder: EmbeddingProvider | None,
+    *,
+    section: int | None = None,
 ) -> ExtractResult:
     extraction = outcome.extraction
     row = IncidentExtraction(
         org_id=doc.org_id,
         document_id=doc.id,
+        source_row=section,
         status=outcome.status,
         provider=outcome.provider,
         model=outcome.model,
@@ -227,8 +301,8 @@ async def _store_report_extraction(
         _log.info("extraction_found_no_incident", document_id=str(doc.id))
         return ExtractResult("no_incident", reason=NO_INCIDENT_NOTE)
 
-    incident = await _find_or_create_incident(session, doc, extraction.incident_ref.value, None)
-    await _link_source(session, incident, doc, None)
+    incident = await _find_or_create_incident(session, doc, extraction.incident_ref.value, section)
+    await _link_source(session, incident, doc, section)
     row.incident_id = incident.id
     await session.flush()
     await _rebuild(session, incident, embedder)
@@ -480,9 +554,29 @@ async def _already_extracted(session: AsyncSession, doc: Document, version: str)
             IncidentExtraction.prompt_version == version,
         )
     )
+    if doc.doc_type in REPORT_TYPES:
+        # Only a whole-document run counts here. A volume's sections are checked one by
+        # one after the file is read (`_sections_done`), since only the file says how
+        # many there are.
+        query = query.where(IncidentExtraction.source_row.is_(None))
     if doc.processed_at is not None:  # reprocessing the document makes it due again
         query = query.where(IncidentExtraction.created_at >= doc.processed_at)
     return (await session.execute(query)).scalar_one() > 0
+
+
+async def _sections_done(session: AsyncSession, doc: Document, version: str) -> set[int]:
+    """Section numbers of a volume already extracted since the document was processed."""
+    query = select(IncidentExtraction.source_row).where(
+        IncidentExtraction.document_id == doc.id,
+        IncidentExtraction.source_row.is_not(None),
+        IncidentExtraction.status.in_(
+            (ExtractionStatus.SUCCEEDED.value, ExtractionStatus.NO_INCIDENT.value)
+        ),
+        IncidentExtraction.prompt_version == version,
+    )
+    if doc.processed_at is not None:
+        query = query.where(IncidentExtraction.created_at >= doc.processed_at)
+    return {n for n in (await session.execute(query)).scalars() if n is not None}
 
 
 async def _chunks(session: AsyncSession, document_id: uuid.UUID) -> list[SourceChunk]:

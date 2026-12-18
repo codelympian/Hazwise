@@ -53,7 +53,7 @@ from app.incidents.extract import (
 from app.incidents.merge import SourceExtraction, build_incident, json_safe
 from app.incidents.normalize import SiteNormaliser, SiteRef
 from app.incidents.schema import Extraction, llm_json_schema, values_of
-from app.incidents.source import document_text
+from app.incidents.source import render_blocks, report_sections
 from app.ingestion.clean import clean_blocks
 from app.ingestion.extractors import EXTRACTORS
 from app.ingestion.metadata import extract_metadata
@@ -110,6 +110,8 @@ class GroundTruth:
     # Only these fields are scored. None: all of them. Hand-labelled real reports set it,
     # so a field nobody labelled isn't counted as an invented value (ADR-084).
     scored: tuple[str, ...] | None = None
+    # One incident of a volume: the section number printed in it (ADR-087).
+    section: int | None = None
 
 
 def load_ground_truth(path: Path = GROUND_TRUTH) -> list[GroundTruth]:
@@ -134,6 +136,7 @@ def load_ground_truth(path: Path = GROUND_TRUTH) -> list[GroundTruth]:
                 report_file=next((f for f in files if not f.endswith(".csv")), None),
                 in_csv=any(f.endswith("incident_log.csv") for f in files),
                 scored=tuple(row["scored"]) if "scored" in row else None,
+                section=row.get("section"),
             )
         )
     return truth
@@ -381,14 +384,20 @@ def site_normaliser(org: str) -> SiteNormaliser:
     )
 
 
-def document_inputs(path: Path) -> tuple[str, str]:
-    """The text and title the extraction job would send for this file."""
+def document_inputs(path: Path, section: int | None = None) -> tuple[str, str]:
+    """The text and title the extraction job would send for this file, or for one
+    section of it when the file is a volume of several incidents."""
     data = path.read_bytes()
     file_type = FileType(path.suffix.lstrip(".").lower())
     extracted = EXTRACTORS[file_type](data)
     extracted.blocks = clean_blocks(extracted.blocks, extracted.page_count)
     title = str(extract_metadata(extracted, file_type, path.name)["title"]["value"])
-    return document_text(data, file_type), title
+    if section is None:
+        return render_blocks(extracted.blocks), title
+    found = next((s for s in report_sections(extracted.blocks) if s.number == section), None)
+    if found is None:
+        raise ValueError(f"{path.name} has no section {section}")
+    return found.text, f"{title}: {found.heading}"
 
 
 def _cache_path(provider: LLMProvider, title: str, text: str) -> Path:
@@ -459,7 +468,7 @@ async def _extract(
 ) -> _ReportRun:
     if gt.report_file is None:
         raise ValueError(f"{gt.ref} has no report file to extract")
-    text, title = await asyncio.to_thread(document_inputs, corpus / gt.report_file)
+    text, title = await asyncio.to_thread(document_inputs, corpus / gt.report_file, gt.section)
     cacheable = use_cache and provider.name != "mock"
     path = _cache_path(provider, title, text)
     if cacheable and path.exists():
@@ -546,6 +555,7 @@ async def run_extraction_eval(
         gt, o = run.gt, run.outcome
         meta = {
             "file": gt.report_file,
+            "section": gt.section,
             "status": o.status,
             "attempts": o.attempts,
             "cached": run.cached,

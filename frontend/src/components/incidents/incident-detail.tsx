@@ -21,6 +21,7 @@ import {
   INCIDENT_TYPE_LABELS,
   type IncidentDetail as Incident,
   type ReviewFlag,
+  sourcePart,
   useCorrectIncident,
   useIncident,
   useIncidentFilters,
@@ -237,7 +238,7 @@ function IncidentView({ incident, reviewer }: { incident: Incident; reviewer: bo
                       </Link>
                       <p className="text-xs text-muted-foreground">
                         {DOC_TYPE_LABELS[source.doc_type]}
-                        {source.csv_row !== null && ` · row ${source.csv_row}`} · <span className="font-mono">{source.filename}</span>
+                        {source.csv_row !== null && ` · ${sourcePart(source.csv_row, source.file_type === "csv")}`} · <span className="font-mono">{source.filename}</span>
                       </p>
                     </li>
                   ))}
@@ -314,6 +315,7 @@ function IncidentView({ incident, reviewer }: { incident: Incident; reviewer: bo
                       {extraction.provider === "csv"
                         ? `imported from the incident log, row ${extraction.source_row}`
                         : `${extraction.model ?? extraction.provider}, ${extraction.prompt_version}, ${extraction.attempts} attempt${extraction.attempts === 1 ? "" : "s"}`}
+                      {extraction.provider !== "csv" && extraction.source_row !== null && ` · ${sourcePart(extraction.source_row, false)}`}
                       {extraction.cost_usd !== null && ` · $${extraction.cost_usd.toFixed(4)}`}
                       {extraction.error && <span className="block text-destructive">{extraction.error}</span>}
                     </li>
