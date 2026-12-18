@@ -1,0 +1,47 @@
+{
+  "kind": "rewrite",
+  "name": "real_anthropic_claude-haiku-5-5",
+  "corpus": "real",
+  "created_at": "2026-12-18T17:23:37+00:00",
+  "config": {
+    "provider": "anthropic",
+    "model_fast": "claude-haiku-5-5",
+    "rewrite_prompt_version": "rewrite-v3",
+    "cases": "rewrite_cases.jsonl",
+    "history_messages": 6,
+    "question_chars": 1500,
+    "answer_chars": 600
+  },
+  "dataset": {
+    "general_after_specific": 0,
+    "vague_follow_up": 0,
+    "standalone_new_topic": 1
+  },
+  "metrics": {
+    "passed": "1 of 1",
+    "pass_rate": 1.0,
+    "by_kind": {
+      "standalone_new_topic": "1 of 1"
+    },
+    "narrowed": 0,
+    "lost_context": 0,
+    "rewrite_failures": {},
+    "total_cost_usd": 7e-05,
+    "mean_latency_ms": 2328.0
+  },
+  "wall_time_s": 2.3,
+  "per_case": [
+    {
+      "case_id": "real-rw01",
+      "kind": "standalone_new_topic",
+      "query": "What happened at Main Pass 64 #19 on March 25, 2022?",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 7.3e-05,
+      "latency_ms": 2328
+    }
+  ],
+  "publish_blockers": []
+}
