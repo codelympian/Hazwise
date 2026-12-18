@@ -163,6 +163,16 @@ def real_section(reports: list[dict]) -> list[str]:
             + (f"Wrong: {'; '.join(wrong)}." if wrong else ""),
             "",
         ]
+    for r in (r for r in reports if r["kind"] == "rewrite" and r["config"]["provider"] != "mock"):
+        m, c = r["metrics"], r["config"]
+        lines += [
+            "### Follow-up rewrite on the owner's chats",
+            "",
+            f"`{c['model_fast']}` (prompt `{c['rewrite_prompt_version']}`): {m['passed']} replayed follow-ups "
+            "kept their meaning. The case is Q1 asked after a Bio-Lab question: the rewrite must leave the "
+            "complete question as asked, because the shortened query lost the answer (ADR-088).",
+            "",
+        ]
     return lines
 
 

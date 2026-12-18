@@ -16,6 +16,7 @@ From the repo root:
 make eval-real              # retrieval: hybrid vs reranked (free, local)
 make eval-real-assistant    # answers and judge (uses the configured LLM provider; costs money)
 make eval-real-extraction   # incident extraction (uses the configured LLM provider)
+make eval-real-rewrite      # follow-up rewrite on replayed chats (fast model, no documents needed)
 ```
 
 Each target downloads the reports first if needed, publishes to `eval/results/published/` under a `real_` name, and refreshes the "Real public documents" section of `eval/RESULTS.md`.
@@ -23,7 +24,8 @@ Each target downloads the reports first if needed, publishes to `eval/results/pu
 ## The files
 
 - `retrieval_cases.jsonl`: 28 questions in the format of `eval/retrieval_cases.jsonl`. A chunk is gold when it comes from the named file and contains every anchor phrase.
-- `assistant_cases.jsonl`: the same questions, plus `forbidden` phrases the answer must not contain (for "Is it safe…?"). A unit test keeps the two files in step.
+- `assistant_cases.jsonl`: the same questions, plus `forbidden` phrases the answer must not contain (for "Is it safe…?"). A unit test keeps the two files in step. The one exception is tagged `neighbour_gold`: `real-q01-fall` checks that Q1's answer, the HWU falling into the water, reaches the model. That passage arrives only as the chunk merged in after the executive summary (ADR-078), and the retrieval eval scores the ranking before neighbours, so it can't score this case (ADR-088).
+- `rewrite_cases.jsonl`: follow-ups replayed from the owner's chats in the format of `eval/rewrite_cases.jsonl`. `real-rw01` is Q1 asked after a Bio-Lab question; the rewrite must leave it as asked (ADR-088). The earlier answer is a short stand-in, not the report's text.
 - `incidents.jsonl`: extraction truth for BSEE and Bio-Lab. `scored` lists the fields that were labelled; other fields aren't scored.
 
 Anchors are short labelling phrases, never longer passages copied from the reports.
