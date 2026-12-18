@@ -3,7 +3,9 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
 
-RetrievalMode = Literal["vector", "keyword", "hybrid", "hybrid_rerank"]
+# `hybrid_blend` is measured in the eval only (not a setting yet): see fusion.blend_with_rerank.
+RetrievalMode = Literal["vector", "keyword", "hybrid", "hybrid_rerank", "hybrid_blend"]
+RERANKED_MODES = ("hybrid_rerank", "hybrid_blend")
 
 
 @dataclass(frozen=True)

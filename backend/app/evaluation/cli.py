@@ -55,7 +55,7 @@ def main() -> None:
 
     retrieval = sub.add_parser("retrieval", help="retrieval experiments on the eval index")
     retrieval.add_argument(
-        "--suite", choices=["fast", "full", "rerank_length", "real"], default="full"
+        "--suite", choices=["fast", "full", "rerank_length", "real", "blend"], default="full"
     )
     _corpus_option(retrieval)
     retrieval.add_argument(

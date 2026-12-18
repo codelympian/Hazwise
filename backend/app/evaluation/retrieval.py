@@ -24,7 +24,7 @@ from app.evaluation.metrics import QueryOutcome, latency_summary, score_separati
 from app.retrieval.rerank import Reranker
 from app.retrieval.search import PgVectorSearcher, VectorSearcher
 from app.retrieval.service import Retriever
-from app.retrieval.types import RetrievalConfig, RetrievalFilters, RetrievalMode
+from app.retrieval.types import RERANKED_MODES, RetrievalConfig, RetrievalFilters, RetrievalMode
 
 RESULTS_DIR = REPO_ROOT / "eval" / "results"
 TOP_K = 10  # metrics look at the top 10; the assistant itself uses top 8
@@ -71,6 +71,16 @@ SUITES["real"] = [
     Experiment("hybrid_rerank20", "hybrid_rerank", rerank_candidates=20),
     Experiment(
         "hybrid_rerank20_len512", "hybrid_rerank", rerank_candidates=20, rerank_max_tokens=512
+    ),
+]
+
+# Blended ranking (after the Q1 re-test): the reranked pool ordered by RRF of the hybrid
+# and reranker orders, on both question sets. Measured only; the default stays `hybrid`.
+SUITES["blend"] = [
+    Experiment("hybrid_blend10", "hybrid_blend", rerank_candidates=10),
+    Experiment("hybrid_blend20", "hybrid_blend", rerank_candidates=20),
+    Experiment(
+        "hybrid_blend20_len512", "hybrid_blend", rerank_candidates=20, rerank_max_tokens=512
     ),
 ]
 
@@ -132,7 +142,7 @@ async def run_experiment(
             session,
             index.ctx,
             vector_searcher,
-            reranker if experiment.mode == "hybrid_rerank" else None,
+            reranker if experiment.mode in RERANKED_MODES else None,
             config,
         )
         for case in cases:
@@ -191,7 +201,7 @@ def build_report(
             "rerank_max_tokens": experiment.rerank_max_tokens or get_settings().rerank_max_tokens,
             "embedding_model": vector_searcher.model_id,
             "reranker_model": reranker.model_id
-            if reranker and experiment.mode == "hybrid_rerank"
+            if reranker and experiment.mode in RERANKED_MODES
             else None,
             "index_fingerprint": index.fingerprint,
             "index_chunks": index.chunk_count,
