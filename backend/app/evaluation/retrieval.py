@@ -24,7 +24,7 @@ from app.evaluation.metrics import QueryOutcome, latency_summary, score_separati
 from app.retrieval.rerank import Reranker
 from app.retrieval.search import PgVectorSearcher, VectorSearcher
 from app.retrieval.service import Retriever
-from app.retrieval.types import RERANKED_MODES, RetrievalConfig, RetrievalFilters, RetrievalMode
+from app.retrieval.types import RERANKED_MODES, RankingMode, RetrievalConfig, RetrievalFilters
 
 RESULTS_DIR = REPO_ROOT / "eval" / "results"
 TOP_K = 10  # metrics look at the top 10; the assistant itself uses top 8
@@ -33,7 +33,7 @@ TOP_K = 10  # metrics look at the top 10; the assistant itself uses top 8
 @dataclass(frozen=True)
 class Experiment:
     name: str
-    mode: RetrievalMode
+    mode: RankingMode
     query_expansion: bool = True
     rerank_candidates: int = 20
     rerank_max_tokens: int | None = None  # None = the configured default
