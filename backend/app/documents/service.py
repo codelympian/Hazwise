@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
+from app.core.roles import Role
 from app.db.models.document import DocType, Document, DocumentStatus
 from app.db.repositories.base import OrgContext
 from app.db.repositories.documents import DocumentRepository
@@ -64,6 +65,13 @@ async def create_document(
         storage.delete(key)
         raise DuplicateDocumentError(None) from None
     return document
+
+
+def may_reprocess(ctx: OrgContext, uploaded_by: uuid.UUID | None) -> bool:
+    """Admins, or whoever uploaded the document (ADR-090). Reprocessing pays for a new
+    extraction and replaces the chunks old answers cited, so it isn't open to everyone.
+    A document whose uploader isn't recorded is for admins only."""
+    return ctx.role == Role.ADMIN or (uploaded_by is not None and uploaded_by == ctx.user_id)
 
 
 class ReprocessConflictError(Exception):

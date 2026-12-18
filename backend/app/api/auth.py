@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings, get_settings
 from app.core.deps import AuthState, get_auth
-from app.core.roles import Role
+from app.core.roles import Role, sees_technical_details
 from app.core.security import (
     create_session_token,
     hash_password,
@@ -24,6 +24,7 @@ from app.schemas.auth import (
     ChangePasswordRequest,
     LoginRequest,
     OrgOut,
+    PreferencesRequest,
     RegisterRequest,
     SessionOut,
     UserOut,
@@ -52,10 +53,15 @@ def _start_session(
         secure=settings.cookie_secure,
         path="/",
     )
+    return _session_out(user, org, csrf)
+
+
+def _session_out(user: User, org: Organization, csrf: str) -> SessionOut:
     return SessionOut(
         user=UserOut.model_validate(user),
         organization=OrgOut.model_validate(org),
         csrf_token=csrf,
+        technical_details=sees_technical_details(Role(user.role), user.show_technical_details),
     )
 
 
@@ -170,8 +176,22 @@ async def change_password(
 
 @router.get("/me", response_model=SessionOut, responses=error_responses(401))
 async def me(auth: AuthState = Depends(get_auth)) -> SessionOut:
-    return SessionOut(
-        user=UserOut.model_validate(auth.user),
-        organization=OrgOut.model_validate(auth.organization),
-        csrf_token=auth.csrf_token,
+    return _session_out(auth.user, auth.organization, auth.csrf_token)
+
+
+@router.patch("/me/preferences", response_model=SessionOut, responses=error_responses(401, 403))
+async def update_preferences(
+    body: PreferencesRequest,
+    auth: AuthState = Depends(get_auth),
+    session: AsyncSession = Depends(get_session),
+) -> SessionOut:
+    """Change your own preferences (ADR-090). Setting a value twice changes nothing."""
+    auth.user.show_technical_details = body.show_technical_details
+    await session.commit()
+    await session.refresh(auth.user)
+    _log.info(
+        "preferences_changed",
+        user_id=str(auth.user.id),
+        show_technical_details=body.show_technical_details,
     )
+    return _session_out(auth.user, auth.organization, auth.csrf_token)

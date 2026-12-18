@@ -29,3 +29,8 @@ class User(UUIDPrimaryKeyMixin, OrgOwnedMixin, TimestampMixin, Base):
     session_version: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default=text("0")
     )
+    # "Show technical details": chunks, token counts, model names and cost (ADR-090).
+    # Admins see them whatever this says.
+    show_technical_details: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )

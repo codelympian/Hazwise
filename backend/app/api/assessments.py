@@ -42,7 +42,6 @@ from app.assessments.workflow import (
 )
 from app.audit import record_audit
 from app.core.deps import get_org_context
-from app.core.roles import sees_usage
 from app.db.models import Activity, RiskMatrixConfig, SafetyControl
 from app.db.models.assessment import (
     AssessmentStatus,
@@ -321,8 +320,9 @@ async def _detail(
         run_started_at=assessment.run_started_at,
         analysed_at=assessment.analysed_at,
         explanation_error=assessment.explanation_error,
-        llm_model=assessment.llm_model,
-        prompt_version=assessment.prompt_version,
+        # The model and prompt are technical details, like the usage below (ADR-090).
+        llm_model=assessment.llm_model if repo.ctx.technical_details else None,
+        prompt_version=assessment.prompt_version if repo.ctx.technical_details else None,
         created_by=_user(assessment.created_by, names),
         created_at=assessment.created_at,
         updated_at=assessment.updated_at,
@@ -335,7 +335,7 @@ async def _detail(
             output_tokens=assessment.llm_output_tokens,
             cost_usd=assessment.llm_cost_usd,
         )
-        if sees_usage(repo.ctx.role)
+        if repo.ctx.technical_details
         else None,
         activities=[line_out(r) for r in lines],
         findings=[finding_out(f) for f in findings],

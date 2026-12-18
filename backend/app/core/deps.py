@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings, get_settings
-from app.core.roles import Role
+from app.core.roles import Role, sees_technical_details
 from app.core.security import csrf_tokens_match, decode_session_token
 from app.db.models import Organization, User
 from app.db.repositories.base import OrgContext
@@ -30,7 +30,13 @@ class AuthState:
 
     @property
     def ctx(self) -> OrgContext:
-        return OrgContext(org_id=self.user.org_id, user_id=self.user.id, role=Role(self.user.role))
+        role = Role(self.user.role)
+        return OrgContext(
+            org_id=self.user.org_id,
+            user_id=self.user.id,
+            role=role,
+            technical_details=sees_technical_details(role, self.user.show_technical_details),
+        )
 
 
 def _unauthenticated() -> HTTPException:

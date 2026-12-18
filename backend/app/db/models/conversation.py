@@ -112,6 +112,9 @@ class Message(UUIDPrimaryKeyMixin, OrgOwnedMixin, TimestampMixin, Base):
     neighbour_chunk_ids: Mapped[dict[str, list[str]]] = mapped_column(
         JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict
     )
+    # Distinct documents among the sources the model was given, counted when the answer is
+    # saved (a later reprocess deletes the chunks). Null for answers saved before ADR-090.
+    source_document_count: Mapped[int | None] = mapped_column(Integer)
     search_query: Mapped[str | None] = mapped_column(Text)  # after follow-up rewriting
     prompt_version: Mapped[str | None] = mapped_column(String(40))
     provider: Mapped[str | None] = mapped_column(String(40))

@@ -12,18 +12,18 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient, Response
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.db.models import AuditLog
+from app.db.models import AuditLog, JobAssessment
 from app.llm.base import LLMRequest, StreamEvent
 from app.llm.mock import MockProvider
 from app.risk.seeding import backfill_risk_knowledge
 from app.seed import seed_orgs
 from app.worker.assess import analyse_assessment
 from tests.fakes import Scripted
-from tests.helpers import FakeQueue, login
+from tests.helpers import FakeQueue, login, set_technical_details
 
 PASSWORD = get_settings().demo_password
 ADMIN = "admin@kestrel.example"
@@ -495,6 +495,7 @@ async def test_mapping_runs_once_per_line_text(
     provider = Scripted(reply)
     monkeypatch.setattr("app.api.assessments.get_llm_provider", lambda: provider)
     engineer = await _as(client, ENGINEER)
+    await set_technical_details(client, engineer.csrf, False)
     draft = await _draft(engineer)
     lines = [{"raw_text": "Hot work"}, {"raw_text": "Swing the new valve into place"}]
 
@@ -508,7 +509,7 @@ async def test_mapping_runs_once_per_line_text(
     assert [a["mapping_method"] for a in first["activities"]] == ["exact", "llm"]
     assert first["activities"][1]["activity"]["code"] == "lifting"
     assert len(provider.requests) == 1
-    assert first["usage"] is None  # tokens and cost are for admins only (ADR-075)
+    assert first["usage"] is None  # tokens and cost need technical details (ADR-075, ADR-090)
 
     # Saving the same lines again, as the page echoes them back, calls no model.
     echoed = [
@@ -548,6 +549,7 @@ async def test_a_mapping_call_is_paid_for_even_when_the_save_is_refused(
     """Another tab saves while the LLM maps a line: the save gets 409, but the model was
     called, so its tokens and cost still count towards the assessment."""
     engineer = await _as(client, ENGINEER)
+    await set_technical_details(client, engineer.csrf, False)
     draft = await _draft(engineer)
 
     class EditedMeanwhile(Scripted):
@@ -573,11 +575,37 @@ async def test_a_mapping_call_is_paid_for_even_when_the_save_is_refused(
     assert refused.status_code == 409, refused.text
     after = _ok(await engineer.call("GET", f"/assessments/{draft['id']}"))
     assert after["activities"] == [] and after["version"] == 2
-    assert after["usage"] is None  # the engineer doesn't see cost (ADR-075)
+    assert after["usage"] is None  # the engineer doesn't see cost (ADR-075, ADR-090)
     admin = await _as(client, ADMIN)
     usage = _ok(await admin.call("GET", f"/assessments/{draft['id']}"))["usage"]
     assert usage["input_tokens"] == 1000
     assert usage["output_tokens"] == 200
+
+
+async def test_the_model_and_prompt_of_a_run_need_technical_details(
+    client: AsyncClient, session: AsyncSession
+) -> None:
+    """Model names are technical details (ADR-090): an engineer sees them only with the
+    preference on; an admin always does."""
+    engineer = await _as(client, ENGINEER)
+    await set_technical_details(client, engineer.csrf, False)
+    draft = await _draft(engineer)
+    await session.execute(
+        update(JobAssessment)
+        .where(JobAssessment.id == uuid.UUID(draft["id"]))
+        .values(llm_model="claude-sonnet-5-5", prompt_version="explain-findings-v1")
+    )
+    await session.commit()
+    hidden = _ok(await engineer.call("GET", f"/assessments/{draft['id']}"))
+    assert hidden["llm_model"] is None and hidden["prompt_version"] is None
+
+    await set_technical_details(client, engineer.csrf, True)
+    shown = _ok(await engineer.call("GET", f"/assessments/{draft['id']}"))
+    assert shown["llm_model"] == "claude-sonnet-5-5" and shown["usage"] is not None
+
+    admin = await _as(client, ADMIN)
+    await set_technical_details(client, admin.csrf, False)
+    assert _ok(await admin.call("GET", f"/assessments/{draft['id']}"))["llm_model"]
 
 
 async def test_a_line_naming_two_activities_shows_its_candidates(client: AsyncClient) -> None:

@@ -46,3 +46,13 @@ async def login(client: AsyncClient, email: str, password: str = TEST_PASSWORD) 
     response = await client.post("/auth/login", json={"email": email, "password": password})
     assert response.status_code == 200, response.text
     return str(response.json()["csrf_token"])
+
+
+async def set_technical_details(client: AsyncClient, csrf: str, on: bool) -> None:
+    """Turn the signed-in user's "Show technical details" preference on or off (ADR-090)."""
+    response = await client.patch(
+        "/auth/me/preferences",
+        headers={"X-CSRF-Token": csrf},
+        json={"show_technical_details": on},
+    )
+    assert response.status_code == 200, response.text

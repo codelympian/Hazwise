@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit import record_audit
 from app.core.deps import get_org_context, require_roles
-from app.core.roles import Role, sees_usage
+from app.core.roles import Role
 from app.db.models.incident import Incident, IncidentType, ReviewStatus
 from app.db.repositories.base import OrgContext
 from app.db.repositories.incidents import IncidentFilters, IncidentRepository, SiteRepository
@@ -190,12 +190,23 @@ async def similar_incidents(
     )
 
 
-def _extraction_out(extraction: object, *, show_usage: bool) -> ExtractionOut:
-    """An extraction run. Its tokens and cost only for admins (ADR-075)."""
+_TECHNICAL_EXTRACTION_FIELDS = (
+    "model",
+    "prompt_version",
+    "input_tokens",
+    "output_tokens",
+    "cost_usd",
+    "latency_ms",
+)
+
+
+def _extraction_out(extraction: object, *, technical: bool) -> ExtractionOut:
+    """An extraction run. Its model, prompt, tokens and cost only with technical details
+    (ADR-075, ADR-090); whether it was AI or the incident log (provider) always."""
     out = ExtractionOut.model_validate(extraction)
-    if show_usage:
+    if technical:
         return out
-    return out.model_copy(update=dict.fromkeys(("input_tokens", "output_tokens", "cost_usd")))
+    return out.model_copy(update=dict.fromkeys(_TECHNICAL_EXTRACTION_FIELDS))
 
 
 async def _detail(repo: IncidentRepository, incident_id: uuid.UUID) -> IncidentDetailOut:
@@ -240,7 +251,7 @@ async def _detail(repo: IncidentRepository, incident_id: uuid.UUID) -> IncidentD
             for r in await repo.sources(incident.id)
         ],
         extractions=[
-            _extraction_out(e, show_usage=sees_usage(repo.ctx.role))
+            _extraction_out(e, technical=repo.ctx.technical_details)
             for e in await repo.extractions(incident.id)
         ],
         corrective_actions=[

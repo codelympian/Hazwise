@@ -88,10 +88,10 @@ async def seed_orgs(session: AsyncSession, password: str) -> dict[str, Organizat
         orgs[demo.slug] = org
 
         for demo_user in demo.users:
-            exists = (
-                await session.execute(select(User.id).where(User.email == demo_user.email))
+            user = (
+                await session.execute(select(User).where(User.email == demo_user.email))
             ).scalar_one_or_none()
-            if exists is None:
+            if user is None:
                 session.add(
                     User(
                         org_id=org.id,
@@ -99,8 +99,13 @@ async def seed_orgs(session: AsyncSession, password: str) -> dict[str, Organizat
                         full_name=demo_user.full_name,
                         password_hash=password_hash,
                         role=demo_user.role.value,
+                        show_technical_details=True,
                     )
                 )
+            else:
+                # Demo accounts show how the app works, so they show technical details
+                # (ADR-090). Set to a constant: seeding again is harmless.
+                user.show_technical_details = True
 
         existing_sites = set(
             (await session.execute(select(Site.name).where(Site.org_id == org.id))).scalars()
