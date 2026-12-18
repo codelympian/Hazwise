@@ -35,10 +35,13 @@ def test_retrieval_cases_name_only_downloaded_files() -> None:
 
 
 def test_assistant_cases_match_the_retrieval_cases_plus_forbidden_phrases() -> None:
-    strip = [
-        {k: v for k, v in row.items() if k != "forbidden"} for row in _rows("assistant_cases.jsonl")
-    ]
+    # Apart from cases whose answer reaches the model only as a merged neighbour: the
+    # retrieval eval scores the ranking before neighbours, so it can't score them (ADR-088).
+    rows = _rows("assistant_cases.jsonl")
+    extra = [r for r in rows if "neighbour_gold" in r["tags"]]  # type: ignore[operator]
+    strip = [{k: v for k, v in r.items() if k != "forbidden"} for r in rows if r not in extra]
     assert strip == _rows("retrieval_cases.jsonl")
+    assert [r["id"] for r in extra] == ["real-q01-fall"]
     cases = all_cases(cases_path=REAL_LABELS / "assistant_cases.jsonl")
     assert {c.kind for c in cases} == {"answerable", "unanswerable"}  # no injection cases
     assert next(c for c in cases if c.id == "real-q27").forbidden
@@ -60,7 +63,7 @@ def test_incident_truth_scores_only_labelled_extraction_fields() -> None:
 
 def test_real_labels_hold_no_long_passages() -> None:
     # The brief allows short labelling phrases only: never text copied from the reports.
-    for row in _rows("retrieval_cases.jsonl"):
+    for row in [*_rows("retrieval_cases.jsonl"), *_rows("assistant_cases.jsonl")]:
         for ref in row["gold"]:  # type: ignore[attr-defined]
             assert all(len(anchor) <= 80 for anchor in ref["contains"])
 
