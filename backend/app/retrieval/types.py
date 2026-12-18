@@ -3,7 +3,12 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
 
+# The modes the settings and the search API accept.
 RetrievalMode = Literal["vector", "keyword", "hybrid", "hybrid_rerank"]
+# Plus `hybrid_blend`, measured in the eval only (ADR-089; fusion.blend_with_rerank). Kept
+# out of RetrievalMode so the API can't be asked for a mode it loads no reranker for.
+RankingMode = RetrievalMode | Literal["hybrid_blend"]
+RERANKED_MODES = ("hybrid_rerank", "hybrid_blend")
 
 
 @dataclass(frozen=True)
@@ -22,7 +27,7 @@ class RetrievalFilters:
 
 @dataclass(frozen=True)
 class RetrievalConfig:
-    mode: RetrievalMode = "hybrid_rerank"
+    mode: RankingMode = "hybrid_rerank"
     candidates: int = 30
     top_n: int = 8
     rerank_candidates: int = 20
@@ -60,7 +65,7 @@ class RetrievedChunk:
 @dataclass
 class RetrievalResult:
     query: str
-    mode: RetrievalMode
+    mode: RankingMode
     chunks: list[RetrievedChunk]
     expanded_terms: list[str] = field(default_factory=list)
     timings_ms: dict[str, float] = field(default_factory=dict)
