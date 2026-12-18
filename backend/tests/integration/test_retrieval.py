@@ -224,6 +224,16 @@ async def test_search_api_is_authenticated_and_org_scoped(
     assert body["hits"][0]["keyword_rank"] == 1
 
 
+async def test_search_api_rejects_the_eval_only_blend_mode(
+    client: AsyncClient, session: AsyncSession, corpus: tuple[OrgContext, OrgContext]
+) -> None:
+    # `hybrid_blend` is measured in the eval only (ADR-089). The endpoint loads no
+    # reranker for it, so accepting it would end in a 500; it must be a 422.
+    await login(client, "admin@kestrel.example", get_settings().demo_password)
+    response = await client.get("/search", params={"q": "lockout", "mode": "hybrid_blend"})
+    assert response.status_code == 422
+
+
 @pytest.mark.parametrize("mode", ["vector", "keyword", "hybrid"])
 async def test_score_ties_break_on_filename_not_random_ids(
     session: AsyncSession, embedder: FastEmbedProvider, mode: RetrievalMode

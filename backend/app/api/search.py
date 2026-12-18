@@ -83,7 +83,7 @@ async def search(
     result = await retriever.retrieve(q, filters)
     return SearchOut(
         query=result.query,
-        mode=result.mode,
+        mode=mode or settings.retrieval_mode,  # the mode this search ran with
         expanded_terms=result.expanded_terms,
         timings_ms=result.timings_ms,
         hits=[
