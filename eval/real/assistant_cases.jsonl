@@ -1,4 +1,5 @@
 {"id": "real-q01", "question": "What happened at Main Pass 64 #19 on March 25, 2022?", "tags": ["incident", "bsee"], "gold": [{"file": "bsee-mp64-panel-report.pdf", "contains": ["resulting in a single fatality"]}]}
+{"id": "real-q01-fall", "question": "What happened at Main Pass 64 #19 on March 25, 2022?", "tags": ["incident", "bsee", "neighbour_gold"], "gold": [{"file": "bsee-mp64-panel-report.pdf", "contains": ["fell over into the water"]}]}
 {"id": "real-q02", "question": "What were the probable causes of the Main Pass 64 #19 incident?", "tags": ["incident", "bsee"], "gold": [{"file": "bsee-mp64-panel-report.pdf", "contains": ["could not sustain the forces applied"]}]}
 {"id": "real-q03", "question": "How much weight was on the Main Pass 64 #19 wellhead when it failed?", "tags": ["incident", "bsee"], "gold": [{"file": "bsee-mp64-panel-report.pdf", "contains": ["approximately 120,000 pounds"]}]}
 {"id": "real-q04", "question": "Was the Anchor Spool at Main Pass 64 #19 designed to carry the HWU's weight?", "tags": ["incident", "bsee"], "gold": [{"file": "bsee-mp64-panel-report.pdf", "contains": ["not to support its weight"]}]}
