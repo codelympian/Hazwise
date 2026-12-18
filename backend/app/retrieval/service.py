@@ -16,12 +16,18 @@ from app.config import Settings
 from app.db.models.document import DocumentChunk
 from app.db.repositories.base import OrgContext
 from app.retrieval.diversity import cap_per_document
-from app.retrieval.fusion import reciprocal_rank_fusion
+from app.retrieval.fusion import blend_with_rerank, reciprocal_rank_fusion
 from app.retrieval.glossary import Glossary, get_glossary
 from app.retrieval.neighbours import merge_neighbours, wanted_neighbours
 from app.retrieval.rerank import Reranker
 from app.retrieval.search import VectorSearcher, keyword_search, scoped_chunks, to_chunk
-from app.retrieval.types import RetrievalConfig, RetrievalFilters, RetrievalResult, RetrievedChunk
+from app.retrieval.types import (
+    RERANKED_MODES,
+    RetrievalConfig,
+    RetrievalFilters,
+    RetrievalResult,
+    RetrievedChunk,
+)
 
 
 def config_from_settings(settings: Settings) -> RetrievalConfig:
@@ -47,8 +53,8 @@ class Retriever:
         config: RetrievalConfig,
         glossary: Glossary | None = None,
     ) -> None:
-        if config.mode == "hybrid_rerank" and reranker is None:
-            raise ValueError("hybrid_rerank mode needs a reranker")
+        if config.mode in RERANKED_MODES and reranker is None:
+            raise ValueError(f"{config.mode} mode needs a reranker")
         self.session = session
         self.ctx = ctx
         self.vector_searcher = vector_searcher
@@ -99,14 +105,17 @@ class Retriever:
                 chunk.rrf_score = score
                 ranked.append(chunk)
 
-        if cfg.mode == "hybrid_rerank" and self.reranker is not None and ranked:
+        if cfg.mode in RERANKED_MODES and self.reranker is not None and ranked:
             started = time.perf_counter()
             pool, rest = ranked[: cfg.rerank_candidates], ranked[cfg.rerank_candidates :]
             scores = await asyncio.to_thread(self.reranker.score, query, [c.text for c in pool])
             for chunk, score in zip(pool, scores, strict=True):
                 chunk.rerank_score = score
             # The reranked pool goes first; anything beyond it keeps its fused order.
-            ranked = sorted(pool, key=lambda c: -(c.rerank_score or 0.0)) + rest
+            if cfg.mode == "hybrid_blend":
+                ranked = blend_with_rerank(pool, cfg.rrf_k) + rest
+            else:
+                ranked = sorted(pool, key=lambda c: -(c.rerank_score or 0.0)) + rest
             timings["rerank_ms"] = round((time.perf_counter() - started) * 1000, 1)
 
         return RetrievalResult(

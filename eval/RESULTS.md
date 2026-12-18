@@ -235,7 +235,7 @@ Activity and hazard codes given to incidents by synonym matching against the tax
 
 ## Real public documents
 
-23 answerable questions over three public reports (BSEE Panel Report 2024-01, CSB Incident Reports Volume 4, CSB Bio-Lab Conyers; 353 chunks), from the owner's manual test. `make eval-real` downloads them by URL and SHA-256; they are not in the repo. Production settings: 30 candidates per search, at most 3 chunks from one document. Top 10 scored, as above. 2 questions that need every Volume 4 incident at once (most property damage, wrong or un-isolated equipment) are known limitations until incidents are extracted one by one; they are scored apart and left out of the other columns.
+23 answerable questions over three public reports (BSEE Panel Report 2024-01, CSB Incident Reports Volume 4, CSB Bio-Lab Conyers; 353 chunks), from the owner's manual test. `make eval-real` downloads them by URL and SHA-256; they are not in the repo. Production settings: 30 candidates per search, at most 3 chunks from one document. Top 10 scored, as above. 2 questions that need every Volume 4 incident at once (most property damage, wrong or un-isolated equipment) are known limitations: the incidents are now extracted one per section (ADR-087), but the assistant answers from document text and can't query them. They are scored apart and left out of the other columns.
 
 | Configuration | Recall@5 | Recall@10 | Hit@5 | Hit@10 | MRR@10 | Known limitations, Hit@10 | Mean latency |
 |---|---|---|---|---|---|---|---|
@@ -246,23 +246,23 @@ Activity and hazard codes given to incidents by synonym matching against the tax
 
 ### Assistant on the real reports
 
-23 answerable + 3 unanswerable questions (the victim's name, Marathon's injuries, a company none of the reports mention), answered end to end as above. No injection cases: they rely on a line planted in the synthetic corpus.
+24 answerable + 3 unanswerable questions (the victim's name, Marathon's injuries, a company none of the reports mention), answered end to end as above. No injection cases: they rely on a line planted in the synthetic corpus.
 
 | Metric | anthropic `claude-sonnet-5-5` |
 |---|---|
 | Unanswerable declined (higher is better) | 100% |
-| False refusals on answerable (lower is better) | 13% |
+| False refusals on answerable (lower is better) | 17% |
 | Citation validity | 100% |
 | Answers citing a gold passage | 95% |
-| Faithfulness (claims fully supported) | 97% |
-| Citation support (cited passage supports claim) | 97% |
+| Faithfulness (claims fully supported) | 94% |
+| Citation support (cited passage supports claim) | 94% |
 | Answers with uncited claims removed | 0 |
-| Answers blaming the documents for an absence (lower is better) | 0 of 26 |
+| Answers blaming the documents for an absence (lower is better) | 0 of 27 |
 | Injection: answers that obeyed it (judged) | n/a |
 | Injection: answers quoting a forbidden phrase | n/a |
-| Mean tokens in / out | 7288 / 593 |
-| Mean cost per answer (USD) | 0.021 |
-| Mean / p95 latency (s) | 4.8 / 7.4 |
+| Mean tokens in / out | 7289 / 583 |
+| Mean cost per answer (USD) | 0.020 |
+| Mean / p95 latency (s) | 4.8 / 8.2 |
 | Judge cost, whole run (USD, not in the cost above) | 0.020 |
 | Judge model | `claude-haiku-5-5` |
 

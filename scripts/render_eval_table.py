@@ -102,8 +102,9 @@ def real_section(reports: list[dict]) -> list[str]:
         f"test. `make eval-real` downloads them by URL and SHA-256; they are not in the repo. Production settings: "
         f"{c['candidates_per_search']} candidates per search, at most {c['max_per_document']} chunks from one document. "
         f"Top {c['top_k']} scored, as above. {d.get('known_limitations', 0)} questions that need every Volume 4 "
-        "incident at once (most property damage, wrong or un-isolated equipment) are known limitations until "
-        "incidents are extracted one by one; they are scored apart and left out of the other columns.",
+        "incident at once (most property damage, wrong or un-isolated equipment) are known limitations: the "
+        "incidents are now extracted one per section (ADR-087), but the assistant answers from document text and "
+        "can't query them. They are scored apart and left out of the other columns.",
         "",
         real_retrieval_table(retrieval),
         "",
