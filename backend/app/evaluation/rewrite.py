@@ -31,11 +31,14 @@ from app.assistant.prompt import (
     recent_turns,
 )
 from app.assistant.service import check_rewrite, fallback_query, rewrite_request
-from app.evaluation.dataset import REPO_ROOT
+from app.evaluation.dataset import REAL_LABELS, REPO_ROOT
 from app.evaluation.retrieval import write_report
 from app.llm.base import ChatMessage, LLMError, LLMProvider, complete
 
 CASES = REPO_ROOT / "eval" / "rewrite_cases.jsonl"
+# Replays of the owner's chats over the real documents (ADR-084, ADR-088). The rewrite
+# needs no documents, so these run without the real corpus.
+REAL_CASES = REAL_LABELS / "rewrite_cases.jsonl"
 RewriteKind = Literal["general_after_specific", "vague_follow_up", "standalone_new_topic"]
 KINDS: tuple[RewriteKind, ...] = (
     "general_after_specific",
@@ -172,10 +175,20 @@ async def run_case(
     )
 
 
+def _is_real(cases_path: Path) -> bool:
+    return cases_path.resolve().parent == REAL_LABELS.resolve()
+
+
+def report_name(name: str, cases_path: Path) -> str:
+    """Real-document cases publish under their own name, so a run of them never
+    overwrites the synthetic result file."""
+    return f"real_{name}" if _is_real(cases_path) else name
+
+
 async def run_rewrite_eval(
-    provider: LLMProvider, publish: bool, *, history_messages: int
+    provider: LLMProvider, publish: bool, *, history_messages: int, cases_path: Path = CASES
 ) -> dict[str, Any]:
-    cases = load_cases()
+    cases = load_cases(cases_path)
     outcomes = []
     started = time.perf_counter()
     for i, case in enumerate(cases, start=1):
@@ -191,12 +204,16 @@ async def run_rewrite_eval(
     fast = provider.model_for("fast")
     report: dict[str, Any] = {
         "kind": "rewrite",
-        "name": provider.name if provider.name == "mock" else f"{provider.name}_{fast}",
+        "name": report_name(
+            provider.name if provider.name == "mock" else f"{provider.name}_{fast}", cases_path
+        ),
+        "corpus": "real" if _is_real(cases_path) else "synthetic",
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "config": {
             "provider": provider.name,
             "model_fast": fast,
             "rewrite_prompt_version": REWRITE_PROMPT_VERSION,
+            "cases": cases_path.name,
             "history_messages": history_messages,
             "question_chars": REWRITE_QUESTION_CHARS,
             "answer_chars": REWRITE_ANSWER_CHARS,

@@ -1,11 +1,12 @@
 {
   "kind": "rewrite",
   "name": "anthropic_claude-haiku-5-5",
-  "created_at": "2026-12-17T19:39:08+00:00",
+  "created_at": "2026-12-18T17:11:31+00:00",
   "config": {
     "provider": "anthropic",
     "model_fast": "claude-haiku-5-5",
-    "rewrite_prompt_version": "rewrite-v2",
+    "rewrite_prompt_version": "rewrite-v3",
+    "cases": "rewrite_cases.jsonl",
     "history_messages": 6,
     "question_chars": 1500,
     "answer_chars": 600
@@ -16,64 +17,64 @@
     "standalone_new_topic": 3
   },
   "metrics": {
-    "passed": "18 of 19",
-    "pass_rate": 0.947,
+    "passed": "19 of 19",
+    "pass_rate": 1.0,
     "by_kind": {
-      "general_after_specific": "9 of 10",
+      "general_after_specific": "10 of 10",
       "vague_follow_up": "6 of 6",
       "standalone_new_topic": "3 of 3"
     },
-    "narrowed": 1,
+    "narrowed": 0,
     "lost_context": 0,
     "rewrite_failures": {},
-    "total_cost_usd": 0.00134,
-    "mean_latency_ms": 855.6
+    "total_cost_usd": 0.00143,
+    "mean_latency_ms": 723.4
   },
-  "wall_time_s": 16.3,
+  "wall_time_s": 13.8,
   "per_case": [
     {
       "case_id": "rw01",
       "kind": "general_after_specific",
-      "query": "corrosion incidents",
-      "failure": null,
-      "passed": true,
-      "narrowed": [],
-      "missing": [],
-      "cost_usd": 6.8e-05,
-      "latency_ms": 1781
-    },
-    {
-      "case_id": "rw02",
-      "kind": "general_after_specific",
-      "query": "lessons verifying isolation before opening equipment",
+      "query": "Which incidents involved corrosion?",
       "failure": null,
       "passed": true,
       "narrowed": [],
       "missing": [],
       "cost_usd": 7.3e-05,
-      "latency_ms": 791
+      "latency_ms": 1227
+    },
+    {
+      "case_id": "rw02",
+      "kind": "general_after_specific",
+      "query": "What lessons do these documents give about verifying isolation before opening equipment?",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 8e-05,
+      "latency_ms": 779
     },
     {
       "case_id": "rw03",
       "kind": "general_after_specific",
-      "query": "dropped objects incidents",
+      "query": "Across all the reports, which incidents involved dropped objects?",
       "failure": null,
       "passed": true,
       "narrowed": [],
       "missing": [],
-      "cost_usd": 6.4e-05,
-      "latency_ms": 644
+      "cost_usd": 7.3e-05,
+      "latency_ms": 620
     },
     {
       "case_id": "rw04",
       "kind": "general_after_specific",
-      "query": "gas testing problems incident reports frequency",
+      "query": "How often do the incident reports mention problems with gas testing?",
       "failure": null,
       "passed": true,
       "narrowed": [],
       "missing": [],
-      "cost_usd": 6.7e-05,
-      "latency_ms": 654
+      "cost_usd": 7.2e-05,
+      "latency_ms": 733
     },
     {
       "case_id": "rw05",
@@ -83,19 +84,19 @@
       "passed": true,
       "narrowed": [],
       "missing": [],
-      "cost_usd": 5.9e-05,
-      "latency_ms": 626
+      "cost_usd": 6.2e-05,
+      "latency_ms": 664
     },
     {
       "case_id": "rw06",
       "kind": "general_after_specific",
-      "query": "near miss fuel transfer incidents",
+      "query": "List all the near misses involving fuel transfer.",
       "failure": null,
       "passed": true,
       "narrowed": [],
       "missing": [],
-      "cost_usd": 7.1e-05,
-      "latency_ms": 891
+      "cost_usd": 7.5e-05,
+      "latency_ms": 644
     },
     {
       "case_id": "rw07",
@@ -105,131 +106,129 @@
       "passed": true,
       "narrowed": [],
       "missing": [],
-      "cost_usd": 7.9e-05,
-      "latency_ms": 971
+      "cost_usd": 8.2e-05,
+      "latency_ms": 709
     },
     {
       "case_id": "rw08",
       "kind": "vague_follow_up",
-      "query": "IR-0002 Halden Chemical Works confined space entry incident date",
+      "query": "IR-0002 Halden Chemical Works confined space entry incident date time",
       "failure": null,
       "passed": true,
       "narrowed": [],
       "missing": [],
-      "cost_usd": 7.1e-05,
-      "latency_ms": 723
+      "cost_usd": 7.4e-05,
+      "latency_ms": 603
     },
     {
       "case_id": "rw09",
       "kind": "vague_follow_up",
-      "query": "IR-0002 Halden Chemical Works confined space entrant PPE",
+      "query": "IR-0002 Halden Chemical Works entrant PPE worn confined space entry",
       "failure": null,
       "passed": true,
       "narrowed": [],
       "missing": [],
-      "cost_usd": 7.2e-05,
-      "latency_ms": 656
+      "cost_usd": 7.7e-05,
+      "latency_ms": 735
     },
     {
       "case_id": "rw10",
       "kind": "vague_follow_up",
-      "query": "SP-03 energy isolation lockout tagout lock removal by persons other than the applicator",
+      "query": "Does SP-03 energy isolation and lockout tagout procedure allow anyone other than the person who applied a lock to remove it?",
       "failure": null,
       "passed": true,
       "narrowed": [],
       "missing": [],
-      "cost_usd": 7e-05,
-      "latency_ms": 967
+      "cost_usd": 7.9e-05,
+      "latency_ms": 698
     },
     {
       "case_id": "rw11",
       "kind": "vague_follow_up",
-      "query": "IR-0007 Kestrel Bay Refinery hand injury pump maintenance February 2024",
+      "query": "IR-0007 Kestrel Bay Refinery hand injury during pump maintenance February 2024 details",
       "failure": null,
       "passed": true,
       "narrowed": [],
       "missing": [],
-      "cost_usd": 7.2e-05,
-      "latency_ms": 722
+      "cost_usd": 7.7e-05,
+      "latency_ms": 908
     },
     {
       "case_id": "rw12",
       "kind": "standalone_new_topic",
-      "query": "confined space entry procedure gas testing requirements",
+      "query": "What does the confined space entry procedure require for gas testing?",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 7.7e-05,
+      "latency_ms": 830
+    },
+    {
+      "case_id": "rw13",
+      "kind": "standalone_new_topic",
+      "query": "What happened in near miss NM-0012?",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 6.4e-05,
+      "latency_ms": 639
+    },
+    {
+      "case_id": "rw14",
+      "kind": "standalone_new_topic",
+      "query": "Who can sign off a hot work permit?",
+      "failure": null,
+      "passed": true,
+      "narrowed": [],
+      "missing": [],
+      "cost_usd": 6.9e-05,
+      "latency_ms": 592
+    },
+    {
+      "case_id": "rw15",
+      "kind": "general_after_specific",
+      "query": "Which incidents involved corrosion?",
       "failure": null,
       "passed": true,
       "narrowed": [],
       "missing": [],
       "cost_usd": 7.3e-05,
-      "latency_ms": 875
-    },
-    {
-      "case_id": "rw13",
-      "kind": "standalone_new_topic",
-      "query": "NM-0012 near miss incident",
-      "failure": null,
-      "passed": true,
-      "narrowed": [],
-      "missing": [],
-      "cost_usd": 6e-05,
-      "latency_ms": 865
-    },
-    {
-      "case_id": "rw14",
-      "kind": "standalone_new_topic",
-      "query": "Hot work permit sign-off authority",
-      "failure": null,
-      "passed": true,
-      "narrowed": [],
-      "missing": [],
-      "cost_usd": 6.6e-05,
-      "latency_ms": 856
-    },
-    {
-      "case_id": "rw15",
-      "kind": "general_after_specific",
-      "query": "corrosion incidents sprinkler pipework",
-      "failure": null,
-      "passed": false,
-      "narrowed": [
-        "sprinkler"
-      ],
-      "missing": [],
-      "cost_usd": 7.1e-05,
-      "latency_ms": 860
+      "latency_ms": 658
     },
     {
       "case_id": "rw16",
       "kind": "general_after_specific",
-      "query": "lessons verifying isolation before opening equipment",
+      "query": "What lessons do these documents give about verifying isolation before opening equipment?",
       "failure": null,
       "passed": true,
       "narrowed": [],
       "missing": [],
-      "cost_usd": 7.2e-05,
-      "latency_ms": 920
+      "cost_usd": 7.9e-05,
+      "latency_ms": 709
     },
     {
       "case_id": "rw17",
       "kind": "general_after_specific",
-      "query": "permit-to-work failures",
+      "query": "What do the reports say about permit-to-work failures?",
       "failure": null,
       "passed": true,
       "narrowed": [],
       "missing": [],
-      "cost_usd": 6.8e-05,
-      "latency_ms": 875
+      "cost_usd": 7.5e-05,
+      "latency_ms": 602
     },
     {
       "case_id": "rw18",
       "kind": "vague_follow_up",
-      "query": "IR-0001 Kestrel Bay Refinery hot work fire watch",
+      "query": "IR-0001 Kestrel Bay Refinery hot work fire watch posted during the job",
       "failure": null,
       "passed": true,
       "narrowed": [],
       "missing": [],
-      "cost_usd": 8.2e-05,
-      "latency_ms": 816
+      "cost_usd": 8.7e-05,
+      "latency_ms": 707
     },
     {
       "case_id": "rw19",
@@ -239,8 +238,8 @@
       "passed": true,
       "narrowed": [],
       "missing": [],
-      "cost_usd": 7.8e-05,
-      "latency_ms": 764
+      "cost_usd": 8.1e-05,
+      "latency_ms": 687
     }
   ],
   "publish_blockers": []
