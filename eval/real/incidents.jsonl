@@ -1,2 +1,15 @@
 {"incident_ref": "real-bsee-mp64", "org": "real", "incident_date": "2022-03-25", "incident_type": "injury", "scored": ["incident_date", "incident_type"], "source_files": ["bsee-mp64-panel-report.pdf"], "messy": []}
 {"incident_ref": "real-bio-lab", "org": "real", "incident_date": "2024-09-29", "incident_type": "fire", "scored": ["incident_date", "incident_type"], "source_files": ["csb-bio-lab-conyers.pdf"], "messy": []}
+{"incident_ref": "real-vol4-01", "org": "real", "section": 1, "company": "ArcelorMittal", "incident_date": "2020-07-16", "scored": ["incident_date"], "source_files": ["csb-incident-reports-vol4.pdf"], "messy": []}
+{"incident_ref": "real-vol4-02", "org": "real", "section": 2, "company": "Eastman", "incident_date": "2020-11-29", "scored": ["incident_date"], "source_files": ["csb-incident-reports-vol4.pdf"], "messy": []}
+{"incident_ref": "real-vol4-03", "org": "real", "section": 3, "company": "Phillips 66", "incident_date": "2021-03-22", "scored": ["incident_date"], "source_files": ["csb-incident-reports-vol4.pdf"], "messy": []}
+{"incident_ref": "real-vol4-04", "org": "real", "section": 4, "company": "AdvanSix", "incident_date": "2021-12-20", "scored": ["incident_date"], "source_files": ["csb-incident-reports-vol4.pdf"], "messy": []}
+{"incident_ref": "real-vol4-05", "org": "real", "section": 5, "company": "Diamond Green Diesel", "incident_date": "2022-02-14", "scored": ["incident_date"], "source_files": ["csb-incident-reports-vol4.pdf"], "messy": []}
+{"incident_ref": "real-vol4-06", "org": "real", "section": 6, "company": "Marathon", "incident_date": "2022-02-21", "scored": ["incident_date"], "source_files": ["csb-incident-reports-vol4.pdf"], "messy": []}
+{"incident_ref": "real-vol4-07", "org": "real", "section": 7, "company": "Northrop Grumman", "incident_date": "2023-01-30", "scored": ["incident_date"], "source_files": ["csb-incident-reports-vol4.pdf"], "messy": []}
+{"incident_ref": "real-vol4-08", "org": "real", "section": 8, "company": "Atalco", "incident_date": "2023-02-06", "scored": ["incident_date"], "source_files": ["csb-incident-reports-vol4.pdf"], "messy": []}
+{"incident_ref": "real-vol4-09", "org": "real", "section": 9, "company": "SABIC", "incident_date": "2023-12-10", "scored": ["incident_date"], "source_files": ["csb-incident-reports-vol4.pdf"], "messy": []}
+{"incident_ref": "real-vol4-10", "org": "real", "section": 10, "company": "PBF Energy", "incident_date": "2024-02-22", "scored": ["incident_date"], "source_files": ["csb-incident-reports-vol4.pdf"], "messy": []}
+{"incident_ref": "real-vol4-11", "org": "real", "section": 11, "company": "Formosa", "incident_date": "2024-10-08", "scored": ["incident_date"], "source_files": ["csb-incident-reports-vol4.pdf"], "messy": []}
+{"incident_ref": "real-vol4-12", "org": "real", "section": 12, "company": "PBF Energy", "incident_date": "2025-02-01", "scored": ["incident_date"], "source_files": ["csb-incident-reports-vol4.pdf"], "messy": []}
+{"incident_ref": "real-vol4-13", "org": "real", "section": 13, "company": "Olin", "incident_date": "2025-05-20", "scored": ["incident_date"], "source_files": ["csb-incident-reports-vol4.pdf"], "messy": []}

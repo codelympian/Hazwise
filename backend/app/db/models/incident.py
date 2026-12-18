@@ -211,7 +211,9 @@ class IncidentSource(OrgOwnedMixin, TimestampMixin, Base):
 
     incident_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     document_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
-    csv_row: Mapped[int | None] = mapped_column(Integer)  # 1-based data row in a CSV log
+    # 1-based data row in a CSV log, or a volume's section number (ADR-087). The name
+    # predates volumes; renaming the column isn't worth a migration.
+    csv_row: Mapped[int | None] = mapped_column(Integer)
 
 
 class IncidentExtraction(UUIDPrimaryKeyMixin, OrgOwnedMixin, TimestampMixin, Base):
@@ -248,7 +250,8 @@ class IncidentExtraction(UUIDPrimaryKeyMixin, OrgOwnedMixin, TimestampMixin, Bas
 
     document_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
     incident_id: Mapped[uuid.UUID | None] = mapped_column()
-    source_row: Mapped[int | None] = mapped_column(Integer)  # CSV data row, for CSV imports
+    # CSV data row for a CSV import; section number for one incident of a volume (ADR-087)
+    source_row: Mapped[int | None] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(20), nullable=False)
     provider: Mapped[str] = mapped_column(String(40), nullable=False)  # anthropic | ... | csv
     model: Mapped[str | None] = mapped_column(String(100))

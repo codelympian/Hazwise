@@ -147,14 +147,20 @@ def real_section(reports: list[dict]) -> list[str]:
             if f["outcome"] != "correct"
         ]
         o = m["fact_outcomes"]
+        sections = sum(c.get("section") is not None for c in r["per_case"] if c.get("source") == "report")
+        scope = (
+            f"BSEE and Bio-Lab (date and type) and the {sections} incidents of Volume 4, each extracted from "
+            "its own section (date; ADR-087)"
+            if sections
+            else f"{m['cases']} reports (BSEE, Bio-Lab), date and type"
+        )
         lines += [
             "### Extraction on the real reports",
             "",
-            f"`{r['config']['model']}`, {m['cases']} reports (BSEE, Bio-Lab), scoring only the labelled facts (date and "
-            f"type): {o['correct']} of {sum(o.values())} correct, {o['invented']} invented, "
+            f"`{r['config']['model']}`, {scope}, scoring only the labelled facts: "
+            f"{o['correct']} of {sum(o.values())} correct, {o['invented']} invented, "
             f"${r['metrics']['cost']['total_cost_usd']:.3f}. "
-            + (f"Wrong: {'; '.join(wrong)}. " if wrong else "")
-            + "Volume 4 (13 incidents in one file) waits for item 11.",
+            + (f"Wrong: {'; '.join(wrong)}." if wrong else ""),
             "",
         ]
     return lines
