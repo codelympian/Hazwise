@@ -896,7 +896,7 @@ The pages leave the usage line out when the figures are absent. They don't show 
 **Context:** Q7, Q18 and Q19 still fail on the real documents: their answer passages don't reach the top 8. Item 10 (ADR-037 kept) found that reranking helps on long real reports but lowers synthetic MRR@10 from 0.794 to 0.635, because the reranker alone reorders the pool. It suggested a blend of the two rankings.
 **Decision:**
 - **Blend:** `fusion.blend_with_rerank` orders the reranked pool by reciprocal rank fusion (k = `RRF_K`, 60) of its hybrid order and its reranker order. A chunk that both rankings like rises; one only the reranker likes no longer jumps straight to the top. Chunks beyond the pool keep their fused order, and the per-document cap applies after, as before.
-- **Measured only:** `hybrid_blend` is a `RetrievalMode` the `Retriever` and the retrieval eval accept (`--suite blend`: best 10, best 20, best 20 at 512 tokens). It isn't a setting value: `RETRIEVAL_MODE` still accepts only the four existing modes.
+- **Measured only:** `hybrid_blend` is a `RetrievalMode` the `Retriever` and the retrieval eval accept (`--suite blend`: best 10, best 20, best 20 at 512 tokens). It isn't a setting value or a search API mode: `RETRIEVAL_MODE` and `GET /search?mode=` accept only the four existing modes (`RetrievalMode`), and the wider `RankingMode` adds the blend for the `Retriever` and the eval. The API answers 422 for it, since it loads no reranker for that mode.
 - **Default:** `hybrid`, unchanged.
 **Results (local, free; real = 23 answerable questions, synthetic = 50):**
 
