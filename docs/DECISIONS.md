@@ -923,7 +923,7 @@ Any role could reprocess any document. A reprocess pays for a new extraction (13
 **Decision:**
 - **One rule, in the API:** `sees_technical_details(role, preference)` replaces `sees_usage`. It is true for admins, and for anyone else whose "Show technical details" preference (`users.show_technical_details`, off by default) is on. `get_auth` puts the answer on the request context (`OrgContext.technical_details`). Without it:
   - an answer's `model`, tokens, cost and latency are null (as in ADR-075);
-  - a document's `chunk_count` is null, and `GET /documents/{id}/chunks` answers 403;
+  - a document's `chunk_count` and each chunk's `token_count` are null. The chunk text itself stays readable to everyone in the org, because the citation viewer shows it with the cited passage highlighted; only the chunk list panel on the document page is hidden;
   - an assessment's `llm_model`, `prompt_version` and `usage` are null;
   - an extraction's `model`, `prompt_version`, tokens, cost and latency are null. Its `provider` stays, so the page can tell an AI extraction from an incident-log import, and the history line reads "AI extraction, 1 attempt · section 3".
 - **The preference:** `PATCH /auth/me/preferences` changes only `show_technical_details`; any other field gets 422. The session (`/auth/me`) reports both the stored preference and the effective `technical_details`. Settings shows a checkbox to non-admins, and admins see a note that they always see the details. `make seed` turns it on for the demo accounts, every time it runs.
