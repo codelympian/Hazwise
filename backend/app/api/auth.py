@@ -61,6 +61,7 @@ def _session_out(user: User, org: Organization, csrf: str) -> SessionOut:
         user=UserOut.model_validate(user),
         organization=OrgOut.model_validate(org),
         csrf_token=csrf,
+        show_technical_details=user.show_technical_details,
         technical_details=sees_technical_details(Role(user.role), user.show_technical_details),
     )
 

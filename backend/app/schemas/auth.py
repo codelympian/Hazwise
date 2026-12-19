@@ -69,7 +69,6 @@ class UserOut(BaseModel):
     full_name: str
     role: Role
     is_active: bool
-    show_technical_details: bool
 
 
 class SessionOut(BaseModel):
@@ -78,6 +77,9 @@ class SessionOut(BaseModel):
     user: UserOut
     organization: OrgOut
     csrf_token: str = Field(description="Send back in the X-CSRF-Token header on writes")
+    show_technical_details: bool = Field(
+        description='Your own "Show technical details" preference, as saved'
+    )
     technical_details: bool = Field(
         description="Whether responses include chunks, token counts, model names and cost: "
         "always for admins, otherwise the user's own preference (ADR-090)"
