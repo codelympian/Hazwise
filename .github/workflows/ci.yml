@@ -170,12 +170,19 @@ jobs:
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 3s --health-timeout 3s --health-retries 20
+      # Catches the password reset email, which the e2e test reads back (ADR-091).
+      mailpit:
+        image: axllent/mailpit:v1.35.1
+        ports: ["1025:1025", "8025:8025"]
     env:
       DATABASE_URL: postgresql+asyncpg://hazwise:ci-only-password@localhost:5432/hazwise_e2e
       REDIS_URL: redis://localhost:6379/0
       LLM_PROVIDER: mock
       CORS_ORIGINS: http://localhost:3000
       NEXT_PUBLIC_API_URL: http://localhost:8000
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      FRONTEND_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v5
 
@@ -241,7 +248,7 @@ jobs:
 
       - name: Wait for the stack
         run: |
-          for url in http://localhost:8000/health http://localhost:3000/login; do
+          for url in http://localhost:8000/health http://localhost:3000/login http://localhost:8025/livez; do
             for i in $(seq 1 60); do curl -fs -o /dev/null "$url" && break; sleep 2; done
             curl -fs -o /dev/null "$url" || { echo "::error::$url did not come up"; exit 1; }
           done

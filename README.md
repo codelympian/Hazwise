@@ -109,7 +109,7 @@ You don't need an API key: the default `mock` LLM provider runs everything offli
 
    ```bash
    make install          # backend (uv) and frontend (pnpm) dependencies
-   make up               # Postgres with pgvector, Redis, the API and the worker, in Docker
+   make up               # Postgres with pgvector, Redis, the API, the worker and Mailpit, in Docker
    make download-models  # once: the pinned embedding and reranker models (about 150 MB)
    make seed             # demo organizations and logins, and the 82-file SYNTHETIC corpus
    make dev              # the frontend at http://localhost:3000
@@ -118,6 +118,8 @@ You don't need an API key: the default `mock` LLM provider runs everything offli
 3. Open http://localhost:3000 and sign in with a demo login (below).
 
 The API docs are at http://localhost:8000/docs. Postgres listens on host port **5433**, not 5432, to avoid clashing with a local install.
+
+Mailpit catches every email the app sends, such as password reset links, so nothing leaves your machine. To read them, open http://localhost:8025. To send real email instead, set `SMTP_HOST`, `SMTP_PORT` and, if your server needs them, `SMTP_USERNAME`, `SMTP_PASSWORD` and `SMTP_STARTTLS=true` in `.env`, then run `make up` again.
 
 ### Verifying the installation
 
@@ -206,8 +208,8 @@ docs/             architecture, decisions, ERD, spec and demo script
 - **No OCR.** Scanned PDFs without a text layer fail with a clear reason.
 - **Laptop scale.** Embeddings run on the CPU, and the stack has been tested with about 100 documents per organization.
 - **Mock by default.** Without an API key, AI text is placeholder output, clearly labelled.
-- **No rate limiting** on the assistant or the API.
-- **Basic user management.** Admins add members on the Settings page and pass on a temporary password themselves; each member then sets their own password on the same page. There are no invite emails, and no reset for a forgotten password. Roles can't be changed after a member is added.
+- **No rate limiting** on the assistant or the API. The one exception: each address gets at most one password reset email a minute.
+- **Basic user management.** Admins add members on the Settings page and pass on a temporary password themselves; each member then sets their own password on the same page. A forgotten password is reset from an emailed link (**Forgot password?** on the sign-in page). There are no invite emails, and roles can't be changed after a member is added.
 - **Tenant isolation lives in the application layer.** Postgres row-level security isn't used.
 - **A development stack.** Docker Compose runs the API with auto-reload and the source mounted, without TLS, and publishes its ports on `127.0.0.1` only. A hosted deployment needs its own configuration: HTTPS with `COOKIE_SECURE=true`, a Redis password, and database backups.
 

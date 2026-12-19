@@ -1,13 +1,16 @@
+import hashlib
 import re
 import secrets
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.documents import get_queue
 from app.config import Settings, get_settings
 from app.core.deps import AuthState, get_auth
+from app.core.password_reset import decode_password_reset_token, token_matches_user
 from app.core.roles import Role, sees_technical_details
 from app.core.security import (
     create_session_token,
@@ -22,14 +25,17 @@ from app.logging_config import get_logger
 from app.risk.seeding import seed_risk_knowledge
 from app.schemas.auth import (
     ChangePasswordRequest,
+    ForgotPasswordRequest,
     LoginRequest,
     OrgOut,
     PreferencesRequest,
     RegisterRequest,
+    ResetPasswordRequest,
     SessionOut,
     UserOut,
 )
 from app.schemas.errors import error_responses
+from app.worker.queue import JobQueue
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 _log = get_logger(__name__)
@@ -173,6 +179,98 @@ async def change_password(
     _log.info("password_changed", user_id=str(auth.user.id))
     # A fresh session (new token and CSRF token) on the new version keeps this browser signed in.
     return _start_session(response, auth.user, auth.organization, settings)
+
+
+_INVALID_RESET_LINK = "This reset link is invalid or has expired. Ask for a new one."
+
+
+@router.post(
+    "/password-reset",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_class=Response,
+    responses=error_responses(503),
+)
+async def request_password_reset(
+    body: ForgotPasswordRequest,
+    request: Request,
+    queue: JobQueue = Depends(get_queue),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Email a reset link if the address has an account (ADR-091).
+
+    The answer is the same 202 for every address: the worker, not this request, finds
+    out whether the account exists. One email per address per cooldown, whoever asks.
+    """
+    # Hashed, so Redis keys don't hold email addresses.
+    digest = hashlib.sha256(body.email.encode()).hexdigest()
+    cooldown_key = f"password-reset:cooldown:{digest}"
+    try:
+        if settings.password_reset_cooldown_s > 0:
+            fresh = await request.app.state.redis.set(
+                cooldown_key, "1", nx=True, ex=settings.password_reset_cooldown_s
+            )
+            if not fresh:
+                _log.info("password_reset_cooldown")
+                return Response(status_code=status.HTTP_202_ACCEPTED)
+        await queue.enqueue_password_reset(body.email)
+    except Exception:
+        _log.exception("password_reset_enqueue_failed")
+        # A request that queued nothing mustn't block the next try.
+        try:
+            await request.app.state.redis.delete(cooldown_key)
+        except Exception:
+            _log.exception("password_reset_cooldown_clear_failed")
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Couldn't send the email right now. Try again in a minute.",
+        ) from None
+    _log.info("password_reset_requested")
+    return Response(status_code=status.HTTP_202_ACCEPTED)
+
+
+@router.post(
+    "/password-reset/confirm",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    responses=error_responses(400),
+)
+async def confirm_password_reset(
+    body: ResetPasswordRequest,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Set a new password from an emailed link and end every session (ADR-091).
+
+    No session is started: the person signs in with the new password, which also lets
+    their password manager save it.
+    """
+    claims = decode_password_reset_token(body.token, settings)
+    user = await session.get(User, claims.user_id) if claims else None
+    if claims is None or user is None or not token_matches_user(claims, user, settings):
+        _log.info("password_reset_refused")
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=_INVALID_RESET_LINK)
+
+    # Only if the password is still the one the link was made for: of two requests with
+    # the same link, one changes the password and the other updates no row.
+    result = await session.execute(
+        update(User)
+        .where(
+            User.id == user.id,
+            User.password_hash == user.password_hash,
+            User.session_version == user.session_version,
+        )
+        .values(
+            password_hash=hash_password(body.new_password),
+            session_version=User.session_version + 1,
+        )
+    )
+    if result.rowcount != 1:  # type: ignore[attr-defined]
+        await session.rollback()
+        _log.info("password_reset_refused", user_id=str(user.id))
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=_INVALID_RESET_LINK)
+    await session.commit()
+    _log.info("password_reset_completed", user_id=str(user.id))
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/me", response_model=SessionOut, responses=error_responses(401))

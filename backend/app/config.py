@@ -37,6 +37,22 @@ class Settings(BaseSettings):
     session_cookie_name: str = "hazwise_session"
     cookie_secure: bool = False
 
+    # Password reset by emailed link (ADR-091). The link points at the frontend.
+    frontend_url: str = "http://localhost:3000"
+    password_reset_expire_minutes: int = Field(default=30, ge=5, le=24 * 60)
+    # At most one reset email per address in this many seconds, whoever asks.
+    password_reset_cooldown_s: int = Field(default=60, ge=0, le=3600)
+
+    # Outgoing email. Blank SMTP_HOST means no email is sent (the worker logs why).
+    # Docker Compose points it at Mailpit, which catches every message locally.
+    smtp_host: str = ""
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_starttls: bool = False
+    smtp_timeout_s: float = Field(default=10.0, ge=1, le=120)
+    mail_from: str = "Hazwise <no-reply@hazwise.local>"
+
     # 127.0.0.1, not localhost: on Windows "localhost" tries IPv6 first, which compose
     # doesn't publish on, and each connection waits about 2 s (ADR-074).
     database_url: str = "postgresql+asyncpg://hazwise:change-me@127.0.0.1:5433/hazwise"

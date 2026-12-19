@@ -28,6 +28,11 @@ describe("LoginForm", () => {
     replace.mockReset();
   });
 
+  it("links to the forgot-password page", () => {
+    renderWithQuery(<LoginForm />);
+    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");
+  });
+
   it("shows the API's error message on bad credentials and stays on the page", async () => {
     post.mockResolvedValue({
       data: undefined,
