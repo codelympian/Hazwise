@@ -12,6 +12,7 @@
 - After I approve, merge the PR into main with the commit "Phase N: <summary>". Never push directly to main.
 - Never commit .env or any secrets. Check what's staged before every commit.
 - Never force-push, rewrite history, or change the remote without asking.
+- Never add Co-Authored-By trailers or 'Generated with Claude Code' lines to commits or PR descriptions.
 
 ## Environment notes (Windows host)
 - Python 3.12 is pinned for the backend (system default is 3.14). Use `uv`.
