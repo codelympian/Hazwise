@@ -1,6 +1,7 @@
 """Helpers shared by integration tests (importing from conftest is a pytest anti-pattern)."""
 
 import uuid
+from email.message import EmailMessage
 
 from httpx import AsyncClient
 
@@ -14,6 +15,7 @@ class FakeQueue:
     def __init__(self) -> None:
         self.ingest_jobs: list[uuid.UUID] = []
         self.analysis_jobs: list[uuid.UUID] = []
+        self.password_reset_jobs: list[str] = []
         self.broken = False
 
     async def enqueue_ingest(self, document_id: uuid.UUID) -> None:
@@ -23,6 +25,24 @@ class FakeQueue:
         if self.broken:
             raise ConnectionError("redis unavailable")
         self.analysis_jobs.append(assessment_id)
+
+    async def enqueue_password_reset(self, email: str) -> None:
+        if self.broken:
+            raise ConnectionError("redis unavailable")
+        self.password_reset_jobs.append(email)
+
+
+class FakeMailer:
+    """Keeps sent messages instead of talking to SMTP. Set `error` to make sending fail."""
+
+    def __init__(self, error: Exception | None = None) -> None:
+        self.sent: list[EmailMessage] = []
+        self.error = error
+
+    async def send(self, message: EmailMessage) -> None:
+        if self.error is not None:
+            raise self.error
+        self.sent.append(message)
 
 
 async def register(
