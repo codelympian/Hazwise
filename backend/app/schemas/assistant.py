@@ -46,6 +46,12 @@ class MessageOut(BaseModel):
     latency_ms: int | None
     created_at: datetime
     feedback: Literal["up", "down"] | None = None
+    # How much was searched, shown to everyone under an answer (ADR-090): the sources
+    # the model was given (a merged neighbour is part of its source, so it counts once)
+    # and the distinct documents among them. Null on a user's message; document_count is
+    # also null on answers saved before it was recorded.
+    excerpt_count: int | None = None
+    document_count: int | None = None
 
 
 class ConversationDetailOut(ConversationOut):

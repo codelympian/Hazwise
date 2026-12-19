@@ -38,6 +38,14 @@ class ChangePasswordRequest(BaseModel):
     new_password: Password
 
 
+class PreferencesRequest(BaseModel):
+    """Your own preferences. Only these fields: anything else is refused (no role here)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    show_technical_details: bool
+
+
 class CreateUserRequest(BaseModel):
     full_name: Name
     email: Email
@@ -69,3 +77,10 @@ class SessionOut(BaseModel):
     user: UserOut
     organization: OrgOut
     csrf_token: str = Field(description="Send back in the X-CSRF-Token header on writes")
+    show_technical_details: bool = Field(
+        description='Your own "Show technical details" preference, as saved'
+    )
+    technical_details: bool = Field(
+        description="Whether responses include chunks, token counts, model names and cost: "
+        "always for admins, otherwise the user's own preference (ADR-090)"
+    )

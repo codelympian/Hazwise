@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { parseSse, streamingDisplayText, streamMessage, viewerHref } from "./assistant";
+import { excerptLine, parseSse, streamingDisplayText, streamMessage, viewerHref } from "./assistant";
 
 describe("parseSse", () => {
   it("returns complete events and keeps the unfinished tail", () => {
@@ -80,5 +80,37 @@ describe("streamMessage", () => {
     const h = handlers();
     await streamMessage("c1", "question", h);
     expect(h.onError).toHaveBeenCalledWith(expect.stringContaining("ended unexpectedly"));
+  });
+});
+
+describe("excerptLine", () => {
+  const answered = { answer_status: "answered" as const, excerpt_count: 8, document_count: 2 };
+
+  it("says how many excerpts from how many documents the answer was based on", () => {
+    expect(excerptLine(answered)).toBe("Based on 8 excerpts from 2 documents.");
+    expect(excerptLine({ ...answered, excerpt_count: 1, document_count: 1 })).toBe(
+      "Based on 1 excerpt from 1 document.",
+    );
+  });
+
+  it("adds that the documents may say more on an insufficient-evidence answer", () => {
+    expect(excerptLine({ ...answered, answer_status: "insufficient_evidence" })).toBe(
+      "Based on 8 excerpts from 2 documents. The documents may say more than these excerpts.",
+    );
+  });
+
+  it("leaves the document count out when an older answer didn't record it", () => {
+    expect(excerptLine({ ...answered, document_count: null })).toBe("Based on 8 excerpts.");
+  });
+
+  it("says so when no excerpt was found", () => {
+    expect(excerptLine({ ...answered, answer_status: "insufficient_evidence", excerpt_count: 0, document_count: 0 })).toBe(
+      "No excerpts from your documents matched this question.",
+    );
+  });
+
+  it("is empty for errors and for messages without counts", () => {
+    expect(excerptLine({ ...answered, answer_status: "error" })).toBe("");
+    expect(excerptLine({ answer_status: null, excerpt_count: null, document_count: null })).toBe("");
   });
 });

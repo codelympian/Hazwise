@@ -17,6 +17,7 @@ import {
   STATUS_LABELS,
   useDocuments,
 } from "@/lib/documents";
+import { useTechnicalDetails } from "@/lib/session";
 
 import { StatusBadge, SyntheticBadge } from "./badges";
 
@@ -30,6 +31,7 @@ function formatSize(bytes: number): string {
 export function DocumentsTable() {
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<DocumentFilters>({ offset: 0, limit: PAGE_SIZE });
+  const technical = useTechnicalDetails(); // the chunk count is a technical detail (ADR-090)
 
   // Debounce the search box so typing doesn't fire a request per keystroke.
   useEffect(() => {
@@ -119,7 +121,7 @@ export function DocumentsTable() {
                 <TableHead>Status</TableHead>
                 <TableHead className="hidden md:table-cell">Site</TableHead>
                 <TableHead className="hidden lg:table-cell">Incident date</TableHead>
-                <TableHead className="hidden text-right sm:table-cell">Chunks</TableHead>
+                {technical && <TableHead className="hidden text-right sm:table-cell">Chunks</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -141,9 +143,11 @@ export function DocumentsTable() {
                   </TableCell>
                   <TableCell className="hidden max-w-[14rem] truncate text-sm md:table-cell">{doc.site ?? "—"}</TableCell>
                   <TableCell className="hidden text-sm tabular-nums lg:table-cell">{doc.incident_date ?? "—"}</TableCell>
-                  <TableCell className="hidden text-right text-sm tabular-nums sm:table-cell">
-                    {doc.status === "ready" ? doc.chunk_count : "—"}
-                  </TableCell>
+                  {technical && (
+                    <TableCell className="hidden text-right text-sm tabular-nums sm:table-cell">
+                      {doc.status === "ready" ? (doc.chunk_count ?? "—") : "—"}
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>

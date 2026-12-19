@@ -26,6 +26,39 @@ export function useSession() {
   });
 }
 
+/** Whether to show chunks, token counts, model names and cost: always for admins, otherwise
+ * the user's own preference (ADR-090). The API enforces it; this only decides what to ask for. */
+export function useTechnicalDetails(): boolean {
+  return useSession().data?.technical_details ?? false;
+}
+
+/** Turn your own "Show technical details" preference on or off. */
+export function useSetTechnicalDetails() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (on: boolean) =>
+      unwrap(
+        await api.PATCH("/auth/me/preferences", { body: { show_technical_details: on } }),
+        "Couldn't save the preference",
+      ),
+    onSuccess: (session) => {
+      queryClient.setQueryData(sessionKey, session);
+      // Answers, documents, incidents and assessments come back with or without the details.
+      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== sessionKey[0] });
+    },
+  });
+}
+
+/** This deployment's AI provider settings. Admins only: the API refuses everyone else. */
+export function useAiSettings(enabled: boolean) {
+  return useQuery({
+    queryKey: ["ai-settings"],
+    queryFn: async () => unwrap(await api.GET("/system/ai")),
+    staleTime: 5 * 60_000,
+    enabled,
+  });
+}
+
 export function useSystemInfo() {
   return useQuery({
     queryKey: systemInfoKey,

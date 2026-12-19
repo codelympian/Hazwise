@@ -188,6 +188,25 @@ export const FLAG_LABELS: Record<string, string> = {
   rewrite_failed: "The follow-up couldn't be rewritten; it was searched together with your previous question.",
 };
 
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+/** The plain line under every answer, for everyone (ADR-090): how much the assistant
+ * searched. Users otherwise can't tell it sees a few excerpts, not whole documents. */
+export function excerptLine(
+  message: Pick<Message, "answer_status" | "excerpt_count" | "document_count">,
+): string {
+  const { answer_status: status, excerpt_count: excerpts, document_count: documents } = message;
+  if (excerpts === null || excerpts === undefined || (status !== "answered" && status !== "insufficient_evidence")) {
+    return "";
+  }
+  if (excerpts === 0) return "No excerpts from your documents matched this question.";
+  const from = documents === null || documents === undefined ? "" : ` from ${plural(documents, "document")}`;
+  const line = `Based on ${plural(excerpts, "excerpt")}${from}.`;
+  return status === "insufficient_evidence" ? `${line} The documents may say more than these excerpts.` : line;
+}
+
 /** Hide the model's INSUFFICIENT_EVIDENCE marker line while the answer streams. */
 export function streamingDisplayText(raw: string): { text: string; insufficient: boolean } {
   const trimmed = raw.trimStart();

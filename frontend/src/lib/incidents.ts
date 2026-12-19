@@ -205,6 +205,26 @@ export function sourcePart(row: number | null, isCsv: boolean): string {
   return isCsv ? `row ${row}` : `section ${row}`;
 }
 
+type ExtractionRun = Pick<
+  IncidentDetail["extractions"][number],
+  "provider" | "model" | "prompt_version" | "attempts" | "source_row" | "cost_usd"
+>;
+
+/** One line of an incident's extraction history. The model, prompt and cost come only with
+ * technical details (ADR-090); without them the line says "AI extraction". */
+export function extractionSummary(run: ExtractionRun): string {
+  if (run.provider === "csv") return `imported from the incident log, row ${run.source_row}`;
+  const how =
+    run.model === null && run.prompt_version === null ? "AI extraction" : `${run.model ?? run.provider}, ${run.prompt_version}`;
+  return [
+    `${how}, ${run.attempts} attempt${run.attempts === 1 ? "" : "s"}`,
+    run.source_row !== null && sourcePart(run.source_row, false),
+    run.cost_usd !== null && `$${run.cost_usd.toFixed(4)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 // ------------------------------------------------------------------ queries
 
 export type IncidentQuery = NonNullable<paths["/incidents"]["get"]["parameters"]["query"]> & {

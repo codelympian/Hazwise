@@ -7,6 +7,7 @@ import {
   draftFrom,
   evidenceLocation,
   type IncidentDetail,
+  extractionSummary,
   sourcePart,
 } from "@/lib/incidents";
 
@@ -147,5 +148,30 @@ describe("canReview", () => {
     expect(canReview("admin")).toBe(true);
     expect(canReview("engineer")).toBe(false);
     expect(canReview(undefined)).toBe(false);
+  });
+});
+
+describe("extractionSummary", () => {
+  const run = {
+    provider: "anthropic",
+    model: "claude-haiku-5-5",
+    prompt_version: "extract-v3",
+    attempts: 1,
+    source_row: 3,
+    cost_usd: 0.0012,
+  };
+
+  it("names the model, prompt, attempts, section and cost when the API sends them", () => {
+    expect(extractionSummary(run)).toBe("claude-haiku-5-5, extract-v3, 1 attempt · section 3 · $0.0012");
+  });
+
+  it("says AI extraction when the model and prompt are left out (technical details off, ADR-090)", () => {
+    expect(extractionSummary({ ...run, model: null, prompt_version: null, cost_usd: null, attempts: 2 })).toBe(
+      "AI extraction, 2 attempts · section 3",
+    );
+  });
+
+  it("names the incident-log row for a CSV import", () => {
+    expect(extractionSummary({ ...run, provider: "csv", source_row: 12 })).toBe("imported from the incident log, row 12");
   });
 });

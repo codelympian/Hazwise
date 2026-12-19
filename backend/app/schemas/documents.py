@@ -29,7 +29,7 @@ class DocumentOut(BaseModel):
     error: str | None
     size_bytes: int
     page_count: int | None
-    chunk_count: int
+    chunk_count: int | None = Field(description="Null without technical details (ADR-090)")
     site: str | None
     incident_date: date | None
     category: str | None
@@ -44,6 +44,9 @@ class DocumentDetailOut(DocumentOut):
     extraction_note: str | None = Field(
         default=None,
         description="Why the latest incident extraction created no incident; null otherwise.",
+    )
+    can_reprocess: bool = Field(
+        default=False, description="Whether you may reprocess it: admins and its uploader"
     )
 
 
@@ -62,7 +65,7 @@ class ChunkOut(BaseModel):
     section_path: str
     page_start: int | None
     page_end: int | None
-    token_count: int
+    token_count: int | None = Field(description="Null without technical details (ADR-090)")
 
 
 class ChunkListOut(BaseModel):

@@ -152,6 +152,29 @@
         "title": "ActivityOut",
         "type": "object"
       },
+      "AiSettingsOut": {
+        "properties": {
+          "app_env": {
+            "title": "App Env",
+            "type": "string"
+          },
+          "embedding_model": {
+            "title": "Embedding Model",
+            "type": "string"
+          },
+          "llm_provider": {
+            "title": "Llm Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_env",
+          "llm_provider",
+          "embedding_model"
+        ],
+        "title": "AiSettingsOut",
+        "type": "object"
+      },
       "AssessmentCreate": {
         "additionalProperties": false,
         "properties": {
@@ -1075,8 +1098,16 @@
             "type": "string"
           },
           "token_count": {
-            "title": "Token Count",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without technical details (ADR-090)",
+            "title": "Token Count"
           }
         },
         "required": [
@@ -1488,6 +1519,12 @@
       },
       "DocumentDetailOut": {
         "properties": {
+          "can_reprocess": {
+            "default": false,
+            "description": "Whether you may reprocess it: admins and its uploader",
+            "title": "Can Reprocess",
+            "type": "boolean"
+          },
           "category": {
             "anyOf": [
               {
@@ -1500,8 +1537,16 @@
             "title": "Category"
           },
           "chunk_count": {
-            "title": "Chunk Count",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without technical details (ADR-090)",
+            "title": "Chunk Count"
           },
           "created_at": {
             "format": "date-time",
@@ -1691,8 +1736,16 @@
             "title": "Category"
           },
           "chunk_count": {
-            "title": "Chunk Count",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without technical details (ADR-090)",
+            "title": "Chunk Count"
           },
           "created_at": {
             "format": "date-time",
@@ -4176,6 +4229,28 @@
             "title": "Created At",
             "type": "string"
           },
+          "document_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Count"
+          },
+          "excerpt_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt Count"
+          },
           "feedback": {
             "anyOf": [
               {
@@ -4576,6 +4651,21 @@
           "type"
         ],
         "title": "Permit",
+        "type": "object"
+      },
+      "PreferencesRequest": {
+        "additionalProperties": false,
+        "description": "Your own preferences. Only these fields: anything else is refused (no role here).",
+        "properties": {
+          "show_technical_details": {
+            "title": "Show Technical Details",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "show_technical_details"
+        ],
+        "title": "PreferencesRequest",
         "type": "object"
       },
       "QuarterCountOut": {
@@ -5331,6 +5421,16 @@
           "organization": {
             "$ref": "#/components/schemas/OrgOut"
           },
+          "show_technical_details": {
+            "description": "Your own \"Show technical details\" preference, as saved",
+            "title": "Show Technical Details",
+            "type": "boolean"
+          },
+          "technical_details": {
+            "description": "Whether responses include chunks, token counts, model names and cost: always for admins, otherwise the user's own preference (ADR-090)",
+            "title": "Technical Details",
+            "type": "boolean"
+          },
           "user": {
             "$ref": "#/components/schemas/UserOut"
           }
@@ -5338,7 +5438,9 @@
         "required": [
           "user",
           "organization",
-          "csrf_token"
+          "csrf_token",
+          "show_technical_details",
+          "technical_details"
         ],
         "title": "SessionOut",
         "type": "object"
@@ -5710,28 +5812,13 @@
       },
       "SystemInfoOut": {
         "properties": {
-          "app_env": {
-            "title": "App Env",
-            "type": "string"
-          },
-          "embedding_model": {
-            "title": "Embedding Model",
-            "type": "string"
-          },
-          "llm_provider": {
-            "title": "Llm Provider",
-            "type": "string"
-          },
           "mock_mode": {
             "title": "Mock Mode",
             "type": "boolean"
           }
         },
         "required": [
-          "app_env",
-          "llm_provider",
-          "mock_mode",
-          "embedding_model"
+          "mock_mode"
         ],
         "title": "SystemInfoOut",
         "type": "object"
@@ -6961,6 +7048,68 @@
         ]
       }
     },
+    "/auth/me/preferences": {
+      "patch": {
+        "description": "Change your own preferences (ADR-090). Setting a value twice changes nothing.",
+        "operationId": "update_preferences_auth_me_preferences_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden (missing CSRF token or insufficient role)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Preferences",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/auth/password": {
       "post": {
         "description": "Change your own password, sign out your other sessions and keep this one (ADR-073).",
@@ -7763,6 +7912,7 @@
     },
     "/documents/{document_id}/chunks": {
       "get": {
+        "description": "A document's text, chunk by chunk. Everyone in the org reads it: the citation viewer\nshows it with the cited passage highlighted. Token counts only with technical details\n(ADR-090); the chunk list panel is hidden in the UI otherwise.",
         "operationId": "list_chunks_documents__document_id__chunks_get",
         "parameters": [
           {
@@ -7928,6 +8078,7 @@
     },
     "/documents/{document_id}/reprocess": {
       "post": {
+        "description": "Admins, or the document's uploader (ADR-090).",
         "operationId": "reprocess_document_documents__document_id__reprocess_post",
         "parameters": [
           {
@@ -9522,9 +9673,51 @@
         ]
       }
     },
+    "/system/ai": {
+      "get": {
+        "description": "This deployment's AI provider, embedding model and environment, for admins only.\nThe \"Show technical details\" preference doesn't open it (ADR-090).",
+        "operationId": "ai_settings_system_ai_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden (missing CSRF token or insufficient role)"
+          }
+        },
+        "summary": "Ai Settings",
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/system/info": {
       "get": {
-        "description": "Public, non-sensitive runtime info. The UI uses it to show the mock-provider banner.",
+        "description": "Public: only whether AI output is placeholder text, for the mock-mode banner,\nwhich the login page shows too. Which provider and model run is for admins (ADR-090).",
         "operationId": "system_info_system_info_get",
         "responses": {
           "200": {

@@ -13,7 +13,7 @@ export default function SettingsPage() {
       <div>
         <PageHeader
           title="Settings"
-          description="Your profile, your password and this deployment's AI provider status. Admins also manage the team here."
+          description="Your profile, your password and your preferences. Admins also manage the team here."
         />
         <SettingsPanels />
       </div>
