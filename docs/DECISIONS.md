@@ -911,3 +911,33 @@ The pages leave the usage line out when the figures are absent. They don't show 
 "–" means not in the top 10. Against hybrid, blend best 20 at 512 tokens lifts Q1, Q17, Q18 and Q24, and drops Q3, Q11, Q16 and Q20 by one or two places (all still in the top 5).
 **Alternatives:** (2) blend best 20 at 512 tokens as the default: the first reranked setup that doesn't lower synthetic quality, but it answers one more real question (Q18) for about 5 s more on every question on this laptop. (3) an opt-in `RETRIEVAL_MODE=hybrid_blend` for faster hardware such as a hosted demo: a few lines in the settings and the two endpoints that load the reranker, left until such a deployment exists.
 **Consequences:** Q7, Q18 and Q19 stay documented ranking gaps. No ranking setup finds Q19's answer, and item 9 showed the wording isn't the cause, so it needs a different change (for example how the Bio-Lab timeline is chunked). The blend numbers can be reproduced with `uv run python -m app.evaluation.cli retrieval --suite blend` (add `--corpus ../data/real --cases ../eval/real/retrieval_cases.jsonl` for the real set); they aren't published, so RESULTS.md is unchanged by this decision.
+
+## ADR-090 — Technical details are for admins and for anyone who turns them on
+**Status:** Accepted (owner's brief "hide developer details"; Reprocess option b) · After Phase 9
+**Context:** Every user saw developer details:
+- the chunk list with token counts and header paths, and the chunk count on the documents list;
+- the AI provider panel in Settings (provider, embedding model, environment), which `GET /system/info` also served without a login;
+- model names and prompt versions in the incident extraction history, which ADR-075 had kept as provenance for reviewers.
+
+Any role could reprocess any document. A reprocess pays for a new extraction (13 Haiku calls for Volume 4) and replaces the chunks that earlier answers cite. Separately, the real-document test showed that users can't tell the assistant sees a few excerpts, not whole documents.
+**Decision:**
+- **One rule, in the API:** `sees_technical_details(role, preference)` replaces `sees_usage`. It is true for admins, and for anyone else whose "Show technical details" preference (`users.show_technical_details`, off by default) is on. `get_auth` puts the answer on the request context (`OrgContext.technical_details`). Without it:
+  - an answer's `model`, tokens, cost and latency are null (as in ADR-075);
+  - a document's `chunk_count` is null, and `GET /documents/{id}/chunks` answers 403;
+  - an assessment's `llm_model`, `prompt_version` and `usage` are null;
+  - an extraction's `model`, `prompt_version`, tokens, cost and latency are null. Its `provider` stays, so the page can tell an AI extraction from an incident-log import, and the history line reads "AI extraction, 1 attempt · section 3".
+- **The preference:** `PATCH /auth/me/preferences` changes only `show_technical_details`; any other field gets 422. The session (`/auth/me`) reports both the stored preference and the effective `technical_details`. Settings shows a checkbox to non-admins, and admins see a note that they always see the details. `make seed` turns it on for the demo accounts, every time it runs.
+- **AI provider settings:** admins only, at `GET /system/ai`; the preference doesn't open them. Non-admins see no AI section in Settings. `GET /system/info` stays public but says only `mock_mode`, which the mock banner needs on the login page.
+- **Reprocess:** admins, or the document's uploader (`documents.uploaded_by`, recorded since Phase 3). Anyone else gets 403, and the button is hidden (`can_reprocess` on the document). A document with no recorded uploader is for admins only. The check runs after the org-scoped lookup, so another org's document is still 404.
+- **Plain badges:** EXTRACTED, INFERRED and UNAVAILABLE become "From document", "Inferred" and "Not found in document", in sentence case. "AI reasoning · any controls are proposed, not approved" is unchanged.
+- **How much was searched, for everyone:** every answer carries `excerpt_count`, the number of sources given to the model (a merged neighbour is part of its source, so it counts once, ADR-078), and `document_count`, the distinct documents among them. The line under the answer reads "Based on 8 excerpts from 2 documents." On an insufficient-evidence answer it adds "The documents may say more than these excerpts." The document count is stored when the answer is saved (`messages.source_document_count`), because a later reprocess deletes the chunks it would be counted from. Answers saved before this have no backfill and show only the excerpt count, since counting from the chunks still present would undercount any answer whose document was reprocessed since.
+
+**Alternatives:**
+- hiding the details in the frontend only (the fields would still reach every browser);
+- Reprocess for admins only (option a): simpler, but an engineer couldn't fix their own bad upload;
+- a plain "AI features: on" line in Settings for non-admins (the owner chose no AI section; the mock banner already labels placeholder answers).
+
+**Consequences:**
+- This supersedes ADR-075 where it differs: a non-admin with the preference on now sees cost, and reviewers no longer see model names by default.
+- `GET /search` (an API-only debugging endpoint the UI doesn't call) still returns ranks, scores and timings to every role; it has no cost, token or model fields.
+- Turning the preference on or off refetches the open pages, so they show or hide the details at once.

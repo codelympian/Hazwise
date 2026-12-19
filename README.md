@@ -138,6 +138,8 @@ These logins are for local use only. The password for all of them is the `DEMO_P
 
 Org B has its own small document set, so you can check that neither organization sees the other's data.
 
+The demo logins show technical details: the chunk list, and the model, tokens and cost under each answer. Other non-admins see them only after turning on **Show technical details** in Settings; admins always see them.
+
 ## Configuring an LLM provider
 
 The `mock` provider is the default and costs nothing. To get real answers, set these values in `.env` and restart the backend with `docker compose up -d api worker`:
