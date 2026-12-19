@@ -78,7 +78,7 @@ async def test_the_preference_is_off_by_default_and_each_user_can_turn_it_on(
     people = await _org(client, "pref")
     csrf = await _as(client, people["engineer"])
     me = (await client.get("/auth/me")).json()
-    assert me["user"]["show_technical_details"] is False
+    assert me["show_technical_details"] is False
     assert me["technical_details"] is False
 
     response = await client.patch(
@@ -89,13 +89,13 @@ async def test_the_preference_is_off_by_default_and_each_user_can_turn_it_on(
     assert response.status_code == 200, response.text
     assert response.json()["technical_details"] is True
     me = (await client.get("/auth/me")).json()
-    assert me["user"]["show_technical_details"] is True and me["technical_details"] is True
+    assert me["show_technical_details"] is True and me["technical_details"] is True
 
 
 async def test_admins_always_see_technical_details(client: AsyncClient) -> None:
     await register(client, "always-admin@example.com")
     me = (await client.get("/auth/me")).json()
-    assert me["user"]["show_technical_details"] is False
+    assert me["show_technical_details"] is False
     assert me["technical_details"] is True
 
 
