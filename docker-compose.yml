@@ -22,6 +22,9 @@ x-backend: &backend
     # `make download-models` overrides this for the one-off download.
     HF_HUB_OFFLINE: "1"
     WATCHFILES_FORCE_POLLING: "true"  # file events don't cross Windows bind mounts
+    # Outgoing email goes to Mailpit unless .env names a real SMTP server (ADR-091).
+    SMTP_HOST: ${SMTP_HOST:-mailpit}
+    SMTP_PORT: ${SMTP_PORT:-1025}
   volumes:
     - ./backend/app:/app/app
     - ./backend/alembic:/app/alembic
@@ -65,6 +68,17 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+
+  # Catches every email the worker sends (password reset links, ADR-091) and shows them
+  # at http://localhost:8025. Nothing leaves the laptop. SMTP (1025) stays inside the
+  # compose network; only the web inbox is published, on 127.0.0.1 (ADR-071).
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_MAX_MESSAGES: "500"
 
   api:
     <<: *backend

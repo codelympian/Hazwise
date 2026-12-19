@@ -7,7 +7,7 @@ request. The embedding model is loaded once per worker process, at startup.
 import asyncio
 from typing import Any, ClassVar
 
-from arq import cron
+from arq import cron, func
 from arq.connections import RedisSettings
 
 from app.config import get_settings, worker_max_jobs
@@ -17,6 +17,8 @@ from app.logging_config import configure_logging, get_logger
 from app.worker.assess import analyse_assessment, recover_stale_assessments
 from app.worker.extract import extract_incidents
 from app.worker.ingest import ingest_document, recover_stale_documents
+from app.worker.password_reset import send_password_reset_email
+from app.worker.queue import PASSWORD_RESET_TASK
 
 _log = get_logger("app.worker")
 
@@ -54,6 +56,9 @@ class WorkerSettings:
         extract_incidents,
         analyse_assessment,
         recover_stale_assessments,
+        # keep_result=0: the job's argument is an email address, so don't keep it in Redis
+        # after the job has run (ADR-091).
+        func(send_password_reset_email, name=PASSWORD_RESET_TASK, keep_result=0),
     ]
     cron_jobs: ClassVar[list[Any]] = [
         cron(recover_stale_documents, minute=set(range(0, 60, 5)), run_at_startup=False),

@@ -38,6 +38,16 @@ class ChangePasswordRequest(BaseModel):
     new_password: Password
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: Email
+
+
+class ResetPasswordRequest(BaseModel):
+    # A reset token from the emailed link (ADR-091); well under this length.
+    token: Annotated[str, StringConstraints(min_length=1, max_length=2048)]
+    new_password: Password
+
+
 class PreferencesRequest(BaseModel):
     """Your own preferences. Only these fields: anything else is refused (no role here)."""
 
