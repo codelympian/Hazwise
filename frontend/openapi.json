@@ -6773,6 +6773,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too many requests (see the Retry-After header)"
           }
         },
         "summary": "Run Assessment",
@@ -7012,6 +7022,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too many requests (see the Retry-After header)"
           }
         },
         "summary": "Login",
@@ -7247,6 +7267,16 @@
             },
             "description": "Validation Error"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too many requests (see the Retry-After header)"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -7301,6 +7331,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too many requests (see the Retry-After header)"
           }
         },
         "summary": "Confirm Password Reset",
@@ -7353,6 +7393,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too many requests (see the Retry-After header)"
           }
         },
         "summary": "Register",
@@ -7676,6 +7726,16 @@
             },
             "description": "Validation Error"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too many requests (see the Retry-After header)"
+          },
           "503": {
             "description": "LLM provider or a local model isn't configured"
           }
@@ -7956,6 +8016,16 @@
           },
           "422": {
             "description": "Invalid file"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too many requests (see the Retry-After header)"
           }
         },
         "summary": "Upload Document",
@@ -8279,6 +8349,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too many requests (see the Retry-After header)"
           }
         },
         "summary": "Reprocess Document",

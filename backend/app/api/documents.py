@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings, get_settings
 from app.core.deps import get_org_context
+from app.core.rate_limit import limit_per_user
 from app.db.models.document import DocType, Document, DocumentStatus
 from app.db.models.incident import ExtractionStatus
 from app.db.repositories.base import OrgContext
@@ -84,10 +85,11 @@ async def _get_or_404(
     response_model=DocumentOut,
     status_code=status.HTTP_201_CREATED,
     responses={
-        **error_responses(409),
+        **error_responses(409, 429),
         413: {"description": "File too large"},
         422: {"description": "Invalid file"},
     },
+    dependencies=[Depends(limit_per_user("documents-user", "rate_limit_documents_user"))],
 )
 async def upload_document(
     file: Annotated[UploadFile, File(description="PDF, DOCX, TXT or CSV, up to MAX_UPLOAD_MB")],
@@ -180,7 +182,8 @@ async def list_chunks(
 @router.post(
     "/{document_id}/reprocess",
     response_model=DocumentOut,
-    responses=error_responses(403, 404, 409),
+    responses=error_responses(403, 404, 409, 429),
+    dependencies=[Depends(limit_per_user("documents-user", "rate_limit_documents_user"))],
 )
 async def reprocess_document(
     document_id: uuid.UUID,

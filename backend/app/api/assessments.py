@@ -42,6 +42,7 @@ from app.assessments.workflow import (
 )
 from app.audit import record_audit
 from app.core.deps import get_org_context
+from app.core.rate_limit import limit_per_user
 from app.db.models import Activity, RiskMatrixConfig, SafetyControl
 from app.db.models.assessment import (
     AssessmentStatus,
@@ -731,7 +732,8 @@ async def replace_activities(
     "/{assessment_id}/run",
     response_model=AssessmentOut,
     status_code=status.HTTP_202_ACCEPTED,
-    responses=error_responses(404, 409),
+    responses=error_responses(404, 409, 429),
+    dependencies=[Depends(limit_per_user("analysis-user", "rate_limit_analysis_user"))],
 )
 async def run_assessment(
     assessment_id: uuid.UUID,

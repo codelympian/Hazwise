@@ -15,6 +15,7 @@ def error_responses(*codes: int) -> dict[int | str, dict[str, Any]]:
         403: "Forbidden (missing CSRF token or insufficient role)",
         404: "Not found",
         409: "Conflict",
+        429: "Too many requests (see the Retry-After header)",
         503: "Service unavailable (try again shortly)",
     }
     return {code: {"model": ErrorOut, "description": descriptions[code]} for code in codes}
