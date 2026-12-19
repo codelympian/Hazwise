@@ -62,7 +62,7 @@ function StreamingAnswer({ pending }: { pending: Pending }) {
         ) : (
           <>
             <Loader2 className="size-3.5 motion-safe:animate-spin" aria-hidden />
-            {insufficient ? "Checking the evidence…" : `Writing an answer from ${pending.sources.length} passages…`}
+            {insufficient ? "Checking the evidence…" : `Writing an answer from ${pending.sources.length} excerpts…`}
           </>
         )}
       </p>

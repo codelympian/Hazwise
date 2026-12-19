@@ -6,7 +6,7 @@ import { MockBanner } from "./mock-banner";
 const useSystemInfo = vi.fn();
 vi.mock("@/lib/session", () => ({ useSystemInfo: () => useSystemInfo() }));
 
-const info = { app_env: "development", llm_provider: "mock", embedding_model: "bge" };
+const info = { mock_mode: true };
 
 describe("MockBanner", () => {
   beforeEach(() => useSystemInfo.mockReset());
@@ -18,7 +18,7 @@ describe("MockBanner", () => {
   });
 
   it("is hidden with a real provider", () => {
-    useSystemInfo.mockReturnValue({ data: { ...info, llm_provider: "anthropic", mock_mode: false } });
+    useSystemInfo.mockReturnValue({ data: { mock_mode: false } });
     render(<MockBanner />);
     expect(screen.queryByRole("status")).toBeNull();
   });

@@ -48,6 +48,8 @@ function message(overrides: Partial<Message> = {}): Message {
     latency_ms: 1200,
     created_at: "2026-12-05T10:00:00Z",
     feedback: null,
+    excerpt_count: 8,
+    document_count: 2,
     ...overrides,
   };
 }
@@ -105,6 +107,7 @@ describe("AssistantMessage", () => {
     const analysis = screen.getByRole("region", { name: "Analysis" });
     expect(within(analysis).getByText(/proposed, not approved/)).toBeInTheDocument();
     expect(within(analysis).getByText(/re-test field/)).toBeInTheDocument();
+    expect(screen.getByText("Based on 8 excerpts from 2 documents.")).toBeInTheDocument();
   });
 
   it("shows insufficient evidence plainly, with what was removed", () => {
@@ -122,6 +125,9 @@ describe("AssistantMessage", () => {
       />,
     );
     expect(screen.getByText("Insufficient evidence")).toBeInTheDocument();
+    expect(
+      screen.getByText("Based on 8 excerpts from 2 documents. The documents may say more than these excerpts."),
+    ).toBeInTheDocument();
     expect(screen.getByText(/statement without a valid citation was removed/)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Analysis" })).toBeNull();
   });
@@ -138,6 +144,7 @@ describe("AssistantMessage", () => {
     );
     expect(screen.getByRole("alert")).toHaveTextContent("Could not reach the provider.");
     expect(screen.queryByRole("button", { name: "Helpful" })).toBeNull();
+    expect(screen.queryByText(/^Based on/)).toBeNull();
   });
 
   it("sends feedback", async () => {
@@ -147,7 +154,7 @@ describe("AssistantMessage", () => {
     expect(onFeedback).toHaveBeenCalledWith("down");
   });
 
-  it("shows what an answer used and cost only when the API sends it (admins, ADR-075)", () => {
+  it("shows what an answer used and cost only when the API sends it (technical details, ADR-090)", () => {
     const { unmount } = render(
       <AssistantMessage message={message()} activeRef={null} isActive onCite={() => {}} onFeedback={() => {}} />,
     );

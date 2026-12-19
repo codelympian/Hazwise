@@ -26,9 +26,14 @@ describe("badges", () => {
     expect(screen.getByText("Queued")).toBeInTheDocument();
   });
 
+  it("labels provenance in plain words (ADR-090)", () => {
+    render(<ProvenanceBadge provenance="extracted" />);
+    expect(screen.getByText("From document")).toBeInTheDocument();
+  });
+
   it("explains provenance on hover", () => {
     render(<ProvenanceBadge provenance="unavailable" />);
-    expect(screen.getByText("Unavailable")).toHaveAttribute("title", expect.stringMatching(/never filled in/i));
+    expect(screen.getByText("Not found in document")).toHaveAttribute("title", expect.stringMatching(/never filled in/i));
   });
 });
 

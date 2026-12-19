@@ -17,6 +17,7 @@ import {
   canReview,
   type Correction,
   describeFlag,
+  extractionSummary,
   FIELD_LABELS,
   INCIDENT_TYPE_LABELS,
   type IncidentDetail as Incident,
@@ -312,11 +313,7 @@ function IncidentView({ incident, reviewer }: { incident: Incident; reviewer: bo
                         {extraction.status === "failed" ? "Failed" : "Succeeded"}
                       </span>{" "}
                       · {day(extraction.created_at)} ·{" "}
-                      {extraction.provider === "csv"
-                        ? `imported from the incident log, row ${extraction.source_row}`
-                        : `${extraction.model ?? extraction.provider}, ${extraction.prompt_version}, ${extraction.attempts} attempt${extraction.attempts === 1 ? "" : "s"}`}
-                      {extraction.provider !== "csv" && extraction.source_row !== null && ` · ${sourcePart(extraction.source_row, false)}`}
-                      {extraction.cost_usd !== null && ` · $${extraction.cost_usd.toFixed(4)}`}
+                      {extractionSummary(extraction)}
                       {extraction.error && <span className="block text-destructive">{extraction.error}</span>}
                     </li>
                   ))}

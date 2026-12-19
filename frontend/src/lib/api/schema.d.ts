@@ -232,6 +232,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Preferences
+         * @description Change your own preferences (ADR-090). Setting a value twice changes nothing.
+         */
+        patch: operations["update_preferences_auth_me_preferences_patch"];
+        trace?: never;
+    };
     "/auth/password": {
         parameters: {
             query?: never;
@@ -393,7 +413,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Chunks */
+        /**
+         * List Chunks
+         * @description The chunks the assistant searches: a technical detail (ADR-090).
+         */
         get: operations["list_chunks_documents__document_id__chunks_get"];
         put?: never;
         post?: never;
@@ -429,7 +452,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reprocess Document */
+        /**
+         * Reprocess Document
+         * @description Admins, or the document's uploader (ADR-090).
+         */
         post: operations["reprocess_document_documents__document_id__reprocess_post"];
         delete?: never;
         options?: never;
@@ -705,6 +731,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/system/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ai Settings
+         * @description This deployment's AI provider, embedding model and environment, for admins only.
+         *     The "Show technical details" preference doesn't open it (ADR-090).
+         */
+        get: operations["ai_settings_system_ai_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/system/info": {
         parameters: {
             query?: never;
@@ -714,7 +761,8 @@ export interface paths {
         };
         /**
          * System Info
-         * @description Public, non-sensitive runtime info. The UI uses it to show the mock-provider banner.
+         * @description Public: only whether AI output is placeholder text, for the mock-mode banner,
+         *     which the login page shows too. Which provider and model run is for admins (ADR-090).
          */
         get: operations["system_info_system_info_get"];
         put?: never;
@@ -823,6 +871,15 @@ export interface components {
             name: string;
             /** Synonyms */
             synonyms: string[];
+        };
+        /** AiSettingsOut */
+        AiSettingsOut: {
+            /** App Env */
+            app_env: string;
+            /** Embedding Model */
+            embedding_model: string;
+            /** Llm Provider */
+            llm_provider: string;
         };
         /** AssessmentCreate */
         AssessmentCreate: {
@@ -1269,10 +1326,19 @@ export interface components {
         };
         /** DocumentDetailOut */
         DocumentDetailOut: {
+            /**
+             * Can Reprocess
+             * @description Whether you may reprocess it: admins and its uploader
+             * @default false
+             */
+            can_reprocess: boolean;
             /** Category */
             category: string | null;
-            /** Chunk Count */
-            chunk_count: number;
+            /**
+             * Chunk Count
+             * @description Null without technical details (ADR-090)
+             */
+            chunk_count: number | null;
             /**
              * Created At
              * Format: date-time
@@ -1327,8 +1393,11 @@ export interface components {
         DocumentOut: {
             /** Category */
             category: string | null;
-            /** Chunk Count */
-            chunk_count: number;
+            /**
+             * Chunk Count
+             * @description Null without technical details (ADR-090)
+             */
+            chunk_count: number | null;
             /**
              * Created At
              * Format: date-time
@@ -2013,6 +2082,10 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Document Count */
+            document_count?: number | null;
+            /** Excerpt Count */
+            excerpt_count?: number | null;
             /** Feedback */
             feedback?: ("up" | "down") | null;
             /** Flags */
@@ -2129,6 +2202,14 @@ export interface components {
             reference: string;
             /** Type */
             type: string;
+        };
+        /**
+         * PreferencesRequest
+         * @description Your own preferences. Only these fields: anything else is refused (no role here).
+         */
+        PreferencesRequest: {
+            /** Show Technical Details */
+            show_technical_details: boolean;
         };
         /** QuarterCountOut */
         QuarterCountOut: {
@@ -2393,6 +2474,16 @@ export interface components {
              */
             csrf_token: string;
             organization: components["schemas"]["OrgOut"];
+            /**
+             * Show Technical Details
+             * @description Your own "Show technical details" preference, as saved
+             */
+            show_technical_details: boolean;
+            /**
+             * Technical Details
+             * @description Whether responses include chunks, token counts, model names and cost: always for admins, otherwise the user's own preference (ADR-090)
+             */
+            technical_details: boolean;
             user: components["schemas"]["UserOut"];
         };
         /** SeverityCountOut */
@@ -2521,12 +2612,6 @@ export interface components {
         };
         /** SystemInfoOut */
         SystemInfoOut: {
-            /** App Env */
-            app_env: string;
-            /** Embedding Model */
-            embedding_model: string;
-            /** Llm Provider */
-            llm_provider: string;
             /** Mock Mode */
             mock_mode: boolean;
         };
@@ -3350,6 +3435,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    update_preferences_auth_me_preferences_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -5083,6 +5219,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ai_settings_system_ai_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsOut"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden (missing CSRF token or insufficient role) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
             };
         };
     };

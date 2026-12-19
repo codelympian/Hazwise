@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { API_URL } from "@/lib/api/client";
 import { DOC_TYPE_LABELS, useChunks, useDocument, useReprocessDocument } from "@/lib/documents";
+import { useTechnicalDetails } from "@/lib/session";
 
 import { StatusBadge, SyntheticBadge } from "./badges";
 import { ExtractionNote } from "./extraction-note";
@@ -23,7 +24,9 @@ export function DocumentDetail({ id }: { id: string }) {
   const { data: doc, isPending, error, refetch } = useDocument(id);
   const reprocess = useReprocessDocument(id);
   const [offset, setOffset] = useState(0);
-  const chunks = useChunks(id, offset, doc?.status === "ready");
+  // The chunk list is a technical detail (ADR-090): the API refuses it otherwise.
+  const technical = useTechnicalDetails();
+  const chunks = useChunks(id, offset, technical && doc?.status === "ready");
 
   if (isPending) {
     return (
@@ -81,9 +84,12 @@ export function DocumentDetail({ id }: { id: string }) {
                 <ExternalLink className="size-3.5" aria-hidden /> Open original
               </a>
             </Button>
-            <Button variant="outline" size="sm" onClick={onReprocess} disabled={busy || reprocess.isPending}>
-              <RefreshCw className="size-3.5" aria-hidden /> Reprocess
-            </Button>
+            {/* Admins and the document's uploader (ADR-090). */}
+            {doc.can_reprocess && (
+              <Button variant="outline" size="sm" onClick={onReprocess} disabled={busy || reprocess.isPending}>
+                <RefreshCw className="size-3.5" aria-hidden /> Reprocess
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -102,7 +108,7 @@ export function DocumentDetail({ id }: { id: string }) {
         </p>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      <div className={technical ? "grid gap-6 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]" : "max-w-3xl"}>
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Metadata</CardTitle>
@@ -117,61 +123,63 @@ export function DocumentDetail({ id }: { id: string }) {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Chunks</CardTitle>
-            <CardDescription>
-              The sections the assistant searches. Each starts with its header path and stays under the model&apos;s
-              512-token limit.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {doc.status !== "ready" ? (
-              <p className="text-sm text-muted-foreground">No chunks yet.</p>
-            ) : chunks.isPending ? (
-              <Skeleton className="h-48 w-full" />
-            ) : chunks.isError ? (
-              <LoadError what="the chunks" error={chunks.error} onRetry={() => void chunks.refetch()} />
-            ) : (
-              <>
-                <ol className="flex flex-col gap-3">
-                  {chunks.data.items.map((chunk) => (
-                    <li key={chunk.id} className="rounded-md border p-3">
-                      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                        <span className="font-medium text-foreground">{chunk.header}</span>
-                        <span className="font-mono tabular-nums">
-                          #{chunk.chunk_index + 1}
-                          {chunk.page_start !== null &&
-                            ` · p.${chunk.page_start}${chunk.page_end !== chunk.page_start ? `–${chunk.page_end}` : ""}`}
-                          {` · ${chunk.token_count} tokens`}
-                        </span>
-                      </div>
-                      <p className="text-sm whitespace-pre-wrap">{chunk.body}</p>
-                    </li>
-                  ))}
-                </ol>
-                {chunks.data.total > CHUNK_PAGE && (
-                  <div className="flex items-center justify-end gap-2 text-sm">
-                    <span className="text-muted-foreground tabular-nums">
-                      {offset + 1}–{Math.min(offset + CHUNK_PAGE, chunks.data.total)} of {chunks.data.total}
-                    </span>
-                    <Button variant="outline" size="sm" disabled={offset === 0} onClick={() => setOffset(offset - CHUNK_PAGE)}>
-                      Previous
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={offset + CHUNK_PAGE >= chunks.data.total}
-                      onClick={() => setOffset(offset + CHUNK_PAGE)}
-                    >
-                      Next
-                    </Button>
-                  </div>
-                )}
-              </>
-            )}
-          </CardContent>
-        </Card>
+        {technical && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Chunks</CardTitle>
+              <CardDescription>
+                The sections the assistant searches. Each starts with its header path and stays under the model&apos;s
+                512-token limit.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              {doc.status !== "ready" ? (
+                <p className="text-sm text-muted-foreground">No chunks yet.</p>
+              ) : chunks.isPending ? (
+                <Skeleton className="h-48 w-full" />
+              ) : chunks.isError ? (
+                <LoadError what="the chunks" error={chunks.error} onRetry={() => void chunks.refetch()} />
+              ) : (
+                <>
+                  <ol className="flex flex-col gap-3">
+                    {chunks.data.items.map((chunk) => (
+                      <li key={chunk.id} className="rounded-md border p-3">
+                        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                          <span className="font-medium text-foreground">{chunk.header}</span>
+                          <span className="font-mono tabular-nums">
+                            #{chunk.chunk_index + 1}
+                            {chunk.page_start !== null &&
+                              ` · p.${chunk.page_start}${chunk.page_end !== chunk.page_start ? `–${chunk.page_end}` : ""}`}
+                            {` · ${chunk.token_count} tokens`}
+                          </span>
+                        </div>
+                        <p className="text-sm whitespace-pre-wrap">{chunk.body}</p>
+                      </li>
+                    ))}
+                  </ol>
+                  {chunks.data.total > CHUNK_PAGE && (
+                    <div className="flex items-center justify-end gap-2 text-sm">
+                      <span className="text-muted-foreground tabular-nums">
+                        {offset + 1}–{Math.min(offset + CHUNK_PAGE, chunks.data.total)} of {chunks.data.total}
+                      </span>
+                      <Button variant="outline" size="sm" disabled={offset === 0} onClick={() => setOffset(offset - CHUNK_PAGE)}>
+                        Previous
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={offset + CHUNK_PAGE >= chunks.data.total}
+                        onClick={() => setOffset(offset + CHUNK_PAGE)}
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  )}
+                </>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );
