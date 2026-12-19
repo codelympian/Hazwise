@@ -84,7 +84,11 @@ export function AssistantMessage({ message, activeRef, isActive, onCite, onFeedb
           <section aria-label="Analysis" className="rounded-lg border border-dashed p-3">
             <div className="mb-1 flex flex-wrap items-center gap-2">
               <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Analysis</h3>
-              <Badge variant="outline" className="text-[0.68rem] font-normal text-muted-foreground">
+              {/* Wraps at narrow widths instead of pushing the page sideways (WCAG 1.4.10). */}
+              <Badge
+                variant="outline"
+                className="h-auto shrink text-[0.68rem] font-normal whitespace-normal text-muted-foreground"
+              >
                 AI reasoning · any controls are proposed, not approved
               </Badge>
             </div>
