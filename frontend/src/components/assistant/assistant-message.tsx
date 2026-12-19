@@ -4,7 +4,7 @@ import { CircleAlert, FileSearch, Info, ThumbsDown, ThumbsUp } from "lucide-reac
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FLAG_LABELS, type Message } from "@/lib/assistant";
+import { excerptLine, FLAG_LABELS, type Message } from "@/lib/assistant";
 import { cn } from "@/lib/utils";
 
 import { AnswerMarkdown } from "./answer-markdown";
@@ -53,6 +53,7 @@ export function AssistantMessage({ message, activeRef, isActive, onCite, onFeedb
   const validRefs = new Set(message.citations.map((c) => c.ref));
   const cite = (ref: string) => onCite(ref);
   const notes = message.flags.filter((f) => f in FLAG_LABELS);
+  const searched = excerptLine(message);
 
   let body;
   if (message.answer_status === "error") {
@@ -102,6 +103,7 @@ export function AssistantMessage({ message, activeRef, isActive, onCite, onFeedb
       className={cn("flex flex-col gap-2 rounded-xl border bg-card p-4", isActive && "ring-1 ring-primary/30")}
     >
       {body}
+      {searched && <p className="text-xs text-muted-foreground">{searched}</p>}
       {notes.length > 0 && (
         <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
           {notes.map((flag) => (
@@ -112,8 +114,8 @@ export function AssistantMessage({ message, activeRef, isActive, onCite, onFeedb
         </ul>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-xs text-muted-foreground">
-        {/* The API sends model, tokens, cost and time to admins only (ADR-075); for everyone else
-            they are null and this line is left out, rather than reading "cost unknown". */}
+        {/* The API sends model, tokens, cost and time only with technical details (ADR-075, ADR-090);
+            otherwise they are null and this line is left out, rather than reading "cost unknown". */}
         <span>{usageLine(message)}</span>
         {onFeedback && message.answer_status !== "error" && (
           <span className="flex items-center gap-1">

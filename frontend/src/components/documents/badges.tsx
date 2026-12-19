@@ -24,7 +24,7 @@ export function StatusBadge({ status }: { status: DocumentStatus }) {
 
 const PROVENANCE: Record<MetadataField["provenance"], { label: string; className: string; title: string }> = {
   extracted: {
-    label: "Extracted",
+    label: "From document",
     className: "border-success/30 text-success",
     title: "Found verbatim in the document",
   },
@@ -34,7 +34,7 @@ const PROVENANCE: Record<MetadataField["provenance"], { label: string; className
     title: "A rule-based guess, not stated in the document",
   },
   unavailable: {
-    label: "Unavailable",
+    label: "Not found in document",
     className: "border-border text-muted-foreground",
     title: "Not found in the document. Never filled in by guessing",
   },
@@ -43,7 +43,8 @@ const PROVENANCE: Record<MetadataField["provenance"], { label: string; className
 export function ProvenanceBadge({ provenance }: { provenance: MetadataField["provenance"] }) {
   const meta = PROVENANCE[provenance];
   return (
-    <Badge variant="outline" className={cn("font-mono text-[10px] uppercase", meta.className)} title={meta.title}>
+    // Plain words, in sentence case (ADR-090).
+    <Badge variant="outline" className={cn("text-[11px] font-normal", meta.className)} title={meta.title}>
       {meta.label}
     </Badge>
   );
