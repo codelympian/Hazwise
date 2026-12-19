@@ -56,6 +56,12 @@ export function LoginForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
+            <Link
+              href="/forgot-password"
+              className="self-end py-0.5 text-sm font-medium text-foreground underline underline-offset-4"
+            >
+              Forgot password?
+            </Link>
           </div>
           <Button type="submit" disabled={login.isPending}>
             {login.isPending ? "Signing in…" : "Sign in"}
