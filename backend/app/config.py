@@ -5,11 +5,19 @@ particular are only ever read from these settings.
 """
 
 import os
+import re
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import BeforeValidator, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+from app.core.rate import Rate, parse_rate
+
+# A limit written "<count>/<period>" in .env, e.g. 20/10m; "off" for none (ADR-092).
+# NoDecode: .env gives "20/10m" as plain text. Without it pydantic-settings tries to
+# read a dataclass field as JSON and startup fails.
+RateSetting = Annotated[Rate, NoDecode, BeforeValidator(parse_rate)]
 
 INSECURE_SECRET = "change-me"  # noqa: S105 - placeholder value we refuse outside development
 
@@ -43,13 +51,33 @@ class Settings(BaseSettings):
     # At most one reset email per address in this many seconds, whoever asks.
     password_reset_cooldown_s: int = Field(default=60, ge=0, le=3600)
 
-    # Outgoing email. Blank SMTP_HOST means no email is sent (the worker logs why).
-    # Docker Compose points it at Mailpit, which catches every message locally.
+    # Rate limits (ADR-092). Over a limit the API answers 429 with Retry-After.
+    # Counted in Redis in fixed windows; if Redis is down, requests go through.
+    rate_limit_enabled: bool = True
+    rate_limit_login_ip: RateSetting = Field(default="20/10m", validate_default=True)
+    # Failed sign-ins per email, from anywhere: slows password guessing on one account.
+    rate_limit_login_email: RateSetting = Field(default="10/10m", validate_default=True)
+    rate_limit_register_ip: RateSetting = Field(default="5/1h", validate_default=True)
+    rate_limit_password_reset_ip: RateSetting = Field(default="5/15m", validate_default=True)
+    rate_limit_password_reset_confirm_ip: RateSetting = Field(
+        default="10/15m", validate_default=True
+    )
+    # Per signed-in user: each assistant question and analysis run calls the LLM.
+    rate_limit_assistant_user: RateSetting = Field(default="60/1h", validate_default=True)
+    rate_limit_analysis_user: RateSetting = Field(default="20/1h", validate_default=True)
+    # Uploads and reprocessing (CPU for parsing and embedding).
+    rate_limit_documents_user: RateSetting = Field(default="30/1h", validate_default=True)
+
+    # Outgoing email through any SMTP server (ADR-092). Blank SMTP_HOST means no email
+    # is sent (the worker logs why). Docker Compose points it at Mailpit, which catches
+    # every message locally. SMTP_SECURITY: "starttls" upgrades a plain connection
+    # (usually port 587), "ssl" is encrypted from the start (usually 465), "none" is for
+    # a local catcher only.
     smtp_host: str = ""
     smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_security: Literal["none", "starttls", "ssl"] = "none"
     smtp_username: str = ""
     smtp_password: SecretStr = SecretStr("")
-    smtp_starttls: bool = False
     smtp_timeout_s: float = Field(default=10.0, ge=1, le=120)
     mail_from: str = "Hazwise <no-reply@hazwise.local>"
 
@@ -148,6 +176,17 @@ class Settings(BaseSettings):
             raise ValueError("JWT_SECRET must be set to a strong value in production")
         if self.app_env == "production" and "*" in self.cors_origins:
             raise ValueError("CORS_ORIGINS must be an explicit allowlist in production")
+        if self.app_env == "production" and self.smtp_username and self.smtp_security == "none":
+            raise ValueError(
+                "SMTP_SECURITY must be starttls or ssl in production: "
+                "with none, the SMTP password crosses the network unencrypted"
+            )
+        if self.app_env == "production" and re.search(
+            r"//(localhost|127\.0\.0\.1)([:/]|$)", self.frontend_url
+        ):
+            raise ValueError(
+                "FRONTEND_URL must be the public address in production: reset links use it"
+            )
         return self
 
 

@@ -1,6 +1,7 @@
 """Forgot password: request a link, the worker emails it, the link sets a new password (ADR-091)."""
 
 import re
+import smtplib
 from collections.abc import AsyncIterator
 
 import pytest
@@ -175,6 +176,17 @@ async def test_a_mail_outage_is_retried_then_given_up(client: AsyncClient) -> No
         await send_password_reset_email({"mailer": mailer, "job_try": 3}, "retry@example.com")
         == "failed"
     )
+
+
+async def test_a_permanent_mail_failure_is_not_retried(client: AsyncClient) -> None:
+    await register(client, "refused@example.com")
+    mailer = FakeMailer(error=smtplib.SMTPAuthenticationError(535, b"bad credentials"))
+
+    # A wrong SMTP password won't be right in 30 s either: stop at once (ADR-092).
+    result = await send_password_reset_email(
+        {"mailer": mailer, "job_try": 1}, "refused@example.com"
+    )
+    assert result == "failed"
 
 
 async def test_without_smtp_settings_the_job_stops_without_retrying(
