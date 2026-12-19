@@ -1098,8 +1098,16 @@
             "type": "string"
           },
           "token_count": {
-            "title": "Token Count",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without technical details (ADR-090)",
+            "title": "Token Count"
           }
         },
         "required": [
@@ -7904,7 +7912,7 @@
     },
     "/documents/{document_id}/chunks": {
       "get": {
-        "description": "The chunks the assistant searches: a technical detail (ADR-090).",
+        "description": "A document's text, chunk by chunk. Everyone in the org reads it: the citation viewer\nshows it with the cited passage highlighted. Token counts only with technical details\n(ADR-090); the chunk list panel is hidden in the UI otherwise.",
         "operationId": "list_chunks_documents__document_id__chunks_get",
         "parameters": [
           {

@@ -13,7 +13,10 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Document, User
+from app.embeddings.fastembed_provider import FastEmbedProvider
+from app.ingestion.pipeline import ingest
 from app.seed import DEMO_ORGS, seed_orgs
+from app.worker.ingest import chunker_from_settings
 from tests.factories import SAMPLE_TXT
 from tests.helpers import TEST_PASSWORD, FakeQueue, login, register, set_technical_details
 
@@ -134,25 +137,31 @@ async def test_the_demo_accounts_have_technical_details_on(session: AsyncSession
 # ------------------------------------------------------------------ chunks
 
 
-async def test_chunks_and_chunk_counts_need_technical_details(
-    client: AsyncClient, session: AsyncSession
+async def test_token_and_chunk_counts_need_technical_details_but_the_text_doesnt(
+    client: AsyncClient, session: AsyncSession, embedder: FastEmbedProvider
 ) -> None:
+    """The chunk text is the document's own text: the citation viewer shows it to everyone.
+    Only the counts are technical details."""
     people = await _org(client, "chunks")
     csrf = await _as(client, people["engineer"])
     doc_id = await _upload(client, csrf)
-    await _make_ready(session, doc_id)
+    document = await session.get(Document, uuid.UUID(doc_id))
+    assert document is not None
+    await ingest(session, document, SAMPLE_TXT, embedder, chunker_from_settings(embedder))
 
-    assert (await client.get(f"/documents/{doc_id}/chunks")).status_code == 403
+    chunks = (await client.get(f"/documents/{doc_id}/chunks")).json()
+    assert chunks["items"] and chunks["items"][0]["body"]
+    assert {c["token_count"] for c in chunks["items"]} == {None}
     assert (await client.get(f"/documents/{doc_id}")).json()["chunk_count"] is None
     assert (await client.get("/documents")).json()["items"][0]["chunk_count"] is None
 
     await set_technical_details(client, csrf, True)
-    assert (await client.get(f"/documents/{doc_id}/chunks")).status_code == 200
-    assert (await client.get(f"/documents/{doc_id}")).json()["chunk_count"] == 0
+    chunks = (await client.get(f"/documents/{doc_id}/chunks")).json()
+    assert all(c["token_count"] > 0 for c in chunks["items"])
+    assert (await client.get(f"/documents/{doc_id}")).json()["chunk_count"] == chunks["total"]
 
     await _as(client, people["admin"])
-    assert (await client.get(f"/documents/{doc_id}/chunks")).status_code == 200
-    assert (await client.get("/documents")).json()["items"][0]["chunk_count"] == 0
+    assert (await client.get("/documents")).json()["items"][0]["chunk_count"] == chunks["total"]
 
 
 # ------------------------------------------------------------------ AI provider settings

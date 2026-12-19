@@ -415,7 +415,9 @@ export interface paths {
         };
         /**
          * List Chunks
-         * @description The chunks the assistant searches: a technical detail (ADR-090).
+         * @description A document's text, chunk by chunk. Everyone in the org reads it: the citation viewer
+         *     shows it with the cited passage highlighted. Token counts only with technical details
+         *     (ADR-090); the chunk list panel is hidden in the UI otherwise.
          */
         get: operations["list_chunks_documents__document_id__chunks_get"];
         put?: never;
@@ -1160,8 +1162,11 @@ export interface components {
             page_start: number | null;
             /** Section Path */
             section_path: string;
-            /** Token Count */
-            token_count: number;
+            /**
+             * Token Count
+             * @description Null without technical details (ADR-090)
+             */
+            token_count: number | null;
         };
         /** CitationOut */
         CitationOut: {

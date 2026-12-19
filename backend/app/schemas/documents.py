@@ -65,7 +65,7 @@ class ChunkOut(BaseModel):
     section_path: str
     page_start: int | None
     page_end: int | None
-    token_count: int
+    token_count: int | None = Field(description="Null without technical details (ADR-090)")
 
 
 class ChunkListOut(BaseModel):

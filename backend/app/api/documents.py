@@ -156,9 +156,7 @@ async def get_document(
     return detail
 
 
-@router.get(
-    "/{document_id}/chunks", response_model=ChunkListOut, responses=error_responses(403, 404)
-)
+@router.get("/{document_id}/chunks", response_model=ChunkListOut, responses=error_responses(404))
 async def list_chunks(
     document_id: uuid.UUID,
     ctx: OrgContext = Depends(get_org_context),
@@ -166,16 +164,17 @@ async def list_chunks(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> ChunkListOut:
-    """The chunks the assistant searches: a technical detail (ADR-090)."""
-    await _get_or_404(session, ctx, document_id)  # 404 first: no hint a foreign id exists
-    if not ctx.technical_details:
-        raise HTTPException(
-            status.HTTP_403_FORBIDDEN, detail="Turn on technical details to see the chunks"
-        )
+    """A document's text, chunk by chunk. Everyone in the org reads it: the citation viewer
+    shows it with the cited passage highlighted. Token counts only with technical details
+    (ADR-090); the chunk list panel is hidden in the UI otherwise."""
+    await _get_or_404(session, ctx, document_id)
     items, total = await ChunkRepository(session, ctx).for_document(
         document_id, limit=limit, offset=offset
     )
-    return ChunkListOut(items=[ChunkOut.model_validate(c) for c in items], total=total)
+    out = [ChunkOut.model_validate(c) for c in items]
+    if not ctx.technical_details:
+        out = [c.model_copy(update={"token_count": None}) for c in out]
+    return ChunkListOut(items=out, total=total)
 
 
 @router.post(

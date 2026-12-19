@@ -150,7 +150,7 @@ export function DocumentDetail({ id }: { id: string }) {
                             #{chunk.chunk_index + 1}
                             {chunk.page_start !== null &&
                               ` · p.${chunk.page_start}${chunk.page_end !== chunk.page_start ? `–${chunk.page_end}` : ""}`}
-                            {` · ${chunk.token_count} tokens`}
+                            {chunk.token_count !== null && ` · ${chunk.token_count} tokens`}
                           </span>
                         </div>
                         <p className="text-sm whitespace-pre-wrap">{chunk.body}</p>
