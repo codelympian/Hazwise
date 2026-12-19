@@ -50,7 +50,8 @@ test("a forgotten password is reset from the emailed link", async ({ page, playw
   await expect(page).toHaveURL(/\/forgot-password$/);
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send reset link" }).click();
-  await expect(page.getByRole("status")).toContainText(`If an account exists for ${email}`);
+  // By text: with the mock LLM the "Mock mode" banner is a status too.
+  await expect(page.getByRole("status").filter({ hasText: `If an account exists for ${email}` })).toBeVisible();
 
   const link = await resetLinkFor(api, email);
   await api.dispose();
@@ -58,7 +59,7 @@ test("a forgotten password is reset from the emailed link", async ({ page, playw
   await page.getByLabel("New password", { exact: true }).fill(newPassword);
   await page.getByLabel("Confirm new password").fill(newPassword);
   await page.getByRole("button", { name: "Reset password" }).click();
-  await expect(page.getByRole("status")).toContainText("Your password has been changed");
+  await expect(page.getByRole("status").filter({ hasText: "Your password has been changed" })).toBeVisible();
 
   // The link works once: opening it again and submitting is refused. (Via a blank page:
   // going to the URL already open, fragment included, wouldn't reload the page.)
