@@ -11,7 +11,7 @@ EVAL_FAST_FLOOR ?= 0.9
         download-models-local synthetic test test-backend test-frontend e2e lint check-ignored \
         lint-backend lint-frontend format api-types eval eval-fast eval-models eval-table \
         eval-assistant eval-assistant-smoke eval-rewrite eval-extraction eval-extraction-smoke eval-risk eval-codes \
-        download-real eval-real eval-real-assistant eval-real-extraction eval-real-rewrite
+        download-real eval-real eval-real-assistant eval-real-extraction eval-real-rewrite test-email
 
 help: ## List available commands
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -44,6 +44,10 @@ migrate: ## Apply database migrations
 
 seed: ## Create the demo orgs and logins, and load the SYNTHETIC corpus for processing
 	$(COMPOSE) exec api python -m app.seed
+
+test-email: ## Send a test email with the SMTP settings in .env (TO=you@example.com; Mailpit by default)
+	@if [ -z "$(TO)" ]; then echo "Usage: make test-email TO=you@example.com"; exit 2; fi
+	$(COMPOSE) exec -T worker python -m app.mail.send_test "$(TO)"
 
 download-models: ## Fetch the pinned embedding + reranker models into the Docker model cache (once)
 	$(COMPOSE) run --rm -e HF_HUB_OFFLINE=0 worker python -m app.embeddings.download

@@ -28,6 +28,9 @@ os.environ["JWT_SECRET"] = "test-secret-not-for-production-use-0123456789"
 os.environ["LLM_PROVIDER"] = "mock"
 os.environ["ANTHROPIC_API_KEY"] = ""
 os.environ["OPENAI_API_KEY"] = ""
+# Rate limits are off, so tests can sign in and upload freely; test_rate_limits.py
+# turns them on (ADR-092).
+os.environ["RATE_LIMIT_ENABLED"] = "false"
 # Uploaded files go to a throwaway folder, never the dev storage.
 os.environ["STORAGE_LOCAL_PATH"] = tempfile.mkdtemp(prefix="hazwise-test-storage-")
 get_settings.cache_clear()

@@ -33,6 +33,7 @@ from app.assistant.service import (
 from app.audit import record_audit
 from app.config import Settings, get_settings
 from app.core.deps import get_org_context
+from app.core.rate_limit import limit_per_user
 from app.db.models.conversation import AnswerStatus, Conversation, Message, MessageRole
 from app.db.repositories.base import OrgContext
 from app.db.repositories.conversations import ConversationRepository
@@ -298,13 +299,14 @@ def _service_parts(settings: Settings) -> tuple[LLMProvider, Any]:
     "/{conversation_id}/messages",
     response_class=StreamingResponse,
     responses={
-        **error_responses(404),
+        **error_responses(404, 429),
         200: {
             "content": {"text/event-stream": {}},
             "description": "Server-sent events: sources, delta (repeated), then done or error.",
         },
         503: {"description": "LLM provider or a local model isn't configured"},
     },
+    dependencies=[Depends(limit_per_user("assistant-user", "rate_limit_assistant_user"))],
 )
 async def send_message(
     conversation_id: uuid.UUID,

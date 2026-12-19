@@ -11,6 +11,7 @@ from app.api.documents import get_queue
 from app.config import Settings, get_settings
 from app.core.deps import AuthState, get_auth
 from app.core.password_reset import decode_password_reset_token, token_matches_user
+from app.core.rate_limit import hit, limit_per_ip, refund
 from app.core.roles import Role, sees_technical_details
 from app.core.security import (
     create_session_token,
@@ -76,7 +77,8 @@ def _session_out(user: User, org: Organization, csrf: str) -> SessionOut:
     "/register",
     response_model=SessionOut,
     status_code=status.HTTP_201_CREATED,
-    responses=error_responses(409),
+    responses=error_responses(409, 429),
+    dependencies=[Depends(limit_per_ip("register-ip", "rate_limit_register_ip"))],
 )
 async def register(
     body: RegisterRequest,
@@ -108,13 +110,26 @@ async def register(
     return _start_session(response, user, org, settings)
 
 
-@router.post("/login", response_model=SessionOut, responses=error_responses(401))
+@router.post(
+    "/login",
+    response_model=SessionOut,
+    responses=error_responses(401, 429),
+    dependencies=[Depends(limit_per_ip("login-ip", "rate_limit_login_ip"))],
+)
 async def login(
     body: LoginRequest,
+    request: Request,
     response: Response,
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> SessionOut:
+    # Failed sign-ins per email (ADR-092). Every attempt is counted before the password is
+    # checked, and a success is refunded, so only failures add up and parallel guesses
+    # can't all slip under the limit. Once an email is locked even the right password
+    # waits: a guesser can't tell when they've found it. Unknown emails count the same.
+    redis = request.app.state.redis
+    attempt = await hit(redis, "login-email", body.email, settings.rate_limit_login_email, settings)
+
     user = await find_user_by_email_for_login(session, body.email)
     # Always run verify_password, even for unknown emails, so timing doesn't leak existence.
     password_ok = verify_password(body.password, user.password_hash if user else None)
@@ -125,6 +140,7 @@ async def login(
     org = (
         await session.execute(select(Organization).where(Organization.id == user.org_id))
     ).scalar_one()
+    await refund(redis, attempt)  # only failures count against the email
     _log.info("login_succeeded", user_id=str(user.id), org_id=str(org.id))
     return _start_session(response, user, org, settings)
 
@@ -188,7 +204,8 @@ _INVALID_RESET_LINK = "This reset link is invalid or has expired. Ask for a new 
     "/password-reset",
     status_code=status.HTTP_202_ACCEPTED,
     response_class=Response,
-    responses=error_responses(503),
+    responses=error_responses(429, 503),
+    dependencies=[Depends(limit_per_ip("password-reset-ip", "rate_limit_password_reset_ip"))],
 )
 async def request_password_reset(
     body: ForgotPasswordRequest,
@@ -232,7 +249,10 @@ async def request_password_reset(
     "/password-reset/confirm",
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
-    responses=error_responses(400),
+    responses=error_responses(400, 429),
+    dependencies=[
+        Depends(limit_per_ip("password-reset-confirm-ip", "rate_limit_password_reset_confirm_ip"))
+    ],
 )
 async def confirm_password_reset(
     body: ResetPasswordRequest,
