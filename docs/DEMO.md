@@ -1,6 +1,6 @@
 # Recording the Hazwise demo
 
-A script for a 2½-minute screen recording, aimed at people who aren't AI engineers: recruiters, hiring managers and HSE professionals. It follows one person planning one job, and shows how Hazwise helps at each step. Technical detail stays out of the narration; it lives in the README and docs for anyone who wants it.
+A script for a screen recording of under 3 minutes, aimed at people who aren't AI engineers: recruiters, hiring managers and HSE professionals. It follows one person planning one job, and shows how Hazwise helps at each step. Technical detail stays out of the narration; it lives in the README and docs for anyone who wants it.
 
 **The story in one line:** a maintenance planner is about to book two jobs that once caused a fire, and Hazwise catches it before work starts, using the company's own past reports.
 
@@ -22,23 +22,27 @@ Do these steps before you start recording.
 3. Start the production frontend, which is faster than the dev server on a laptop: `cd frontend && pnpm build && pnpm start`.
 4. **Turn off technical details.** The demo logins show the model, tokens and cost under each answer, and the chunk list on documents. In Settings, switch **Show technical details** off for both demo accounts used below. Viewers should see what a real user sees.
 5. Use dark mode, 1440 × 900, browser zoom 125%. Close notifications and hide bookmarks.
-6. In a private window, sign in as `engineer@kestrel.example`. In a second private window, sign in as `reviewer@kestrel.example`.
-7. Open the Assistant once and ask any question, so the first answer on camera isn't slow. Then start a new chat.
+6. Warm up first: sign in as `engineer@kestrel.example`, open the Assistant and ask any question, so the first answer on camera isn't slow. Then delete the engineer's conversations, including this one, so the Assistant's history starts empty, and sign out.
+7. Open two private windows on the sign-in page, one for the engineer and one for the reviewer. Both sign-ins happen on camera. Let the browser fill the email if it offers to, so typing is quick; the password field stays masked.
 8. Check that the hot work and fuel transfer analysis below finds a past incident as evidence. If it doesn't, pick the pair of activities that does, and adjust the narration.
 
 ## Running the demo
 
 Speak slowly and plainly. Every line below should make sense to someone who has never heard of RAG. Pause on each result for a second or two before moving on.
 
-### 0:00–0:20 The hook
+### 0:00–0:25 The hook, and signing in
 
-**Show:** the Overview page as the engineer. Hover over the recent incidents.
+**Show:** the sign-in page.
 
-**Say:** "Most serious accidents have happened before, somewhere in a company's own files. The lessons are in old incident reports and procedures, but when the next job is planned, nobody has time to dig through hundreds of PDFs. Hazwise reads them for you."
+**Say:** "Most serious accidents have happened before, somewhere in a company's own files. The lessons are in old incident reports and procedures, but when the next job is planned, nobody has time to dig through hundreds of documents. Hazwise reads them for you."
+
+Sign in as `engineer@kestrel.example` while you speak. Speed up the typing in editing if it's slow. Land on the Overview page and point at the organization name and the recent incidents.
+
+**Say:** "I'm signed in as a maintenance engineer at Kestrel Energy. I only see my company's documents and incidents."
 
 **Caption:** *The lessons are already in your reports. Hazwise finds them.*
 
-### 0:20–0:55 Ask a question, see where the answer comes from
+### 0:25–1:00 Ask a question, see where the answer comes from
 
 **Show:** Assistant. Click the suggested question **"What are the gas testing requirements before confined space entry?"**
 
@@ -46,11 +50,11 @@ Speak slowly and plainly. Every line below should make sense to someone who has 
 
 Click a citation. The evidence panel opens. Click **Open in document**.
 
-**Say:** "It takes me straight to the passage in the original document, so I never have to take the AI's word for it."
+**Say:** "It takes me straight to the passage in the original document, so I never have to take the Assistant's word for it."
 
 **Caption:** *Every answer shows its source.*
 
-### 0:55–1:15 When it doesn't know, it says so
+### 1:00–1:20 When it doesn't know, it says so
 
 **Ask:** "What is the noise exposure limit for the cooling tower area?"
 
@@ -58,7 +62,7 @@ Click a citation. The evidence panel opens. Click **Open in document**.
 
 **Caption:** *No evidence, no answer.*
 
-### 1:15–2:05 The main event: catching a dangerous combination before work starts
+### 1:20–2:10 The main event: catching a dangerous combination before work starts
 
 **Show:** Job Risk Analysis → **New assessment**. Enter a short title, then add two activities in the **same zone** at **overlapping times**:
 
@@ -77,15 +81,17 @@ Open the top finding. Point at **Why it was flagged**, then the past incident in
 
 **Caption:** *Same place, same time: flagged before work starts.*
 
-### 2:05–2:20 A person always signs off
+### 2:10–2:30 A person always signs off
 
-Submit for review. Switch to the reviewer window, open the assessment, accept the findings and sign off. Show the audit trail briefly.
+Submit for review. Switch to the reviewer window and sign in as `reviewer@kestrel.example` on camera (a few seconds; speed up the typing in editing). Open the assessment, accept the findings and sign off. Show the audit trail briefly.
 
-**Say:** "A second person reviews it and signs off, and every step is recorded. Hazwise supports the decision; people make it."
+**Say, while the reviewer signs in:** "Now my supervisor signs in with a reviewer account. No one can sign off their own assessment: it takes a reviewer or admin who didn't write it."
+
+**Say, after sign-off:** "Every step is recorded. Hazwise supports the decision; people make it."
 
 **Caption:** *AI flags it. People decide.*
 
-### 2:20–2:30 Close
+### 2:30–2:40 Close
 
 **Show:** the signed-off assessment.
 
@@ -113,5 +119,6 @@ Use the plain version on the right. The technical terms are fine in the README a
 - Trim every wait while answers stream or the analysis runs.
 - Add the captions above; many viewers watch muted.
 - Keep it under 3 minutes. If it runs long, cut the sign-off section to one sentence first.
+- Keep each sign-in to a few seconds on screen: speed up or cut the typing, never the moment the app opens.
 - Upload the video (YouTube unlisted works well) and put its link in the README's first section.
 - Turn **Show technical details** back on for the demo accounts, and set `LLM_PROVIDER=mock` again in `.env` if you don't want later local use to cost money.
