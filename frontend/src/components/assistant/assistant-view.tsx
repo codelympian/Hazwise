@@ -287,9 +287,12 @@ export function AssistantView() {
         </div>
       </section>
 
+      {/* Between lg and xl the Evidence panel sits under the conversation, in the same
+          column. Spanning both columns put it under the sticky conversation list, which
+          stays pinned within the whole grid and was drawn over the panel. */}
       <aside
         aria-label="Evidence"
-        className="flex flex-col gap-3 lg:col-span-2 xl:sticky xl:top-6 xl:col-span-1 xl:max-h-[calc(100dvh-8rem)] xl:self-start xl:overflow-y-auto"
+        className="flex flex-col gap-3 lg:col-start-2 xl:col-start-auto xl:sticky xl:top-6 xl:col-span-1 xl:max-h-[calc(100dvh-8rem)] xl:self-start xl:overflow-y-auto"
       >
         <h2 className="text-sm font-semibold">Evidence</h2>
         <EvidencePanel
