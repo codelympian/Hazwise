@@ -1,6 +1,8 @@
 # Recording the Hazwise demo
 
-A script for a 2–3 minute screen recording. It shows the four things that set Hazwise apart from a PDF chatbot: cited answers that decline when evidence is missing, reviewed incident extraction, rule-based risk findings, and measured results.
+A script for a 2½-minute screen recording, aimed at people who aren't AI engineers: recruiters, hiring managers and HSE professionals. It follows one person planning one job, and shows how Hazwise helps at each step. Technical detail stays out of the narration; it lives in the README and docs for anyone who wants it.
+
+**The story in one line:** a maintenance planner is about to book two jobs that once caused a fire, and Hazwise catches it before work starts, using the company's own past reports.
 
 ## Preparing the recording
 
@@ -18,79 +20,98 @@ Do these steps before you start recording.
    Then restart the backend: `docker compose up -d api worker`. The whole demo costs a few cents.
 2. Make sure the incidents were extracted by the real model: `make extract ARGS=--force` (about $0.07 with Haiku). Wait until the worker log goes quiet.
 3. Start the production frontend, which is faster than the dev server on a laptop: `cd frontend && pnpm build && pnpm start`.
-4. In a private browser window at 1440 × 900, open http://localhost:3000 and sign in as `engineer@kestrel.example`.
-5. In a second private window, sign in as `reviewer@kestrel.example`.
-6. Open the Assistant once and ask any question, so the models are warm and the first answer on camera isn't slow.
-7. Close notifications and hide bookmarks. Zoom the browser to 110% so text reads well in the video.
+4. **Turn off technical details.** The demo logins show the model, tokens and cost under each answer, and the chunk list on documents. In Settings, switch **Show technical details** off for both demo accounts used below. Viewers should see what a real user sees.
+5. Use dark mode, 1440 × 900, browser zoom 125%. Close notifications and hide bookmarks.
+6. In a private window, sign in as `engineer@kestrel.example`. In a second private window, sign in as `reviewer@kestrel.example`.
+7. Open the Assistant once and ask any question, so the first answer on camera isn't slow. Then start a new chat.
+8. Check that the hot work and fuel transfer analysis below finds a past incident as evidence. If it doesn't, pick the pair of activities that does, and adjust the narration.
 
 ## Running the demo
 
-### 0:00–0:20 Overview: the problem
+Speak slowly and plainly. Every line below should make sense to someone who has never heard of RAG. Pause on each result for a second or two before moving on.
 
-**Show:** the Overview page as the engineer.
+### 0:00–0:20 The hook
 
-**Say:** "Hazwise helps HSE teams use what's buried in their safety documents: incident reports, procedures, permits. It answers questions with citations, turns reports into a reviewable incident library, and flags dangerous combinations of work before a job starts. All the data here is synthetic, and every AI output is advisory."
+**Show:** the Overview page as the engineer. Hover over the recent incidents.
 
-Point at the document tiles (all ready), the recent incidents and the SYNTHETIC labels.
+**Say:** "Most serious accidents have happened before, somewhere in a company's own files. The lessons are in old incident reports and procedures, but when the next job is planned, nobody has time to dig through hundreds of PDFs. Hazwise reads them for you."
 
-### 0:20–1:00 Assistant: cited answers, and knowing when to decline
+**Caption:** *The lessons are already in your reports. Hazwise finds them.*
+
+### 0:20–0:55 Ask a question, see where the answer comes from
 
 **Show:** Assistant. Click the suggested question **"What are the gas testing requirements before confined space entry?"**
 
-**Say:** "Retrieval is hybrid: vector search plus keyword search, which matters for jargon like H2S and LEL. Every claim cites a source."
+**Say:** "Say I'm planning work inside a tank. I can just ask. The answer comes from our own procedures, and every point has a number I can click."
 
-Click a citation chip. The evidence panel opens. Click **Open in document** to show the passage in the source document.
+Click a citation. The evidence panel opens. Click **Open in document**.
 
-**Then ask:** "What is the noise exposure limit for the cooling tower area?"
+**Say:** "It takes me straight to the passage in the original document, so I never have to take the AI's word for it."
 
-**Say:** "None of the documents covers this, so Hazwise says there's insufficient evidence instead of inventing an answer. Citations are checked by code after generation: an uncited claim never reaches the saved answer."
+**Caption:** *Every answer shows its source.*
 
-### 1:00–1:35 Incident Library: extraction with evidence
+### 0:55–1:15 When it doesn't know, it says so
 
-**Show:** Incident Library. Use the **All types** filter to pick a fire or gas release and open an incident.
+**Ask:** "What is the noise exposure limit for the cooling tower area?"
 
-**Say:** "A model extracts these fields from the reports, but the confidence isn't the model's opinion. Each field carries a quote, and code checks that the quote is really in the source."
+**Say:** "None of our documents covers this. Instead of making something up, Hazwise tells me it doesn't have the evidence. In safety work, a confident wrong answer is worse than no answer."
 
-Point at a field's quote and confidence badge, then scroll to **Similar incidents** and read one reason, for example "same activity: hot work".
+**Caption:** *No evidence, no answer.*
 
-**Say:** "Reviewers can correct any field. The original extraction is kept for evaluation."
-
-### 1:35–2:30 Job Risk Analysis: rules first, model second
+### 1:15–2:05 The main event: catching a dangerous combination before work starts
 
 **Show:** Job Risk Analysis → **New assessment**. Enter a short title, then add two activities in the **same zone** at **overlapping times**:
 
 - "Welding repair on the pipe rack" (zone `Unit 3`, any one day, 08:00–12:00)
 - "Diesel transfer to the generator" (zone `Unit 3`, the same day, 09:00–11:00)
 
-The **Start** and **End** fields take a date and a time.
+Confirm both mappings. Run the analysis. Trim the waiting time in editing.
 
-Confirm both mappings (hot work, fuel transfer). Skip to **Run analysis** and run it.
+**Say, while entering the jobs:** "Now I'm planning next week's work: a welding repair, and a diesel transfer in the same area that morning. On their own, both are routine."
 
-Point at **Why it was flagged**: "same zone met: both in 'Unit 3'; same time met: overlap 09:00-11:00", in your timezone.
+**Say, when the findings appear:** "Together, they're not. Hazwise flags welding sparks near a fuel transfer, in the same place at the same time, and rates it high risk."
 
-**Say:** "The LLM doesn't decide whether a risk exists. A deterministic rule engine does: hot work near a fuel transfer, same zone, overlapping time. The rule, the matrix score and why it fired are all data."
+Open the top finding. Point at **Why it was flagged**, then the past incident in the evidence.
 
-On **Findings**, open the top finding and expand **Why it was flagged**. Then show the score, the evidence (a past incident with the same hazard) and the proposed controls.
+**Say:** "It shows exactly why: same area, overlapping hours. And it shows a past incident at our own sites where this happened before. It suggests controls, but they're proposals, not decisions."
 
-**Say:** "The model only writes the explanation from this evidence, with citations, and can suggest extra risks, which are labelled AI-suggested and need a reviewer."
+**Caption:** *Same place, same time: flagged before work starts.*
 
-Submit for review. Switch to the reviewer window, open the assessment, accept the findings and sign off. Show the audit trail.
+### 2:05–2:20 A person always signs off
 
-**Say:** "Sign-off needs a second person, and every action is in the audit log."
+Submit for review. Switch to the reviewer window, open the assessment, accept the findings and sign off. Show the audit trail briefly.
 
-### 2:30–2:50 Results: measured, not claimed
+**Say:** "A second person reviews it and signs off, and every step is recorded. Hazwise supports the decision; people make it."
 
-**Show:** the README's results table on GitHub.
+**Caption:** *AI flags it. People decide.*
 
-**Say:** "Every AI component is evaluated: retrieval recall, answer faithfulness and citations, extraction accuracy, and risk detection with false-positive traps. The numbers are published with their caveats: the data is synthetic, so they're likely optimistic."
+### 2:20–2:30 Close
 
-### 2:50–3:00 Close
+**Show:** the signed-off assessment.
 
-**Say:** "Hazwise is decision support. It never says a job is safe. The code, the evaluation and every design decision are in the repository."
+**Say:** "Hazwise: the lessons from past incidents, in front of the people planning the next job. It never says a job is safe; it makes sure the right questions get asked."
+
+**Caption:** *Hazwise. Lessons learned, before the next job.*
+
+## Words to avoid in the narration
+
+Use the plain version on the right. The technical terms are fine in the README and in interviews, not in the video.
+
+| Avoid | Say instead |
+|---|---|
+| hybrid retrieval, vector search, embeddings | "it searches your documents" |
+| citations are checked by code | "every point links to its source" |
+| deterministic rule engine | "fixed safety rules, not the AI, decide what gets flagged" |
+| LLM, the model | "the AI" |
+| extraction, schema, confidence score | "it reads each report and pulls out the key facts, with the quote they came from" |
+| 5×5 risk matrix | "rates how serious it is" |
+| recall, faithfulness, Recall@10 | "in testing, it never made up a fact" |
+| synthetic corpus | "practice data", or leave it to the caption |
 
 ## After recording
 
-- Trim pauses while answers stream or the analysis runs.
-- Add captions if you can; many reviewers watch muted.
-- Upload the video and put its link in the README's first section.
-- Set `LLM_PROVIDER=mock` again in `.env` if you don't want later local use to cost money.
+- Trim every wait while answers stream or the analysis runs.
+- Add the captions above; many viewers watch muted.
+- Keep it under 3 minutes. If it runs long, cut the sign-off section to one sentence first.
+- Upload the video (YouTube unlisted works well) and put its link in the README's first section.
+- Turn **Show technical details** back on for the demo accounts, and set `LLM_PROVIDER=mock` again in `.env` if you don't want later local use to cost money.
