@@ -1001,3 +1001,45 @@ Any role could reprocess any document. A reprocess pays for a new extraction (13
 - A request that fails after its limiter ran (409 duplicate upload, 404 conversation) still counts.
 - Everyone behind one NAT or office address shares the IP limits.
 - Limits apply in the CI end-to-end job too. It registers 3 organizations and signs in a few times, under every limit.
+
+## ADR-093 — Search short windows, add BM25, lift the cap for a named report, rerank the top 12
+**Status:** Accepted (owner's goal: "close ranking gaps", at most 2 s more per question; owner chose "windows plus rerank" from four measured options) · After Phase 9. Replaces the default ranking of ADR-037 and changes the cap of ADR-083.
+**Context:** Q7, Q18 and Q19 on the real reports still failed (ADR-089). Tracing each gold passage through the ranking gave three different causes:
+- **Q7** (injuries at Bio-Lab) ranked 6th, but the cap of 3 per document removed it. Every good source was in the one report the question names.
+- **Q18** (wind speed) ranked 10th. The chunk's single vector averages one sentence with 400 tokens around it.
+- **Q19** (the 9-1-1 call) ranked 22nd. `ts_rank_cd` has no word-rarity weight, so "Bio-Lab", on nearly every page, outvoted "9-1-1".
+
+**Decision:**
+- **Windows.** Ingestion splits each chunk into windows of about 110 tokens, whole sentences with one repeated, each starting with the file name and section. They are embedded into `chunk_windows` (migration 0014). A chunk ranks by its best window. The assistant still reads and cites the chunk.
+- **BM25** (k1 1.2, b 0.75) in plain SQL over the existing `tsvector`. Word rarity is counted only over chunks the caller may see. Its ranking is fused with the window and keyword rankings by RRF.
+- **A named report isn't capped.** A capitalised word that is far more frequent in one document than in the others (at least 70% of the summed frequencies, and at least 3 chunks) names it. The first word of a sentence counts only if it has another capital or a digit. Frequencies, not counts: otherwise the longest report is "named" by any common word.
+- **A small rerank.** The cross-encoder scores the best window of the top 12, and RRF blends its order with the search order. Used alone, its order scored worse on the held-out questions.
+- **Modes:** `hybrid_windows_rerank` is the default; `hybrid_windows` leaves the rerank out. The earlier modes stay. Pre-job analysis keeps `hybrid`: the new ranking hasn't been measured there.
+- **Existing documents:** the migration copies each chunk's own vector as a starter window, so search works at once. `make embed-windows` then replaces the starters in place. It can be stopped and re-run, and chunk IDs don't change, so saved citations still resolve.
+- **Time limits:** `INGEST_JOB_TIMEOUT_S` goes from 600 to 1800 because a 200-page report takes minutes to embed. Analysis runs get their own `ASSESSMENT_JOB_TIMEOUT_S`, still 600.
+- **A bug fixed on the way:** the keyword query was stemmed twice, so "warehouse" became "wareh" and matched almost nothing.
+
+**Results** (Hit@8 = an answer passage among the 8 sources the model gets):
+
+| Questions | Hit@8 before → after | Recall@10 | MRR@10 |
+|---|---|---|---|
+| Real reports (23) | 17 → 22 | 0.568 → 0.778 | 0.473 → 0.571 |
+| Held-out, same reports (23) | 20 → 22 | 0.748 → 0.865 | 0.589 → 0.714 |
+| Synthetic (50) | 48 → 50 | 0.960 → 1.000 | 0.794 → 0.895 |
+
+Q7, Q18 and Q19 now rank 2nd, 4th and 1st. No question lost its place in the top 8. "Before" is `hybrid` with the stemming bug fixed; with the bug, the real reports scored 0.616 and 0.507, one question better. The correct behaviour was kept rather than a bug that happened to suit one question. Mean time per question on the real reports went from 0.1 s to 1.2 s.
+
+**Alternatives:**
+- windows without the rerank (0.2 s, 20 of 23 real questions; loses Q16 and Q21): kept as a mode;
+- reranking alone, up to 20 chunks at 512 tokens (5.8 s, 19 of 23 at Hit@10);
+- smaller chunks (they would also shrink what the model reads, and change every saved citation);
+- a BM25 extension such as ParadeDB (another Postgres image to maintain, for a query over a few thousand chunks);
+- a higher cap for every question (brings back ADR-083's crowding).
+
+**Consequences:**
+- The database holds about four times as many vectors, and embedding a document takes longer. The three real reports (353 chunks, 1,459 windows) took about 9 minutes on the laptop.
+- Some answers moved down inside the top 8 (Q2 from 2nd to 7th, Q3 from 1st to 6th). Only the top 4 sources bring the next chunk (ADR-078), so those two get less context.
+- BM25 reads every matching chunk of the organization: about 0.1 s for 350 chunks. Time grows with the library, so measure again at 10 times the size.
+- After a worker crash, a document can stay in `processing` for 30 minutes instead of 10 before it is picked up again.
+- The assistant's answers haven't been re-evaluated with the new sources; that needs a paid run.
+- An `.env` with `RETRIEVAL_MODE=hybrid` keeps the earlier ranking until the line is changed.

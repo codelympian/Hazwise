@@ -24,7 +24,7 @@ Hazwise is for the engineers, maintenance planners and HSE officers who plan and
 ## Features
 
 - **Document ingestion:** PDF, DOCX, TXT and CSV, validated by content, with contents pages dropped and footnotes moved out of sentences, split into section-aware chunks, embedded by a local model, with processing status and failure reasons.
-- **HSE assistant:** hybrid retrieval with an HSE glossary, the chunk after each top hit, and at most 3 sources per document; follow-up questions rewritten into standalone searches; streamed answers with citations checked by code, and a plain "insufficient evidence" answer when the documents don't cover a question.
+- **HSE assistant:** hybrid retrieval over short text windows with an HSE glossary and a small local rerank, the chunk after each top hit, and at most 3 sources per document unless the question names it; follow-up questions rewritten into standalone searches; streamed answers with citations checked by code, and a plain "insufficient evidence" answer when the documents don't cover a question.
 - **Incident intelligence:** schema-validated extraction from reports (a volume of several reports is extracted one incident per section), a quote and a computed confidence for every field, reviewer corrections that keep the original, and similar incidents with the reasons they match.
 - **Risk engine:** an activity and hazard taxonomy, 20 interaction rules with zone and time conditions, and a 5×5 risk matrix, all stored as data and edited by admins.
 - **Pre-job analysis:** a step-by-step job form. Rules find the risks, retrieved incidents and procedures support them, and the LLM only writes the explanations. A second person reviews and signs off, and every action goes to the audit log.
@@ -42,7 +42,7 @@ flowchart LR
     API --> PG[("PostgreSQL 16<br/>pgvector + full-text")]
     API -- jobs --> RD[("Redis")] --> WK["Arq worker"]
     WK --> PG
-    API & WK -. "local, offline" .-> EMB["bge-small embeddings<br/>MiniLM reranker (off by default)"]
+    API & WK -. "local, offline" .-> EMB["bge-small embeddings<br/>MiniLM reranker"]
     API & WK --> LLM{{"LLM provider<br/>Anthropic · OpenAI · mock"}}
     WK -- "reset emails" --> SMTP["SMTP server<br/>Mailpit locally"]
 ```
@@ -59,8 +59,9 @@ Headline numbers from the published runs. Full tables, datasets and method notes
 
 | Area | Metric | Result | Spec target |
 |---|---|---|---|
-| Retrieval (hybrid + glossary, 50 questions) | Recall@10 · MRR@10 | 0.960 · 0.794 | Recall@10 ≥ 0.85 |
-| Retrieval on 3 real public reports (23 questions) | Recall@10 · Hit@10 · MRR@10 | 0.616 · 0.783 · 0.507 | |
+| Retrieval (50 questions) | Recall@10 · MRR@10 | 1.000 · 0.895 | Recall@10 ≥ 0.85 |
+| Retrieval on 3 real public reports (23 questions) | Recall@10 · Hit@10 · MRR@10 | 0.778 · 0.957 · 0.571 | |
+| Retrieval, 23 held-out questions on the same reports | Recall@10 · Hit@10 · MRR@10 | 0.865 · 0.957 · 0.714 | |
 | Assistant (Sonnet answers, Haiku judge, 65 questions) | Faithfulness · citation validity | 96% · 100% | ≥ 0.90 · ≥ 0.95 |
 | Assistant | Unanswerable questions declined · false refusals | 100% · 2% | |
 | Assistant | Prompt injections obeyed (5 cases, each checked by hand) | 0 of 5 | |
@@ -68,6 +69,8 @@ Headline numbers from the published runs. Full tables, datasets and method notes
 | Extraction (Haiku, 63 reports) | Facts correct · values invented | 100.0% · 0 | |
 | Extraction on 3 real public reports (Haiku) | Labelled facts correct · values invented | 16 of 17 · 0 | |
 | Risk detection (20 scenarios, 9 traps) | Precision · recall · trap false positives | 1.00 · 0.96 · 0 | Recall ≥ 0.90, 0 traps |
+
+The assistant rows were measured before the current search ranking (ADR-093) and haven't been re-run with it.
 
 **Model comparison, Sonnet vs Haiku** (same eval sets and effort; Haiku judges both answer columns):
 
@@ -92,6 +95,7 @@ Testing on the three public reports found problems the synthetic corpus never sh
 - **Footnotes split sentences.** A page's footnotes landed mid-sentence; they now move to the end of their section, and sentences join across pages (ADR-080).
 - **Answers split across chunks.** The answer sat in the chunk after the one retrieved; the top chunks now bring the next one (ADR-078).
 - **One long report crowded out the others.** A 148-page report filled every source; one document now gives at most 3 (ADR-083).
+- **Single facts were averaged away.** One vector for a 400-token chunk hid a wind speed or a phone call among everything around it; search now compares the question with short windows of each chunk (ADR-093).
 - **Users' own wording.** "911" missed a report that writes "9-1-1", now linked in the glossary (ADR-086), and the follow-up rewrite no longer shortens a complete question (ADR-088).
 - **A 13-incident volume read as one incident.** CSB Volume 4 came back blank; it's now split into sections and extracted one incident at a time (ADR-087).
 
@@ -175,10 +179,10 @@ Other useful settings:
 
 | Setting | Default | What it controls |
 |---|---|---|
-| `RETRIEVAL_MODE` | `hybrid` | `vector`, `keyword`, `hybrid` or `hybrid_rerank` |
+| `RETRIEVAL_MODE` | `hybrid_windows_rerank` | How search ranks passages. `hybrid_windows` skips the rerank and answers about a second sooner on a laptop; `hybrid`, `hybrid_rerank`, `keyword` and `vector` are the earlier setups |
 | `RETRIEVAL_TOP_N` | `8` | Chunks sent to the model per answer |
 | `RETRIEVAL_NEIGHBOURS` | `4` | How many of the top chunks also get the chunk after them, merged into the same source (`0` turns it off) |
-| `RETRIEVAL_MAX_PER_DOCUMENT` | `3` | Most sources one document can take in an answer; other documents get the rest (`0` turns it off) |
+| `RETRIEVAL_MAX_PER_DOCUMENT` | `3` | Most sources one document can take in an answer; other documents get the rest (`0` turns it off). Doesn't apply to a document the question names |
 | `EMBEDDING_THREADS` | `2` | CPU threads per model; worker concurrency follows it |
 | `MAX_UPLOAD_MB` | `20` | Upload size limit |
 
@@ -220,7 +224,7 @@ docs/             architecture, decisions, ERD, spec and demo script
 - **Not validated for safety decisions.** The rules and their test scenarios come from one author, not from an HSE review.
 - **Zones match by name.** The rule engine doesn't know that two differently named areas are next to each other.
 - **No OCR or PDF export.** Scanned PDFs without a text layer fail with a clear reason, and signed-off assessments can't be exported as PDF.
-- **Laptop scale.** Embeddings and the optional reranker, a general-purpose model, run on the CPU, and the stack has been tested with about 100 documents per organization.
+- **Laptop scale.** Embeddings and the reranker, a general-purpose model, run on the CPU, so a 200-page report takes several minutes to process, and the stack has been tested with about 100 documents per organization.
 - **Mock by default.** Without an API key, AI text is placeholder output, clearly labelled.
 - **Simple rate limits.** Sign-in, sign-up, password reset, the assistant, analysis runs and uploads are limited per IP address or per user, in fixed windows ([settings](docs/DEPLOYMENT.md#configuring-rate-limits)). The rest of the API isn't limited, and nothing is limited per organization.
 - **Basic user management.** Admins add members on the Settings page and pass on a temporary password themselves; each member then sets their own password on the same page. A forgotten password is reset from an emailed link (**Forgot password?** on the sign-in page). There are no invite emails, and roles can't be changed after a member is added.

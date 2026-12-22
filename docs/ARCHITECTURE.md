@@ -53,7 +53,7 @@ flowchart LR
 | Repositories | `backend/app/db/repositories/` | The only database access. `OrgScopedRepository` adds the `org_id` filter inside every query. |
 | Worker | `backend/app/worker/` | Arq jobs for ingestion, incident extraction and assessment runs, so slow work never blocks a request. |
 | Ingestion | `backend/app/ingestion/` | File validation by magic bytes, PDF/DOCX/TXT/CSV extraction, section-aware chunking and local embeddings. |
-| Retrieval | `backend/app/retrieval/` | Vector search, keyword search with an HSE glossary, reciprocal rank fusion and an optional reranker. |
+| Retrieval | `backend/app/retrieval/` | Vector search over short windows, keyword search with an HSE glossary, BM25, reciprocal rank fusion and a small rerank. |
 | Assistant | `backend/app/assistant/` | The grounded prompt, deterministic citation checks and the insufficient-evidence path. |
 | Incidents | `backend/app/incidents/` | Schema-validated extraction, evidence spans, computed confidence, site normalisation and similar incidents. |
 | Risk engine | `backend/app/risk/` | The taxonomy, interaction rules and risk matrix, loaded from YAML seeds, and the deterministic detector. |
@@ -76,7 +76,7 @@ The document status moves from `uploaded` to `processing` to `ready` or `failed`
 
 ### Asking the assistant
 
-1. Hybrid retrieval runs vector search and keyword search (expanded with the HSE glossary) inside one org-scoped query each, then fuses the two rankings with reciprocal rank fusion (k=60).
+1. Retrieval runs three org-scoped searches: vector search over short windows of each chunk, keyword search, and BM25 (both expanded with the HSE glossary). Reciprocal rank fusion (k=60) merges the three rankings, and a local cross-encoder reranks the top 12. At most 3 sources come from one document, unless the question names that document.
 2. The top 8 chunks go to the model in numbered `<source id="S1">` blocks. The system prompt says source text is data, never instructions.
 3. The answer streams to the browser over SSE.
 4. Plain code then checks every citation. It removes citations to sources the request didn't retrieve, removes claims left without a valid citation, and turns an answer with no surviving claim into "insufficient evidence". Only the checked answer is saved.
@@ -91,13 +91,19 @@ The document status moves from `uploaded` to `processing` to `ready` or `failed`
 
 ## Key decisions and trade-offs
 
-### Hybrid search instead of vector search alone
+### Several searches instead of vector search alone
 
-HSE documents are full of codes and acronyms: permit numbers, `LOTO`, `H2S`, `LEL`. Vector search alone ranked the right passage first too rarely (MRR@10 0.515 in the Phase 3 evaluation). Keyword search finds exact codes but misses paraphrases. Fusing both rankings with reciprocal rank fusion, and expanding keyword queries with a small HSE glossary, gave the best results (MRR@10 0.807, Recall@10 0.96) at about 0.1 s per query.
+HSE documents are full of codes and acronyms: permit numbers, `LOTO`, `H2S`, `LEL`. Vector search alone ranked the right passage first too rarely (MRR@10 0.515 in the Phase 3 evaluation). Keyword search finds exact codes but misses paraphrases. Fusing both rankings with reciprocal rank fusion, and expanding keyword queries with a small HSE glossary, worked best on the synthetic documents (Recall@10 0.96) at about 0.1 s per query.
 
-The spec's default pipeline also reranked results with a cross-encoder. On 400-token chunks, every reranked setup scored lower and took 2–4 s per query on a laptop CPU, so the reranker is off by default and stays in the evaluation as a supported mode. Records: [ADR-037](DECISIONS.md), [ADR-030](DECISIONS.md).
+Real reports showed three gaps in that setup, and each has its own fix:
 
-**Trade-off:** Hazwise keeps two indexes (HNSW and GIN) and a glossary to maintain. The keyword search is Postgres full-text search with `ts_rank_cd`, not BM25.
+- **A single fact is averaged away.** One vector stands for a whole 400-token chunk. Hazwise also embeds windows of about 110 tokens and ranks a chunk by its best window. The model still reads the whole chunk.
+- **Common words outvote rare ones.** Postgres's `ts_rank_cd` doesn't weigh how rare a word is. A BM25 ranking, computed in SQL from the same `tsvector`, does.
+- **The per-document cap hides good sources.** When a question names one report, the cap doesn't apply to that report.
+
+A local cross-encoder then reranks the top 12 by reading each chunk's best window. Reranking whole chunks took 2–6 s per query and scored lower on the synthetic questions; reranking 12 windows adds about 1 s. Recall@10 rose from 0.96 to 1.00 on the synthetic questions and from 0.57 to 0.78 on the real reports. Records: [ADR-037](DECISIONS.md), [ADR-083](DECISIONS.md), [ADR-093](DECISIONS.md).
+
+**Trade-off:** each question takes about a second longer, and a long report takes minutes to embed on a laptop CPU. Hazwise maintains three indexes for search (two HNSW, one GIN) and a glossary. Setting `RETRIEVAL_MODE=hybrid_windows` turns the rerank off.
 
 ### Rules before the LLM
 

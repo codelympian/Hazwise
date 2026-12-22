@@ -37,7 +37,7 @@ Point at the document tiles (all ready), the recent incidents and the SYNTHETIC 
 
 **Show:** Assistant. Click the suggested question **"What are the gas testing requirements before confined space entry?"**
 
-**Say:** "Retrieval is hybrid: vector search plus keyword search, which matters for jargon like H2S and LEL. Every claim cites a source."
+**Say:** "Search combines meaning and exact words, which matters for jargon like H2S and LEL, then a small local model reorders the best matches. Every claim cites a source."
 
 Click a citation chip. The evidence panel opens. Click **Open in document** to show the passage in the source document.
 
