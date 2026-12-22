@@ -7,7 +7,7 @@ COMPOSE := docker compose
 # eval-fast fails CI if hit@10 for hybrid retrieval drops below this (baseline minus a margin).
 EVAL_FAST_FLOOR ?= 0.9
 
-.PHONY: help env install dev up down logs ps migrate seed reembed recode download-models \
+.PHONY: help env install dev up down logs ps migrate seed reembed embed-windows recode download-models \
         download-models-local synthetic test test-backend test-frontend e2e lint check-ignored \
         lint-backend lint-frontend format api-types eval eval-fast eval-models eval-table \
         eval-assistant eval-assistant-smoke eval-rewrite eval-extraction eval-extraction-smoke eval-risk eval-codes \
@@ -59,6 +59,9 @@ download-models-local: ## Fetch the pinned models into backend/.cache (for host-
 reembed: ## Re-chunk and re-embed every document (after changing the embedding model)
 	$(COMPOSE) exec api python -m app.reembed
 
+embed-windows: ## Give documents from before ADR-093 their search windows (once; slow, safe to stop and re-run)
+	$(COMPOSE) exec worker python -m app.embed_windows
+
 recode: ## Recompute incident activity/hazard codes from the taxonomy (free; after a taxonomy change)
 	$(COMPOSE) exec api python -m app.risk.recode
 
@@ -102,11 +105,11 @@ api-types: ## Regenerate the typed frontend API client from the backend's OpenAP
 	cd backend && uv run python -m app.export_openapi > ../frontend/openapi.json
 	cd frontend && pnpm api-types
 
-eval: ## Full retrieval evaluation (9 configs, 2 chunk sizes); publishes results + eval/RESULTS.md
+eval: ## Full retrieval evaluation (11 configs, 2 chunk sizes); publishes results + eval/RESULTS.md
 	cd backend && uv run python -m app.evaluation.cli retrieval --suite full --publish
 	$(MAKE) eval-table
 
-eval-fast: ## Quick retrieval eval for CI: hybrid only, fails below EVAL_FAST_FLOOR hit@10
+eval-fast: ## Quick retrieval eval for CI: the default setup only, fails below EVAL_FAST_FLOOR hit@10
 	cd backend && uv run python -m app.evaluation.cli retrieval --suite fast --min-hit10 $(EVAL_FAST_FLOOR)
 
 eval-models: ## Embedding model comparison (installs the eval-models extra; ~2.5 GB download once)
@@ -145,8 +148,9 @@ REAL_ARGS := --corpus ../data/real
 download-real: ## Download the three public reports for the real-document eval into data/real/ (git-ignored)
 	cd backend && uv run --no-sync python ../scripts/download_real.py
 
-eval-real: download-real ## Real-document retrieval eval: hybrid vs reranked (free, local); publishes
+eval-real: download-real ## Real-document retrieval eval, with the held-out questions (free, local); publishes
 	cd backend && uv run python -m app.evaluation.cli retrieval --suite real --publish $(REAL_ARGS) --cases ../eval/real/retrieval_cases.jsonl
+	cd backend && uv run python -m app.evaluation.cli retrieval --suite windows --publish $(REAL_ARGS) --cases ../eval/real/heldout_cases.jsonl
 	$(MAKE) eval-table
 
 eval-real-assistant: download-real ## Real-document assistant eval with the configured real provider (costs money); publishes

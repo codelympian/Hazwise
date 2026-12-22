@@ -139,6 +139,8 @@ class DocumentChunk(UUIDPrimaryKeyMixin, OrgOwnedMixin, TimestampMixin, Base):
     __tablename__ = "document_chunks"
     __table_args__ = (
         UniqueConstraint("document_id", "chunk_index", name="uq_document_chunks_document_index"),
+        # Lets a window's foreign key include the org.
+        UniqueConstraint("id", "org_id", name="uq_document_chunks_id_org_id"),
         # A chunk must belong to the same org as its document, enforced by Postgres.
         ForeignKeyConstraint(
             ["document_id", "org_id"],
@@ -176,3 +178,35 @@ class DocumentChunk(UUIDPrimaryKeyMixin, OrgOwnedMixin, TimestampMixin, Base):
     )
 
     document: Mapped[Document] = relationship(back_populates="chunks")
+
+
+class ChunkWindow(UUIDPrimaryKeyMixin, OrgOwnedMixin, TimestampMixin, Base):
+    """A short piece of a chunk with its own vector, used to find and rerank the chunk
+    (ADR-093). Every chunk has at least one."""
+
+    __tablename__ = "chunk_windows"
+    __table_args__ = (
+        # Its index also serves the foreign key below.
+        UniqueConstraint("chunk_id", "window_index", name="uq_chunk_windows_chunk_index"),
+        # A window must belong to the same org as its chunk, enforced by Postgres.
+        ForeignKeyConstraint(
+            ["chunk_id", "org_id"],
+            ["document_chunks.id", "document_chunks.org_id"],
+            name="fk_chunk_windows_chunk_same_org",
+            ondelete="CASCADE",
+        ),
+        Index(
+            "ix_chunk_windows_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+    )
+
+    chunk_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    window_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Which splitter made it (app/ingestion/windows.py); 0 = copied whole by migration 0014.
+    version: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)  # exactly what was embedded
+    embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIM), nullable=False)
+    embedding_model: Mapped[str] = mapped_column(String(200), nullable=False)
