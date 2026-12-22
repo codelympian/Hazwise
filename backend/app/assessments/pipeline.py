@@ -122,7 +122,7 @@ def stale_run(timeout_s: int) -> Any:
 
 
 async def claim_run(session: AsyncSession, assessment_id: uuid.UUID) -> Claim | None:
-    timeout = get_settings().ingest_job_timeout_s
+    timeout = get_settings().assessment_job_timeout_s
     result = await session.execute(
         update(JobAssessment)
         .where(
@@ -261,8 +261,7 @@ async def prepare(
     retriever = None
     if embedder is not None:
         settings = get_settings()
-        config = config_from_settings(settings)
-        config = type(config)(**{**config.__dict__, "mode": "hybrid"})  # no reranker: CPU
+        config = config_from_settings(settings, "hybrid")  # no reranker: CPU
         ctx = OrgContext(claim.org_id, assessment.created_by or uuid.UUID(int=0), Role.ENGINEER)
         searcher = PgVectorSearcher(embedder, settings.hnsw_ef_search)
         retriever = Retriever(session, ctx, searcher, None, config)

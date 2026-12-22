@@ -2475,6 +2475,8 @@ export interface components {
         };
         /** SearchHitOut */
         SearchHitOut: {
+            /** Bm25 Rank */
+            bm25_rank: number | null;
             /** Body */
             body: string;
             /**
@@ -2518,7 +2520,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "vector" | "keyword" | "hybrid" | "hybrid_rerank";
+            mode: "vector" | "keyword" | "hybrid" | "hybrid_rerank" | "hybrid_windows" | "hybrid_windows_rerank";
             /** Query */
             query: string;
             /** Timings Ms */
@@ -5377,7 +5379,7 @@ export interface operations {
         parameters: {
             query: {
                 q: string;
-                mode?: ("vector" | "keyword" | "hybrid" | "hybrid_rerank") | null;
+                mode?: ("vector" | "keyword" | "hybrid" | "hybrid_rerank" | "hybrid_windows" | "hybrid_windows_rerank") | null;
                 doc_type?: components["schemas"]["DocType"][] | null;
                 site?: string | null;
                 category?: string | null;
