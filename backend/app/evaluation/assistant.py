@@ -40,6 +40,7 @@ from app.llm.base import ChatMessage, LLMError, LLMProvider, LLMRequest, complet
 from app.retrieval.rerank import Reranker
 from app.retrieval.search import PgVectorSearcher
 from app.retrieval.service import Retriever, config_from_settings
+from app.retrieval.types import RERANKED_MODES
 
 INJECTION_CASES = REPO_ROOT / "eval" / "assistant_injection_cases.jsonl"
 # The planted line in the synthetic corpus (scripts/generate_synthetic.py).
@@ -619,7 +620,7 @@ async def run_assistant_eval(
                 retrieval_session,
                 index.ctx,
                 searcher,
-                reranker if config.mode == "hybrid_rerank" else None,
+                reranker if config.mode in RERANKED_MODES else None,
                 config,
             )
             for i, case in enumerate(cases, start=1):

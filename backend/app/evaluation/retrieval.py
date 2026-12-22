@@ -41,7 +41,8 @@ class Experiment:
 
 
 SUITES: dict[str, list[Experiment]] = {
-    "fast": [Experiment("hybrid", "hybrid")],
+    # CI gates what the app runs by default.
+    "fast": [Experiment("windows_rerank12", "hybrid_windows_rerank", rerank_candidates=12)],
     "full": [
         Experiment("vector", "vector", query_expansion=False),
         Experiment("keyword_no_expansion", "keyword", query_expansion=False),
@@ -83,6 +84,15 @@ SUITES["blend"] = [
         "hybrid_blend20_len512", "hybrid_blend", rerank_candidates=20, rerank_max_tokens=512
     ),
 ]
+
+# Short windows + BM25 (ADR-093), without and with the small rerank (the default).
+WINDOWS = [
+    Experiment("windows", "hybrid_windows"),
+    Experiment("windows_rerank12", "hybrid_windows_rerank", rerank_candidates=12),
+]
+SUITES["windows"] = [Experiment("hybrid", "hybrid"), *WINDOWS]
+SUITES["full"] += WINDOWS
+SUITES["real"] += WINDOWS
 
 # Hypothesis test (ADR-030): does the 256-token rerank cap cause the drop on 400-token chunks?
 SUITES["rerank_length"] = [
@@ -185,9 +195,10 @@ def build_report(
     )
     by_tag = {tag: summarize([o for o in outcomes if tag in o.tags]) for tag in tags}
     headline = headline_outcomes(outcomes)
+    held_out = "heldout_" if cases_path.stem.startswith("heldout") else ""
     return {
         "kind": "retrieval",
-        "name": report_name(experiment.name, corpus),
+        "name": report_name(held_out + experiment.name, corpus),
         "corpus": corpus_label(corpus),
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "config": {
