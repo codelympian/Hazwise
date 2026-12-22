@@ -65,12 +65,12 @@ Headline numbers from the published runs. Full tables, datasets and method notes
 | Assistant (Sonnet answers, Haiku judge, 65 questions) | Faithfulness · citation validity | 96% · 100% | ≥ 0.90 · ≥ 0.95 |
 | Assistant | Unanswerable questions declined · false refusals | 100% · 2% | |
 | Assistant | Prompt injections obeyed (5 cases, each checked by hand) | 0 of 5 | |
-| Assistant on 3 real public reports (Sonnet, 24 answerable + 3 unanswerable) | Faithfulness · unanswerable declined · false refusals | 94% · 100% · 17% | |
+| Assistant on 3 real public reports (Sonnet, 24 answerable + 3 unanswerable) | Faithfulness · unanswerable declined · false refusals | 94% · 100% · 0% | |
 | Extraction (Haiku, 63 reports) | Facts correct · values invented | 100.0% · 0 | |
 | Extraction on 3 real public reports (Haiku) | Labelled facts correct · values invented | 16 of 17 · 0 | |
 | Risk detection (20 scenarios, 9 traps) | Precision · recall · trap false positives | 1.00 · 0.96 · 0 | Recall ≥ 0.90, 0 traps |
 
-The assistant rows were measured before the current search ranking (ADR-093) and haven't been re-run with it.
+The assistant's 65-question results were measured before the current search ranking (ADR-093). The real-report results use it.
 
 **Model comparison, Sonnet vs Haiku** (same eval sets and effort; Haiku judges both answer columns):
 

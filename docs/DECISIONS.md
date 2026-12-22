@@ -1004,10 +1004,10 @@ Any role could reprocess any document. A reprocess pays for a new extraction (13
 
 ## ADR-093 — Search short windows, add BM25, lift the cap for a named report, rerank the top 12
 **Status:** Accepted (owner's goal: "close ranking gaps", at most 2 s more per question; owner chose "windows plus rerank" from four measured options) · After Phase 9. Replaces the default ranking of ADR-037 and changes the cap of ADR-083.
-**Context:** Q7, Q18 and Q19 on the real reports still failed (ADR-089). Tracing each gold passage through the ranking gave three different causes:
-- **Q7** (injuries at Bio-Lab) ranked 6th, but the cap of 3 per document removed it. Every good source was in the one report the question names.
-- **Q18** (wind speed) ranked 10th. The chunk's single vector averages one sentence with 400 tokens around it.
-- **Q19** (the 9-1-1 call) ranked 22nd. `ts_rank_cd` has no word-rarity weight, so "Bio-Lab", on nearly every page, outvoted "9-1-1".
+**Context:** Q7, Q18 and Q19 on the real reports still failed (ADR-089). Tracing each gold passage through the ranking gave these causes:
+- **Q7** (wind when the unit fell at Main Pass 64) ranked 6th, but the cap of 3 per document removed it: the passages above it were from the same report, the one the question names. Vector search alone had it 18th, because the chunk's single vector averages one sentence about wind with 400 tokens around it. Its best window ranks 1st.
+- **Q18** (injuries in the Bio-Lab fire) ranked 10th, middling in both searches, behind other passages of the same report. Windows, BM25 and no cap bring it to 8th, and the rerank to 4th.
+- **Q19** (the 9-1-1 call) ranked 22nd. `ts_rank_cd` has no word-rarity weight, so "Bio-Lab", on nearly every page, outvoted "9-1-1", and vector search didn't have the passage in its top 30. Its best window and BM25 both rank it 1st.
 
 **Decision:**
 - **Windows.** Ingestion splits each chunk into windows of about 110 tokens, whole sentences with one repeated, each starting with the file name and section. They are embedded into `chunk_windows` (migration 0014). A chunk ranks by its best window. The assistant still reads and cites the chunk.
@@ -1041,5 +1041,5 @@ Q7, Q18 and Q19 now rank 2nd, 4th and 1st. No question lost its place in the top
 - Some answers moved down inside the top 8 (Q2 from 2nd to 7th, Q3 from 1st to 6th). Only the top 4 sources bring the next chunk (ADR-078), so those two get less context.
 - BM25 reads every matching chunk of the organization: about 0.1 s for 350 chunks. Time grows with the library, so measure again at 10 times the size.
 - After a worker crash, a document can stay in `processing` for 30 minutes instead of 10 before it is picked up again.
-- The assistant's answers haven't been re-evaluated with the new sources; that needs a paid run.
+- The assistant was re-run on the real reports (Sonnet, $0.58 with the judge): false refusals 4 of 24 → 0, gold passage retrieved 83% → 96%, faithfulness 94% → 94%, unanswerable questions declined 3 of 3 in both runs. The four newly answered questions (Q7, Q18, Q19, Q27) were checked by hand against the reports. Answers got longer, and the mean time per answer went from 4.8 s to 6.3 s. The synthetic assistant eval wasn't re-run.
 - An `.env` with `RETRIEVAL_MODE=hybrid` keeps the earlier ranking until the line is changed.

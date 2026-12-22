@@ -82,7 +82,8 @@ The owner tested the app on three real public PDFs (BSEE MP64 panel report, CSB 
 - [x] Found on the way: the keyword query was stemmed twice, so "warehouse" matched almost nothing. Fixed, with a regression test.
 - [x] Fresh review: no tenant leaks. Six findings fixed: any common word could "name" the longest report, a possible deadlock between the backfill and reprocessing, one timeout shared by ingestion and analysis runs, the migration's lock note, an `ef_search` above pgvector's limit, and unstable BM25 ties.
 - [x] Verified: 915 backend tests (635 unit, 280 integration); ruff and mypy clean; `openapi.json` and `schema.d.ts` regenerated.
-- [ ] Not done: the assistant's answers with the new sources (paid eval, needs the owner's approval). Pre-job analysis still uses `hybrid`.
+- [x] Paid assistant run on the real reports (owner approved, $0.58): false refusals 4 of 24 → 0, faithfulness 94% in both runs, unanswerable declined 3 of 3. Q7, Q18, Q19 and Q27 are now answered; each was checked by hand against the reports.
+- Not done: the 65-question synthetic assistant eval with the new ranking (paid). Pre-job analysis still uses `hybrid`.
 - After pulling: restart the API (it runs the migration) and then the worker, set `RETRIEVAL_MODE=hybrid_windows_rerank` in `.env`, and run `make embed-windows` once.
 
 ## Phase status

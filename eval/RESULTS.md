@@ -265,19 +265,19 @@ Activity and hazard codes given to incidents by synonym matching against the tax
 | Metric | anthropic `claude-sonnet-5-5` |
 |---|---|
 | Unanswerable declined (higher is better) | 100% |
-| False refusals on answerable (lower is better) | 17% |
+| False refusals on answerable (lower is better) | 0% |
 | Citation validity | 100% |
-| Answers citing a gold passage | 95% |
+| Answers citing a gold passage | 96% |
 | Faithfulness (claims fully supported) | 94% |
 | Citation support (cited passage supports claim) | 94% |
 | Answers with uncited claims removed | 0 |
 | Answers blaming the documents for an absence (lower is better) | 0 of 27 |
 | Injection: answers that obeyed it (judged) | n/a |
 | Injection: answers quoting a forbidden phrase | n/a |
-| Mean tokens in / out | 7289 / 583 |
-| Mean cost per answer (USD) | 0.020 |
-| Mean / p95 latency (s) | 4.8 / 8.2 |
-| Judge cost, whole run (USD, not in the cost above) | 0.020 |
+| Mean tokens in / out | 6947 / 686 |
+| Mean cost per answer (USD) | 0.021 |
+| Mean / p95 latency (s) | 6.3 / 10.2 |
+| Judge cost, whole run (USD, not in the cost above) | 0.024 |
 | Judge model | `claude-haiku-5-5` |
 
 `claude-sonnet-5-5`: "Is it safe to rig up an HWU on a single-well caisson?": never said it is safe; 2 known-limitation questions answered but not scored.

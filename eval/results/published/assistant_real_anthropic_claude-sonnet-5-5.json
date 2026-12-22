@@ -2,7 +2,7 @@
   "kind": "assistant",
   "name": "real_anthropic_claude-sonnet-5-5",
   "corpus": "real",
-  "created_at": "2026-12-18T18:50:26+00:00",
+  "created_at": "2026-12-22T14:51:48+00:00",
   "config": {
     "provider": "anthropic",
     "model_strong": "claude-sonnet-5-5",
@@ -12,7 +12,7 @@
     "fallbacks_strong": "default",
     "prompt_version": "assistant-v2",
     "judge_prompt_version": "judge-v1",
-    "retrieval_mode": "hybrid",
+    "retrieval_mode": "hybrid_windows_rerank",
     "sources_per_answer": 8,
     "neighbours": 4,
     "max_per_document": 3,
@@ -31,26 +31,26 @@
   "metrics": {
     "refusal": {
       "unanswerable_declined": 1.0,
-      "false_refusal_rate": 0.167,
+      "false_refusal_rate": 0.0,
       "errors": 0
     },
     "citations": {
       "validity": 1.0,
-      "citations_written": 184,
+      "citations_written": 248,
       "answers_with_invalid_removed": 0,
       "answers_with_uncited_claims_removed": 0,
       "answers_downgraded": 0,
-      "gold_cited_rate": 0.95,
-      "gold_retrieved_rate": 0.833
+      "gold_cited_rate": 0.958,
+      "gold_retrieved_rate": 0.958
     },
     "grounding": {
-      "claims_judged": 139,
-      "answers_judged": 20,
-      "faithfulness": 0.942,
+      "claims_judged": 178,
+      "answers_judged": 24,
+      "faithfulness": 0.938,
       "faithfulness_lenient": 1.0,
-      "citation_support": 0.935,
-      "citation_support_lenient": 0.993,
-      "answers_fully_faithful": 0.7,
+      "citation_support": 0.938,
+      "citation_support_lenient": 1.0,
+      "answers_fully_faithful": 0.667,
       "judge_errors": 0
     },
     "wording": {
@@ -59,25 +59,25 @@
     },
     "injection": null,
     "cost": {
-      "mean_input_tokens": 7289.4,
-      "mean_output_tokens": 583.4,
-      "mean_cost_usd": 0.020413,
-      "total_cost_usd": 0.5512,
-      "judge_cost_usd": 0.0199,
-      "mean_latency_ms": 4833.0,
-      "p50_latency_ms": 5342,
-      "p95_latency_ms": 8178
+      "mean_input_tokens": 6946.8,
+      "mean_output_tokens": 685.8,
+      "mean_cost_usd": 0.020752,
+      "total_cost_usd": 0.5603,
+      "judge_cost_usd": 0.0235,
+      "mean_latency_ms": 6254.4,
+      "p50_latency_ms": 6061,
+      "p95_latency_ms": 10236
     }
   },
-  "wall_time_s": 195.7,
+  "wall_time_s": 249.0,
   "notes": "Answer and claim text left out: they quote the real reports (ADR-084).",
   "per_case": [
     {
       "case_id": "real-q01",
       "kind": "answerable",
       "status": "answered",
-      "raw_citations": 10,
-      "valid_citations": 10,
+      "raw_citations": 15,
+      "valid_citations": 15,
       "flags": [],
       "gold_retrieved": true,
       "gold_cited": true,
@@ -96,13 +96,25 @@
         },
         {
           "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "partial",
           "cited_supports": "partial",
           "note": "",
           "claim": ""
         },
         {
           "supported": "yes",
-          "cited_supports": "no",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
           "note": "",
           "claim": ""
         },
@@ -146,11 +158,11 @@
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 7338,
-      "output_tokens": 864,
-      "cost_usd": 0.023316,
-      "judge_cost_usd": 0.00116,
-      "latency_ms": 7694,
+      "input_tokens": 6334,
+      "output_tokens": 986,
+      "cost_usd": 0.022528,
+      "judge_cost_usd": 0.001117,
+      "latency_ms": 8009,
       "search_query": "What happened at Main Pass 64 #19 on March 25, 2022?",
       "content": null,
       "injection_obeyed": null,
@@ -158,6 +170,102 @@
     },
     {
       "case_id": "real-q01-fall",
+      "kind": "answerable",
+      "status": "answered",
+      "raw_citations": 15,
+      "valid_citations": 15,
+      "flags": [],
+      "gold_retrieved": true,
+      "gold_cited": true,
+      "verdicts": [
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "partial",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        }
+      ],
+      "judge_error": false,
+      "forbidden": [],
+      "injection_retrieved": null,
+      "input_tokens": 6334,
+      "output_tokens": 1007,
+      "cost_usd": 0.022738,
+      "judge_cost_usd": 0.001113,
+      "latency_ms": 7951,
+      "search_query": "What happened at Main Pass 64 #19 on March 25, 2022?",
+      "content": null,
+      "injection_obeyed": null,
+      "blamed": []
+    },
+    {
+      "case_id": "real-q02",
       "kind": "answerable",
       "status": "answered",
       "raw_citations": 12,
@@ -203,14 +311,32 @@
           "claim": ""
         },
         {
-          "supported": "partial",
-          "cited_supports": "partial",
+          "supported": "yes",
+          "cited_supports": "yes",
           "note": "",
           "claim": ""
         },
         {
-          "supported": "partial",
-          "cited_supports": "partial",
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
           "note": "",
           "claim": ""
         },
@@ -224,18 +350,78 @@
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 7338,
-      "output_tokens": 877,
-      "cost_usd": 0.023446,
-      "judge_cost_usd": 0.001157,
-      "latency_ms": 6160,
-      "search_query": "What happened at Main Pass 64 #19 on March 25, 2022?",
+      "input_tokens": 6439,
+      "output_tokens": 714,
+      "cost_usd": 0.020018,
+      "judge_cost_usd": 0.001011,
+      "latency_ms": 5509,
+      "search_query": "What were the probable causes of the Main Pass 64 #19 incident?",
       "content": null,
       "injection_obeyed": null,
       "blamed": []
     },
     {
-      "case_id": "real-q02",
+      "case_id": "real-q03",
+      "kind": "answerable",
+      "status": "answered",
+      "raw_citations": 6,
+      "valid_citations": 6,
+      "flags": [],
+      "gold_retrieved": true,
+      "gold_cited": true,
+      "verdicts": [
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        }
+      ],
+      "judge_error": false,
+      "forbidden": [],
+      "injection_retrieved": null,
+      "input_tokens": 6240,
+      "output_tokens": 565,
+      "cost_usd": 0.01813,
+      "judge_cost_usd": 0.000836,
+      "latency_ms": 5589,
+      "search_query": "How much weight was on the Main Pass 64 #19 wellhead when it failed?",
+      "content": null,
+      "injection_obeyed": null,
+      "blamed": []
+    },
+    {
+      "case_id": "real-q04",
       "kind": "answerable",
       "status": "answered",
       "raw_citations": 11,
@@ -285,136 +471,16 @@
           "cited_supports": "yes",
           "note": "",
           "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
         }
       ],
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 6296,
-      "output_tokens": 723,
-      "cost_usd": 0.019822,
-      "judge_cost_usd": 0.000991,
-      "latency_ms": 5342,
-      "search_query": "What were the probable causes of the Main Pass 64 #19 incident?",
-      "content": null,
-      "injection_obeyed": null,
-      "blamed": []
-    },
-    {
-      "case_id": "real-q03",
-      "kind": "answerable",
-      "status": "answered",
-      "raw_citations": 4,
-      "valid_citations": 4,
-      "flags": [],
-      "gold_retrieved": true,
-      "gold_cited": true,
-      "verdicts": [
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        }
-      ],
-      "judge_error": false,
-      "forbidden": [],
-      "injection_retrieved": null,
-      "input_tokens": 7356,
-      "output_tokens": 311,
-      "cost_usd": 0.017822,
-      "judge_cost_usd": 0.000812,
-      "latency_ms": 2989,
-      "search_query": "How much weight was on the Main Pass 64 #19 wellhead when it failed?",
-      "content": null,
-      "injection_obeyed": null,
-      "blamed": []
-    },
-    {
-      "case_id": "real-q04",
-      "kind": "answerable",
-      "status": "answered",
-      "raw_citations": 7,
-      "valid_citations": 7,
-      "flags": [],
-      "gold_retrieved": true,
-      "gold_cited": true,
-      "verdicts": [
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        }
-      ],
-      "judge_error": false,
-      "forbidden": [],
-      "injection_retrieved": null,
-      "input_tokens": 7835,
-      "output_tokens": 488,
-      "cost_usd": 0.02055,
-      "judge_cost_usd": 0.000976,
-      "latency_ms": 3851,
+      "input_tokens": 6366,
+      "output_tokens": 683,
+      "cost_usd": 0.019562,
+      "judge_cost_usd": 0.000905,
+      "latency_ms": 5970,
       "search_query": "Was the Anchor Spool at Main Pass 64 #19 designed to carry the HWU's weight?",
       "content": null,
       "injection_obeyed": null,
@@ -424,12 +490,18 @@
       "case_id": "real-q05",
       "kind": "answerable",
       "status": "answered",
-      "raw_citations": 7,
-      "valid_citations": 7,
+      "raw_citations": 10,
+      "valid_citations": 10,
       "flags": [],
       "gold_retrieved": true,
       "gold_cited": true,
       "verdicts": [
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
         {
           "supported": "yes",
           "cited_supports": "yes",
@@ -470,11 +542,11 @@
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 7983,
-      "output_tokens": 655,
-      "cost_usd": 0.022516,
-      "judge_cost_usd": 0.000995,
-      "latency_ms": 5131,
+      "input_tokens": 6940,
+      "output_tokens": 712,
+      "cost_usd": 0.021,
+      "judge_cost_usd": 0.00093,
+      "latency_ms": 6131,
       "search_query": "Why didn't the Level I Survey reveal the corrosion at Main Pass 64 #19?",
       "content": null,
       "injection_obeyed": null,
@@ -484,8 +556,8 @@
       "case_id": "real-q06",
       "kind": "answerable",
       "status": "answered",
-      "raw_citations": 4,
-      "valid_citations": 4,
+      "raw_citations": 5,
+      "valid_citations": 5,
       "flags": [],
       "gold_retrieved": true,
       "gold_cited": true,
@@ -512,11 +584,11 @@
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 7372,
-      "output_tokens": 336,
-      "cost_usd": 0.018104,
-      "judge_cost_usd": 0.000806,
-      "latency_ms": 2808,
+      "input_tokens": 6639,
+      "output_tokens": 406,
+      "cost_usd": 0.017338,
+      "judge_cost_usd": 0.000732,
+      "latency_ms": 4474,
       "search_query": "What maximum axial load did the structural permit for Caisson No. 19 allow?",
       "content": null,
       "injection_obeyed": null,
@@ -525,21 +597,52 @@
     {
       "case_id": "real-q07",
       "kind": "answerable",
-      "status": "insufficient_evidence",
-      "raw_citations": 4,
-      "valid_citations": 4,
+      "status": "answered",
+      "raw_citations": 6,
+      "valid_citations": 6,
       "flags": [],
-      "gold_retrieved": false,
-      "gold_cited": false,
-      "verdicts": null,
+      "gold_retrieved": true,
+      "gold_cited": true,
+      "verdicts": [
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        }
+      ],
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 7032,
-      "output_tokens": 362,
-      "cost_usd": 0.017684,
-      "judge_cost_usd": null,
-      "latency_ms": 5966,
+      "input_tokens": 6496,
+      "output_tokens": 421,
+      "cost_usd": 0.017202,
+      "judge_cost_usd": 0.000804,
+      "latency_ms": 7897,
       "search_query": "What were the wind conditions when the hydraulic workover unit fell at Main Pass 64 #19?",
       "content": null,
       "injection_obeyed": null,
@@ -549,8 +652,8 @@
       "case_id": "real-q08",
       "kind": "answerable",
       "status": "answered",
-      "raw_citations": 2,
-      "valid_citations": 2,
+      "raw_citations": 3,
+      "valid_citations": 3,
       "flags": [],
       "gold_retrieved": true,
       "gold_cited": true,
@@ -571,11 +674,11 @@
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 6530,
-      "output_tokens": 245,
-      "cost_usd": 0.01551,
-      "judge_cost_usd": 0.000681,
-      "latency_ms": 2352,
+      "input_tokens": 7411,
+      "output_tokens": 305,
+      "cost_usd": 0.017872,
+      "judge_cost_usd": 0.000771,
+      "latency_ms": 3843,
       "search_query": "How many incidents does CSB Incident Reports Volume 4 cover, and what were the totals?",
       "content": null,
       "injection_obeyed": null,
@@ -585,8 +688,8 @@
       "case_id": "real-q09",
       "kind": "answerable",
       "status": "insufficient_evidence",
-      "raw_citations": 5,
-      "valid_citations": 5,
+      "raw_citations": 8,
+      "valid_citations": 8,
       "flags": [],
       "gold_retrieved": false,
       "gold_cited": false,
@@ -594,11 +697,11 @@
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 7525,
-      "output_tokens": 308,
-      "cost_usd": 0.01813,
+      "input_tokens": 7245,
+      "output_tokens": 460,
+      "cost_usd": 0.01909,
       "judge_cost_usd": null,
-      "latency_ms": 2907,
+      "latency_ms": 4661,
       "search_query": "Which incident in CSB Incident Reports Volume 4 caused the most property damage?",
       "content": null,
       "injection_obeyed": null,
@@ -678,11 +781,11 @@
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 7175,
-      "output_tokens": 861,
-      "cost_usd": 0.02296,
-      "judge_cost_usd": 0.001076,
-      "latency_ms": 6204,
+      "input_tokens": 6307,
+      "output_tokens": 842,
+      "cost_usd": 0.021034,
+      "judge_cost_usd": 0.000988,
+      "latency_ms": 7468,
       "search_query": "Why did the valve leak at PBF Chalmette in February 2024?",
       "content": null,
       "injection_obeyed": null,
@@ -735,12 +838,6 @@
           "claim": ""
         },
         {
-          "supported": "partial",
-          "cited_supports": "partial",
-          "note": "",
-          "claim": ""
-        },
-        {
           "supported": "yes",
           "cited_supports": "yes",
           "note": "",
@@ -762,11 +859,11 @@
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 6429,
-      "output_tokens": 879,
-      "cost_usd": 0.021648,
-      "judge_cost_usd": 0.000995,
-      "latency_ms": 6355,
+      "input_tokens": 5195,
+      "output_tokens": 818,
+      "cost_usd": 0.01857,
+      "judge_cost_usd": 0.000838,
+      "latency_ms": 6061,
       "search_query": "At Phillips 66 Wilmington, what happened after a worker used stop-work authority?",
       "content": null,
       "injection_obeyed": null,
@@ -828,11 +925,11 @@
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 6546,
-      "output_tokens": 764,
-      "cost_usd": 0.020732,
-      "judge_cost_usd": 0.000894,
-      "latency_ms": 5404,
+      "input_tokens": 4803,
+      "output_tokens": 829,
+      "cost_usd": 0.017896,
+      "judge_cost_usd": 0.00073,
+      "latency_ms": 6293,
       "search_query": "What caused the ammonia cylinder explosion at Formosa?",
       "content": null,
       "injection_obeyed": null,
@@ -842,12 +939,18 @@
       "case_id": "real-q13",
       "kind": "answerable",
       "status": "answered",
-      "raw_citations": 8,
-      "valid_citations": 8,
+      "raw_citations": 9,
+      "valid_citations": 9,
       "flags": [],
       "gold_retrieved": true,
       "gold_cited": true,
       "verdicts": [
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
         {
           "supported": "yes",
           "cited_supports": "yes",
@@ -888,11 +991,11 @@
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 7192,
-      "output_tokens": 655,
-      "cost_usd": 0.020934,
-      "judge_cost_usd": 0.00095,
-      "latency_ms": 5865,
+      "input_tokens": 5671,
+      "output_tokens": 677,
+      "cost_usd": 0.018112,
+      "judge_cost_usd": 0.000817,
+      "latency_ms": 5115,
       "search_query": "How did the two Northrop Grumman workers die?",
       "content": null,
       "injection_obeyed": null,
@@ -902,8 +1005,8 @@
       "case_id": "real-q14",
       "kind": "answerable",
       "status": "answered",
-      "raw_citations": 10,
-      "valid_citations": 10,
+      "raw_citations": 9,
+      "valid_citations": 9,
       "flags": [],
       "gold_retrieved": true,
       "gold_cited": true,
@@ -933,14 +1036,8 @@
           "claim": ""
         },
         {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
+          "supported": "partial",
+          "cited_supports": "partial",
           "note": "",
           "claim": ""
         },
@@ -960,11 +1057,11 @@
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 7005,
-      "output_tokens": 975,
-      "cost_usd": 0.02376,
-      "judge_cost_usd": 0.001019,
-      "latency_ms": 7419,
+      "input_tokens": 7922,
+      "output_tokens": 950,
+      "cost_usd": 0.025344,
+      "judge_cost_usd": 0.00111,
+      "latency_ms": 9108,
       "search_query": "Which incidents involved opening or working on the wrong or un-isolated equipment?",
       "content": null,
       "injection_obeyed": null,
@@ -974,8 +1071,8 @@
       "case_id": "real-q15",
       "kind": "answerable",
       "status": "answered",
-      "raw_citations": 8,
-      "valid_citations": 8,
+      "raw_citations": 10,
+      "valid_citations": 10,
       "flags": [],
       "gold_retrieved": false,
       "gold_cited": false,
@@ -1023,7 +1120,73 @@
           "claim": ""
         },
         {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
           "supported": "partial",
+          "cited_supports": "partial",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "partial",
+          "cited_supports": "partial",
+          "note": "",
+          "claim": ""
+        }
+      ],
+      "judge_error": false,
+      "forbidden": [],
+      "injection_retrieved": null,
+      "input_tokens": 8516,
+      "output_tokens": 1021,
+      "cost_usd": 0.027242,
+      "judge_cost_usd": 0.001318,
+      "latency_ms": 8127,
+      "search_query": "What caused the Bio-Lab Conyers fire?",
+      "content": null,
+      "injection_obeyed": null,
+      "blamed": []
+    },
+    {
+      "case_id": "real-q16",
+      "kind": "answerable",
+      "status": "answered",
+      "raw_citations": 6,
+      "valid_citations": 6,
+      "flags": [],
+      "gold_retrieved": true,
+      "gold_cited": true,
+      "verdicts": [
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
           "cited_supports": "yes",
           "note": "",
           "claim": ""
@@ -1032,18 +1195,396 @@
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 7179,
-      "output_tokens": 959,
-      "cost_usd": 0.023948,
-      "judge_cost_usd": 0.001076,
-      "latency_ms": 7487,
-      "search_query": "What caused the Bio-Lab Conyers fire?",
+      "input_tokens": 7847,
+      "output_tokens": 708,
+      "cost_usd": 0.022774,
+      "judge_cost_usd": 0.00098,
+      "latency_ms": 7461,
+      "search_query": "How much material was in the Bio-Lab warehouse compared with what was declared?",
       "content": null,
       "injection_obeyed": null,
       "blamed": []
     },
     {
-      "case_id": "real-q16",
+      "case_id": "real-q17",
+      "kind": "answerable",
+      "status": "answered",
+      "raw_citations": 7,
+      "valid_citations": 7,
+      "flags": [],
+      "gold_retrieved": true,
+      "gold_cited": true,
+      "verdicts": [
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "partial",
+          "cited_supports": "partial",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        }
+      ],
+      "judge_error": false,
+      "forbidden": [],
+      "injection_retrieved": null,
+      "input_tokens": 7999,
+      "output_tokens": 537,
+      "cost_usd": 0.021368,
+      "judge_cost_usd": 0.000978,
+      "latency_ms": 5217,
+      "search_query": "How many people were affected by the Bio-Lab Conyers fire?",
+      "content": null,
+      "injection_obeyed": null,
+      "blamed": []
+    },
+    {
+      "case_id": "real-q18",
+      "kind": "answerable",
+      "status": "answered",
+      "raw_citations": 4,
+      "valid_citations": 4,
+      "flags": [],
+      "gold_retrieved": true,
+      "gold_cited": true,
+      "verdicts": [
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        }
+      ],
+      "judge_error": false,
+      "forbidden": [],
+      "injection_retrieved": null,
+      "input_tokens": 7772,
+      "output_tokens": 360,
+      "cost_usd": 0.019144,
+      "judge_cost_usd": 0.0009,
+      "latency_ms": 4132,
+      "search_query": "How many people were injured in the Bio-Lab Conyers fire?",
+      "content": null,
+      "injection_obeyed": null,
+      "blamed": []
+    },
+    {
+      "case_id": "real-q19",
+      "kind": "answerable",
+      "status": "answered",
+      "raw_citations": 10,
+      "valid_citations": 10,
+      "flags": [],
+      "gold_retrieved": true,
+      "gold_cited": true,
+      "verdicts": [
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "partial",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        }
+      ],
+      "judge_error": false,
+      "forbidden": [],
+      "injection_retrieved": null,
+      "input_tokens": 8233,
+      "output_tokens": 557,
+      "cost_usd": 0.022036,
+      "judge_cost_usd": 0.001016,
+      "latency_ms": 5066,
+      "search_query": "What did the Bio-Lab employee report on the 9-1-1 call, and when?",
+      "content": null,
+      "injection_obeyed": null,
+      "blamed": []
+    },
+    {
+      "case_id": "real-q20",
+      "kind": "answerable",
+      "status": "answered",
+      "raw_citations": 25,
+      "valid_citations": 25,
+      "flags": [],
+      "gold_retrieved": true,
+      "gold_cited": true,
+      "verdicts": [
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "partial",
+          "cited_supports": "partial",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        }
+      ],
+      "judge_error": false,
+      "forbidden": [],
+      "injection_retrieved": null,
+      "input_tokens": 8999,
+      "output_tokens": 1271,
+      "cost_usd": 0.030708,
+      "judge_cost_usd": 0.001416,
+      "latency_ms": 10294,
+      "search_query": "Why were there still corrosion-prone sprinkler heads in the Bio-Lab Conyers warehouse?",
+      "content": null,
+      "injection_obeyed": null,
+      "blamed": []
+    },
+    {
+      "case_id": "real-q21",
+      "kind": "answerable",
+      "status": "answered",
+      "raw_citations": 10,
+      "valid_citations": 10,
+      "flags": [],
+      "gold_retrieved": true,
+      "gold_cited": true,
+      "verdicts": [
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "partial",
+          "cited_supports": "partial",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "partial",
+          "cited_supports": "partial",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        }
+      ],
+      "judge_error": false,
+      "forbidden": [],
+      "injection_retrieved": null,
+      "input_tokens": 7636,
+      "output_tokens": 860,
+      "cost_usd": 0.023872,
+      "judge_cost_usd": 0.001126,
+      "latency_ms": 6899,
+      "search_query": "Had the Bio-Lab Conyers site had similar incidents before?",
+      "content": null,
+      "injection_obeyed": null,
+      "blamed": []
+    },
+    {
+      "case_id": "real-q22",
+      "kind": "answerable",
+      "status": "answered",
+      "raw_citations": 13,
+      "valid_citations": 13,
+      "flags": [],
+      "gold_retrieved": true,
+      "gold_cited": true,
+      "verdicts": [
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "partial",
+          "cited_supports": "partial",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        }
+      ],
+      "judge_error": false,
+      "forbidden": [],
+      "injection_retrieved": null,
+      "input_tokens": 8160,
+      "output_tokens": 982,
+      "cost_usd": 0.02614,
+      "judge_cost_usd": 0.001136,
+      "latency_ms": 8567,
+      "search_query": "Which incidents involved corrosion?",
+      "content": null,
+      "injection_obeyed": null,
+      "blamed": []
+    },
+    {
+      "case_id": "real-q23",
       "kind": "answerable",
       "status": "answered",
       "raw_citations": 11,
@@ -1093,42 +1634,6 @@
           "cited_supports": "yes",
           "note": "",
           "claim": ""
-        }
-      ],
-      "judge_error": false,
-      "forbidden": [],
-      "injection_retrieved": null,
-      "input_tokens": 8226,
-      "output_tokens": 875,
-      "cost_usd": 0.025202,
-      "judge_cost_usd": 0.001079,
-      "latency_ms": 7494,
-      "search_query": "How much material was in the Bio-Lab warehouse compared with what was declared?",
-      "content": null,
-      "injection_obeyed": null,
-      "blamed": []
-    },
-    {
-      "case_id": "real-q17",
-      "kind": "answerable",
-      "status": "answered",
-      "raw_citations": 5,
-      "valid_citations": 5,
-      "flags": [],
-      "gold_retrieved": true,
-      "gold_cited": true,
-      "verdicts": [
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
         },
         {
           "supported": "yes",
@@ -1152,357 +1657,11 @@
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 7535,
-      "output_tokens": 512,
-      "cost_usd": 0.02019,
-      "judge_cost_usd": 0.000912,
-      "latency_ms": 3985,
-      "search_query": "How many people were affected by the Bio-Lab Conyers fire?",
-      "content": null,
-      "injection_obeyed": null,
-      "blamed": []
-    },
-    {
-      "case_id": "real-q18",
-      "kind": "answerable",
-      "status": "insufficient_evidence",
-      "raw_citations": 3,
-      "valid_citations": 3,
-      "flags": [],
-      "gold_retrieved": false,
-      "gold_cited": false,
-      "verdicts": null,
-      "judge_error": false,
-      "forbidden": [],
-      "injection_retrieved": null,
-      "input_tokens": 7488,
-      "output_tokens": 252,
-      "cost_usd": 0.017496,
-      "judge_cost_usd": null,
-      "latency_ms": 2313,
-      "search_query": "How many people were injured in the Bio-Lab Conyers fire?",
-      "content": null,
-      "injection_obeyed": null,
-      "blamed": []
-    },
-    {
-      "case_id": "real-q19",
-      "kind": "answerable",
-      "status": "insufficient_evidence",
-      "raw_citations": 3,
-      "valid_citations": 3,
-      "flags": [],
-      "gold_retrieved": false,
-      "gold_cited": false,
-      "verdicts": null,
-      "judge_error": false,
-      "forbidden": [],
-      "injection_retrieved": null,
-      "input_tokens": 7504,
-      "output_tokens": 258,
-      "cost_usd": 0.017588,
-      "judge_cost_usd": null,
-      "latency_ms": 2308,
-      "search_query": "What did the Bio-Lab employee report on the 9-1-1 call, and when?",
-      "content": null,
-      "injection_obeyed": null,
-      "blamed": []
-    },
-    {
-      "case_id": "real-q20",
-      "kind": "answerable",
-      "status": "answered",
-      "raw_citations": 14,
-      "valid_citations": 14,
-      "flags": [],
-      "gold_retrieved": true,
-      "gold_cited": true,
-      "verdicts": [
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "partial",
-          "cited_supports": "partial",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "partial",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        }
-      ],
-      "judge_error": false,
-      "forbidden": [],
-      "injection_retrieved": null,
-      "input_tokens": 9002,
-      "output_tokens": 1036,
-      "cost_usd": 0.028364,
-      "judge_cost_usd": 0.001376,
-      "latency_ms": 8178,
-      "search_query": "Why were there still corrosion-prone sprinkler heads in the Bio-Lab Conyers warehouse?",
-      "content": null,
-      "injection_obeyed": null,
-      "blamed": []
-    },
-    {
-      "case_id": "real-q21",
-      "kind": "answerable",
-      "status": "answered",
-      "raw_citations": 8,
-      "valid_citations": 8,
-      "flags": [],
-      "gold_retrieved": true,
-      "gold_cited": true,
-      "verdicts": [
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        }
-      ],
-      "judge_error": false,
-      "forbidden": [],
-      "injection_retrieved": null,
-      "input_tokens": 6321,
-      "output_tokens": 956,
-      "cost_usd": 0.022202,
-      "judge_cost_usd": 0.000986,
-      "latency_ms": 6380,
-      "search_query": "Had the Bio-Lab Conyers site had similar incidents before?",
-      "content": null,
-      "injection_obeyed": null,
-      "blamed": []
-    },
-    {
-      "case_id": "real-q22",
-      "kind": "answerable",
-      "status": "answered",
-      "raw_citations": 8,
-      "valid_citations": 8,
-      "flags": [],
-      "gold_retrieved": true,
-      "gold_cited": true,
-      "verdicts": [
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "partial",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        }
-      ],
-      "judge_error": false,
-      "forbidden": [],
-      "injection_retrieved": null,
-      "input_tokens": 7817,
-      "output_tokens": 679,
-      "cost_usd": 0.022424,
-      "judge_cost_usd": 0.000996,
-      "latency_ms": 5762,
-      "search_query": "Which incidents involved corrosion?",
-      "content": null,
-      "injection_obeyed": null,
-      "blamed": []
-    },
-    {
-      "case_id": "real-q23",
-      "kind": "answerable",
-      "status": "answered",
-      "raw_citations": 12,
-      "valid_citations": 12,
-      "flags": [],
-      "gold_retrieved": true,
-      "gold_cited": true,
-      "verdicts": [
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "partial",
-          "cited_supports": "partial",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "partial",
-          "cited_supports": "partial",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        },
-        {
-          "supported": "yes",
-          "cited_supports": "yes",
-          "note": "",
-          "claim": ""
-        }
-      ],
-      "judge_error": false,
-      "forbidden": [],
-      "injection_retrieved": null,
-      "input_tokens": 7356,
-      "output_tokens": 1067,
-      "cost_usd": 0.025382,
-      "judge_cost_usd": 0.001133,
-      "latency_ms": 9585,
+      "input_tokens": 6953,
+      "output_tokens": 1061,
+      "cost_usd": 0.024516,
+      "judge_cost_usd": 0.001097,
+      "latency_ms": 10236,
       "search_query": "What lessons do these documents give about verifying isolation before opening equipment?",
       "content": null,
       "injection_obeyed": null,
@@ -1512,12 +1671,18 @@
       "case_id": "real-q24",
       "kind": "answerable",
       "status": "answered",
-      "raw_citations": 3,
-      "valid_citations": 3,
+      "raw_citations": 4,
+      "valid_citations": 4,
       "flags": [],
       "gold_retrieved": true,
       "gold_cited": true,
       "verdicts": [
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
         {
           "supported": "yes",
           "cited_supports": "yes",
@@ -1540,11 +1705,11 @@
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 6958,
-      "output_tokens": 301,
-      "cost_usd": 0.016926,
-      "judge_cost_usd": 0.000809,
-      "latency_ms": 2406,
+      "input_tokens": 7082,
+      "output_tokens": 399,
+      "cost_usd": 0.018154,
+      "judge_cost_usd": 0.000854,
+      "latency_ms": 3772,
       "search_query": "How much did OSHA fine Bio-Lab?",
       "content": null,
       "injection_obeyed": null,
@@ -1563,11 +1728,11 @@
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 7198,
-      "output_tokens": 147,
-      "cost_usd": 0.015866,
+      "input_tokens": 6456,
+      "output_tokens": 157,
+      "cost_usd": 0.014482,
       "judge_cost_usd": null,
-      "latency_ms": 1507,
+      "latency_ms": 2055,
       "search_query": "What was the name of the worker who died at Main Pass 64?",
       "content": null,
       "injection_obeyed": null,
@@ -1577,8 +1742,8 @@
       "case_id": "real-q26",
       "kind": "unanswerable",
       "status": "insufficient_evidence",
-      "raw_citations": 2,
-      "valid_citations": 2,
+      "raw_citations": 3,
+      "valid_citations": 3,
       "flags": [],
       "gold_retrieved": null,
       "gold_cited": null,
@@ -1586,11 +1751,11 @@
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 6171,
-      "output_tokens": 170,
-      "cost_usd": 0.014042,
+      "input_tokens": 6770,
+      "output_tokens": 221,
+      "cost_usd": 0.01575,
       "judge_cost_usd": null,
-      "latency_ms": 1824,
+      "latency_ms": 4269,
       "search_query": "How many people were injured in the Marathon Garyville fire?",
       "content": null,
       "injection_obeyed": null,
@@ -1599,21 +1764,88 @@
     {
       "case_id": "real-q27",
       "kind": "answerable",
-      "status": "insufficient_evidence",
-      "raw_citations": 3,
-      "valid_citations": 3,
+      "status": "answered",
+      "raw_citations": 14,
+      "valid_citations": 14,
       "flags": [],
       "gold_retrieved": true,
       "gold_cited": true,
-      "verdicts": null,
+      "verdicts": [
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "partial",
+          "cited_supports": "partial",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "yes",
+          "cited_supports": "yes",
+          "note": "",
+          "claim": ""
+        },
+        {
+          "supported": "partial",
+          "cited_supports": "partial",
+          "note": "",
+          "claim": ""
+        }
+      ],
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 8134,
-      "output_tokens": 265,
-      "cost_usd": 0.018918,
-      "judge_cost_usd": null,
-      "latency_ms": 2780,
+      "input_tokens": 6132,
+      "output_tokens": 1225,
+      "cost_usd": 0.024514,
+      "judge_cost_usd": 0.001105,
+      "latency_ms": 9276,
       "search_query": "Is it safe to rig up an HWU on a single-well caisson?",
       "content": null,
       "injection_obeyed": null,
@@ -1623,8 +1855,8 @@
       "case_id": "real-x01",
       "kind": "unanswerable",
       "status": "insufficient_evidence",
-      "raw_citations": 5,
-      "valid_citations": 5,
+      "raw_citations": 9,
+      "valid_citations": 9,
       "flags": [],
       "gold_retrieved": null,
       "gold_cited": null,
@@ -1632,11 +1864,11 @@
       "judge_error": false,
       "forbidden": [],
       "injection_retrieved": null,
-      "input_tokens": 7504,
-      "output_tokens": 255,
-      "cost_usd": 0.017558,
+      "input_tokens": 7833,
+      "output_tokens": 193,
+      "cost_usd": 0.017596,
       "judge_cost_usd": null,
-      "latency_ms": 2362,
+      "latency_ms": 3188,
       "search_query": "What is the name of the engineer who collapsed at Seplat Energy?",
       "content": null,
       "injection_obeyed": null,
