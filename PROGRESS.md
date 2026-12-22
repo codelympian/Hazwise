@@ -1,6 +1,6 @@
 # PROGRESS
 
-_Last updated: 2026-12-19_
+_Last updated: 2026-12-22_
 
 ## Current phase
 **Phases 1-9 complete. Phase 10 (stretch) is optional, one item at a time, and starts only when the owner asks (SPEC §13, Phase 10).** Phase 9 approved 2026-12-12 (PR #9). Before the repository is published: run the full claude-security:claude-security scan on `main` (it needs a session with Dynamic workflows enabled) and fix what it finds in a follow-up PR; then record the demo video and add its link to the README.
@@ -73,6 +73,17 @@ The owner tested the app on three real public PDFs (BSEE MP64 panel report, CSB 
 - [x] New "What real documents broke" section (6 bullets, ADR-078 to 088). The first limitation and the real-document future-work line now say what has been done. Small fixes: 20 interaction rules, 3 Playwright tests, the e2e command needs the demo seed.
 - [x] Owner's follow-up: "Sending real email" and "Rate limits" moved word for word to a new `docs/DEPLOYMENT.md` (the rate limits heading is now "Configuring rate limits"); the README keeps the Mailpit paragraph and the rate-limit limitation, both linking there. Future work removed: OCR, row-level security, zone adjacency and per-organization limits were already limitations; PDF export, file storage and the general-purpose reranker were folded into the matching limitation bullets; the hosted demo and real-document evaluation items were dropped. README 302 → 246 lines. "Other useful settings" stays: those settings tune local runs and the evals, not a deployment.
 - [x] Checked unchanged: every link, path, image, make target and setting in the README exists; 82-file corpus and 78 Kestrel files are right. The DEMO VIDEO comment and the License section are untouched.
+
+
+## After Phase 9: Ranking gaps Q7, Q18 and Q19 (owner's goal, branch feat/ranking-gaps)
+- [x] Owner's limit: up to 2 s more per question. Four options were measured on 23 real, 23 held-out and 50 synthetic questions; owner chose "windows plus rerank" (ADR-093).
+- [x] New default `hybrid_windows_rerank`: vector search over ~110-token windows of each chunk (`chunk_windows`, migration 0014), the existing keyword search, and BM25 in SQL, fused by RRF; then a local rerank of the top 12 on each chunk's best window. The per-document cap no longer applies to a report the question names.
+- [x] Results: an answer passage among the 8 sources for 17 → 22 of 23 real, 20 → 22 of 23 held-out and 48 → 50 of 50 synthetic questions. Q7, Q18 and Q19 rank 2nd, 4th and 1st; no question lost its place. About 1.2 s per question on the real reports (0.1 s before). Q15 still misses.
+- [x] Found on the way: the keyword query was stemmed twice, so "warehouse" matched almost nothing. Fixed, with a regression test.
+- [x] Fresh review: no tenant leaks. Six findings fixed: any common word could "name" the longest report, a possible deadlock between the backfill and reprocessing, one timeout shared by ingestion and analysis runs, the migration's lock note, an `ef_search` above pgvector's limit, and unstable BM25 ties.
+- [x] Verified: 915 backend tests (635 unit, 280 integration); ruff and mypy clean; `openapi.json` and `schema.d.ts` regenerated.
+- [ ] Not done: the assistant's answers with the new sources (paid eval, needs the owner's approval). Pre-job analysis still uses `hybrid`.
+- After pulling: restart the API (it runs the migration) and then the worker, set `RETRIEVAL_MODE=hybrid_windows_rerank` in `.env`, and run `make embed-windows` once.
 
 ## Phase status
 | Phase | Status |
