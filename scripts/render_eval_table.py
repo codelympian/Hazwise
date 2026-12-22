@@ -119,8 +119,9 @@ def real_section(reports: list[dict]) -> list[str]:
         lines += [
             "### Held-out questions",
             "",
-            f"{n} more questions about the same reports, written before the ranking in ADR-093 was tried on anything "
-            "and not used to choose its settings. They check that it doesn't only fit the questions above.",
+            f"{n} more questions about the same reports, written before any ranking change in ADR-093 was tried. "
+            "They check that the change doesn't only fit the questions above. The setups were compared on all three "
+            "question sets before one was chosen.",
             "",
             real_retrieval_table(heldout),
             "",
