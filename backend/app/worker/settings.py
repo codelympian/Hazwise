@@ -54,7 +54,7 @@ class WorkerSettings:
         ingest_document,
         recover_stale_documents,
         extract_incidents,
-        analyse_assessment,
+        func(analyse_assessment, timeout=get_settings().assessment_job_timeout_s),
         recover_stale_assessments,
         # keep_result=0: the job's argument is an email address, so don't keep it in Redis
         # after the job has run (ADR-091).

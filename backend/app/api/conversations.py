@@ -47,7 +47,7 @@ from app.retrieval.neighbours import merge_one
 from app.retrieval.rerank import get_reranker
 from app.retrieval.search import PgVectorSearcher, scoped_chunks, to_chunk
 from app.retrieval.service import Retriever, config_from_settings
-from app.retrieval.types import RetrievalFilters, RetrievedChunk
+from app.retrieval.types import RERANKED_MODES, RetrievalFilters, RetrievedChunk
 from app.schemas.assistant import (
     CitationOut,
     ConversationCreate,
@@ -288,7 +288,7 @@ def _service_parts(settings: Settings) -> tuple[LLMProvider, Any]:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from None
     config = config_from_settings(settings)
     try:
-        reranker = get_reranker() if config.mode == "hybrid_rerank" else None
+        reranker = get_reranker() if config.mode in RERANKED_MODES else None
         searcher = PgVectorSearcher(get_embedding_provider(), settings.hnsw_ef_search)
     except ModelNotAvailableError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from None

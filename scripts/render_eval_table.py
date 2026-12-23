@@ -26,6 +26,8 @@ RETRIEVAL_ORDER = [
     "hybrid_rerank20",
     "hybrid_t250",
     "hybrid_rerank20_t250",
+    "windows",
+    "windows_rerank12",
 ]
 LABELS = {
     "vector": "Vector only",
@@ -39,8 +41,10 @@ LABELS = {
     "hybrid_t250": "Hybrid + glossary, 250-token chunks",
     "hybrid_rerank20_t250": "Hybrid + rerank (top 20), 250-token chunks",
     "hybrid_rerank20_len512": "Hybrid + rerank (top 20), reranker reads 512 tokens",
+    "windows": "Short windows + keyword + BM25",
+    "windows_rerank12": "**Short windows + keyword + BM25 + rerank (top 12), the default**",
 }
-REAL_ORDER = ["hybrid", "hybrid_rerank10", "hybrid_rerank20", "hybrid_rerank20_len512"]
+REAL_ORDER = ["hybrid", "hybrid_rerank10", "hybrid_rerank20", "hybrid_rerank20_len512", "windows", "windows_rerank12"]
 
 
 def _fmt(value: object) -> str:
@@ -90,6 +94,7 @@ def real_section(reports: list[dict]) -> list[str]:
     retrieval = {
         r["name"].removeprefix("real_"): r for r in reports if r["kind"] == "retrieval"
     }
+    heldout = {n.removeprefix("heldout_"): retrieval.pop(n) for n in list(retrieval) if n.startswith("heldout_")}
     if not retrieval:
         return []
     sample = retrieval.get("hybrid") or next(iter(retrieval.values()))
@@ -109,6 +114,18 @@ def real_section(reports: list[dict]) -> list[str]:
         real_retrieval_table(retrieval),
         "",
     ]
+    if heldout:
+        n = next(iter(heldout.values()))["dataset"]["answerable"]
+        lines += [
+            "### Held-out questions",
+            "",
+            f"{n} more questions about the same reports, written before any ranking change in ADR-093 was tried. "
+            "They check that the change doesn't only fit the questions above. The setups were compared on all three "
+            "question sets before one was chosen.",
+            "",
+            real_retrieval_table(heldout),
+            "",
+        ]
     assistant = {r["name"]: r for r in reports if r["kind"] == "assistant" and r["config"]["provider"] != "mock"}
     if assistant:
         first = next(iter(assistant.values()))

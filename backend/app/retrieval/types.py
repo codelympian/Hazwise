@@ -4,11 +4,15 @@ from datetime import date
 from typing import Literal
 
 # The modes the settings and the search API accept.
-RetrievalMode = Literal["vector", "keyword", "hybrid", "hybrid_rerank"]
+RetrievalMode = Literal[
+    "vector", "keyword", "hybrid", "hybrid_rerank", "hybrid_windows", "hybrid_windows_rerank"
+]
 # Plus `hybrid_blend`, measured in the eval only (ADR-089; fusion.blend_with_rerank). Kept
 # out of RetrievalMode so the API can't be asked for a mode it loads no reranker for.
 RankingMode = RetrievalMode | Literal["hybrid_blend"]
-RERANKED_MODES = ("hybrid_rerank", "hybrid_blend")
+RERANKED_MODES = ("hybrid_rerank", "hybrid_blend", "hybrid_windows_rerank")
+# Window vectors + keyword search + BM25, and no cap on a report the question names (ADR-093).
+WINDOW_MODES = ("hybrid_windows", "hybrid_windows_rerank")
 
 
 @dataclass(frozen=True)
@@ -50,8 +54,9 @@ class RetrievedChunk:
     page_start: int | None
     page_end: int | None
     chunk_index: int = 0
-    vector_rank: int | None = None
+    vector_rank: int | None = None  # of the chunk, or of its best window in a windows mode
     keyword_rank: int | None = None
+    bm25_rank: int | None = None
     rrf_score: float | None = None
     rerank_score: float | None = None
     # Chunks merged in after this one (the following chunk of the same document).

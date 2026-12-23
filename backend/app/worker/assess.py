@@ -49,7 +49,7 @@ async def analyse_assessment(ctx: dict[str, Any], assessment_id: str) -> str:
 async def recover_stale_assessments(ctx: dict[str, Any]) -> int:
     """Cron task (every 5 min, and at startup): queue again runs whose job was lost or
     whose worker died. The new job's claim takes the stale run over."""
-    timeout = get_settings().ingest_job_timeout_s
+    timeout = get_settings().assessment_job_timeout_s
     async with get_sessionmaker()() as session:
         stale = list(
             (await session.execute(select(JobAssessment.id).where(stale_run(timeout)))).scalars()

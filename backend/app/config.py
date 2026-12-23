@@ -13,6 +13,7 @@ from pydantic import BeforeValidator, Field, SecretStr, field_validator, model_v
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from app.core.rate import Rate, parse_rate
+from app.retrieval.types import RetrievalMode
 
 # A limit written "<count>/<period>" in .env, e.g. 20/10m; "off" for none (ADR-092).
 # NoDecode: .env gives "20/10m" as plain text. Without it pydantic-settings tries to
@@ -123,9 +124,10 @@ class Settings(BaseSettings):
     reranker_revision: str = "a09144355adeed5f58c8ed011d209bf8ee5a1fec"
 
     # Retrieval (spec §5.3). Every stage is switchable so the eval can compare them.
-    # Default chosen from the Phase 3 eval (ADR-037): hybrid + glossary beat every reranked
-    # setup on 400-token chunks at ~1/30 of the latency. hybrid_rerank stays available.
-    retrieval_mode: Literal["vector", "keyword", "hybrid", "hybrid_rerank"] = "hybrid"
+    # Default (ADR-093): short windows + keyword + BM25, then a small rerank of the best
+    # windows. About 1 s more per question than `hybrid`, the default before it (ADR-037).
+    # `hybrid_windows` is the same without the rerank, for slower machines.
+    retrieval_mode: RetrievalMode = "hybrid_windows_rerank"
     retrieval_candidates: int = 30  # from each of vector and keyword search
     retrieval_top_n: int = 8  # chunks handed to the LLM
     retrieval_neighbours: int = Field(default=4, ge=0, le=8)  # top chunks given their next chunk
@@ -134,6 +136,7 @@ class Settings(BaseSettings):
     # only the best fused candidates are reranked, each read up to this many tokens.
     rerank_candidates: int = 20
     rerank_max_tokens: int = 256
+    window_rerank_candidates: int = Field(default=12, ge=1, le=50)  # hybrid_windows_rerank
     rrf_k: int = 60
     # HNSW candidate list size; iterative scans extend it when filters drop rows (ADR-034).
     hnsw_ef_search: int = Field(default=100, ge=10, le=1000)
@@ -147,8 +150,11 @@ class Settings(BaseSettings):
     storage_local_path: str = "./storage"
     max_upload_mb: int = 20
     # Ingestion job timeout. A document stuck in `processing` longer than this is stale:
-    # its job is assumed dead and the document may be taken over (ADR-033).
-    ingest_job_timeout_s: int = Field(default=600, ge=30)
+    # its job is assumed dead and the document may be taken over (ADR-033). Long because
+    # embedding a 200-page report's windows takes minutes on a laptop CPU (ADR-093).
+    ingest_job_timeout_s: int = Field(default=1800, ge=30)
+    # The same for an analysis run. Shorter, so a lost run is picked up again sooner.
+    assessment_job_timeout_s: int = Field(default=600, ge=30)
     synthetic_data_dir: str = "../data/synthetic"  # `make seed` loads the corpus from here
 
     demo_password: str = "HazwiseDemo!2026"  # noqa: S105 - documented demo-only login

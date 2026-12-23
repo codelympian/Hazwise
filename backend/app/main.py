@@ -29,16 +29,20 @@ from app.embeddings.base import ModelNotAvailableError
 from app.embeddings.fastembed_provider import get_embedding_provider
 from app.logging_config import configure_logging, get_logger
 from app.middleware import RequestContextMiddleware
+from app.retrieval.rerank import get_reranker
+from app.retrieval.types import RERANKED_MODES
 from app.worker.queue import ArqJobQueue
 
 
-async def _warm_embedding_model() -> None:
-    """Load the embedding model in the background at startup, so the first search or
-    question doesn't wait ~15 s for it. A missing model is logged, not fatal: the
-    endpoints that need it return a clear 503."""
+async def _warm_models() -> None:
+    """Load the embedding model (and the reranker, if the retrieval mode uses it) in the
+    background at startup, so the first search or question doesn't wait ~15 s for them.
+    A missing model is logged, not fatal: the endpoints that need it return a clear 503."""
     try:
         await asyncio.to_thread(get_embedding_provider)
         get_logger("app").info("model.warm", model=get_settings().embedding_model)
+        if get_settings().retrieval_mode in RERANKED_MODES:
+            await asyncio.to_thread(get_reranker)
     except ModelNotAvailableError as exc:
         get_logger("app").warning("model.warm_failed", error=str(exc))
 
@@ -52,7 +56,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.queue = ArqJobQueue(arq_pool)
     log = get_logger("app")
     log.info("startup", env=settings.app_env, llm_provider=settings.llm_provider)
-    warmup = asyncio.create_task(_warm_embedding_model())
+    warmup = asyncio.create_task(_warm_models())
     try:
         yield
     finally:

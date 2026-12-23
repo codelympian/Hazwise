@@ -26,6 +26,7 @@ from app.config import get_settings
 from app.embeddings.fastembed_provider import FastEmbedProvider
 from app.evaluation.dataset import CORPUS_ROOT, DEFAULT_CASES
 from app.logging_config import configure_logging
+from app.retrieval.types import RERANKED_MODES
 
 
 def _existing(kind: str) -> Callable[[str], Path]:
@@ -55,7 +56,9 @@ def main() -> None:
 
     retrieval = sub.add_parser("retrieval", help="retrieval experiments on the eval index")
     retrieval.add_argument(
-        "--suite", choices=["fast", "full", "rerank_length", "real", "blend"], default="full"
+        "--suite",
+        choices=["fast", "full", "rerank_length", "real", "blend", "windows"],
+        default="full",
     )
     _corpus_option(retrieval)
     retrieval.add_argument(
@@ -165,7 +168,7 @@ def main() -> None:
 
         settings = get_settings()
         embedder = FastEmbedProvider(settings)
-        reranker = CrossEncoderReranker(settings) if args.suite != "fast" else None
+        reranker = CrossEncoderReranker(settings)
         reports = asyncio.run(
             run_suite(args.suite, embedder, reranker, args.publish, args.cases, args.corpus)
         )
@@ -202,9 +205,7 @@ def run_assistant(publish: bool, limit: int | None, cases: Path | None, corpus: 
         print("FAIL: --publish needs a real provider and the full case set.", file=sys.stderr)
         raise SystemExit(2)
     embedder = FastEmbedProvider(settings)
-    reranker = (
-        CrossEncoderReranker(settings) if settings.retrieval_mode == "hybrid_rerank" else None
-    )
+    reranker = CrossEncoderReranker(settings) if settings.retrieval_mode in RERANKED_MODES else None
     print(
         f"Assistant eval with {provider.name} "
         f"(strong={provider.model_for('strong')}, fast={provider.model_for('fast')}) ...",

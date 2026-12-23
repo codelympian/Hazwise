@@ -179,6 +179,20 @@ async def test_a_question_saying_911_finds_a_report_saying_9_1_1(
     assert with_expansion.chunks[0].filename == "ir-9200.txt"
 
 
+async def test_a_word_whose_stem_would_stem_again_is_still_found(
+    session: AsyncSession, corpus: tuple[OrgContext, OrgContext], embedder: FastEmbedProvider
+) -> None:
+    """Postgres stems "warehouse" to "warehous", and stemming that again gives a word no
+    document has. The query's words must be stemmed once, like the documents'."""
+    org_a, _ = corpus
+    report = (
+        b"Incident Report IR-9300\n=======================\n\n1. Summary\n\nA warehouse fire.\n"
+    )
+    await _ingest(session, org_a, "ir-9300.txt", report, embedder)
+    result = await _retriever(session, org_a, embedder, None, "keyword").retrieve("warehouse")
+    assert [c.filename for c in result.chunks] == ["ir-9300.txt"]
+
+
 async def test_metadata_filters_are_applied_in_sql(
     session: AsyncSession, corpus: tuple[OrgContext, OrgContext], embedder: FastEmbedProvider
 ) -> None:

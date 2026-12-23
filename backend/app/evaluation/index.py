@@ -25,6 +25,7 @@ from app.config import get_settings
 from app.core.roles import Role
 from app.db.models import Document, DocumentChunk, Organization, User
 from app.db.repositories.base import OrgContext
+from app.embed_windows import embed_missing_windows
 from app.embeddings.base import EmbeddingProvider
 from app.evaluation.dataset import (
     CORPUS_ROOT,
@@ -225,6 +226,11 @@ async def build_index(
                 session.add(document)
                 await session.flush()
                 await ingest(session, document, data, embedder, chunker)
+        # A cached index from before windows existed gets them without re-chunking: the
+        # chunks, and so the fingerprint and the other modes' results, stay the same.
+        added = await embed_missing_windows(session, embedder, org.id)
+        if added and log:
+            print(f"Added search windows to {added} documents of {slug}", flush=True)
         admin = (await session.execute(select(User).where(User.org_id == org.id))).scalars().first()
         if admin is None:
             raise RuntimeError(f"Eval index {chunking.slug} has no user")

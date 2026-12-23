@@ -2,7 +2,7 @@
   "kind": "retrieval",
   "name": "real_hybrid_rerank20",
   "corpus": "real",
-  "created_at": "2026-12-17T16:09:00+00:00",
+  "created_at": "2026-12-22T13:38:08+00:00",
   "config": {
     "name": "hybrid_rerank20",
     "mode": "hybrid_rerank",
@@ -29,11 +29,11 @@
   },
   "metrics": {
     "n": 23,
-    "recall@5": 0.56,
-    "hit@5": 0.696,
-    "recall@10": 0.599,
-    "hit@10": 0.739,
-    "mrr@10": 0.547
+    "recall@5": 0.582,
+    "hit@5": 0.739,
+    "recall@10": 0.621,
+    "hit@10": 0.783,
+    "mrr@10": 0.591
   },
   "by_tag": {
     "procedure": {
@@ -47,11 +47,11 @@
     },
     "incident": {
       "n": 25,
-      "recall@5": 0.556,
-      "hit@5": 0.68,
-      "recall@10": 0.591,
-      "hit@10": 0.72,
-      "mrr@10": 0.543
+      "recall@5": 0.576,
+      "hit@5": 0.72,
+      "recall@10": 0.611,
+      "hit@10": 0.76,
+      "mrr@10": 0.583
     },
     "log": {
       "n": 0
@@ -77,12 +77,12 @@
     }
   },
   "latency": {
-    "mean_ms": 3083.1,
-    "p50_ms": 2992.3,
-    "p95_ms": 3884.4
+    "mean_ms": 3359.0,
+    "p50_ms": 3348.0,
+    "p95_ms": 3627.5
   },
   "score_separation": {
-    "answerable_mean_top_score": 4.196,
+    "answerable_mean_top_score": 4.33,
     "answerable_min_top_score": -2.601,
     "unanswerable_mean_top_score": -1.004,
     "unanswerable_max_top_score": 4.371
@@ -93,7 +93,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 3884.4,
+      "latency_ms": 3187.3,
       "top_score": 8.7535,
       "top3": [
         "bsee-mp64-panel-report.pdf \u203a EXECUTIVE SUMMARY",
@@ -106,7 +106,7 @@
       "first_rank": 2,
       "gold_found_top10": 1,
       "gold_total": 2,
-      "latency_ms": 3990.3,
+      "latency_ms": 4104.8,
       "top_score": 4.6759,
       "top3": [
         "bsee-mp64-panel-report.pdf \u203a EXECUTIVE SUMMARY",
@@ -119,7 +119,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 3,
-      "latency_ms": 3451.3,
+      "latency_ms": 3193.3,
       "top_score": 2.8818,
       "top3": [
         "bsee-mp64-panel-report.pdf \u203a EXECUTIVE SUMMARY",
@@ -132,7 +132,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 3645.3,
+      "latency_ms": 3353.2,
       "top_score": 5.0644,
       "top3": [
         "bsee-mp64-panel-report.pdf \u203a BSEE INVESTIGATION \u203a EQUIPMENT",
@@ -145,7 +145,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 3800.6,
+      "latency_ms": 3423.4,
       "top_score": 2.1163,
       "top3": [
         "bsee-mp64-panel-report.pdf \u203a BSEE INVESTIGATION \u203a OPERATION PLANNING",
@@ -158,7 +158,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 1,
-      "latency_ms": 3048.9,
+      "latency_ms": 3399.3,
       "top_score": -2.109,
       "top3": [
         "bsee-mp64-panel-report.pdf \u203a BSEE INVESTIGATION \u203a WELL AND PLATFORM",
@@ -171,7 +171,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 1,
-      "latency_ms": 3077.0,
+      "latency_ms": 3394.5,
       "top_score": 3.5592,
       "top3": [
         "bsee-mp64-panel-report.pdf \u203a EXECUTIVE SUMMARY",
@@ -184,7 +184,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 3300.5,
+      "latency_ms": 3341.9,
       "top_score": 7.541,
       "top3": [
         "csb-incident-reports-vol4.pdf \u203a VOLUME: 4",
@@ -197,7 +197,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 1,
-      "latency_ms": 2806.6,
+      "latency_ms": 3390.4,
       "top_score": 6.7856,
       "top3": [
         "csb-incident-reports-vol4.pdf \u203a VOLUME: 4",
@@ -210,7 +210,7 @@
       "first_rank": 2,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 3380.7,
+      "latency_ms": 3244.9,
       "top_score": 8.393,
       "top3": [
         "csb-incident-reports-vol4.pdf \u203a 10. PBF Energy \u203a February 22, 2024 \u203a Incident Summary",
@@ -223,7 +223,7 @@
       "first_rank": 3,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 2988.1,
+      "latency_ms": 3179.9,
       "top_score": 5.5,
       "top3": [
         "csb-incident-reports-vol4.pdf \u203a 3. Phillips 66 \u203a March 22, 2021 \u203a Incident Summary",
@@ -236,7 +236,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 2738.7,
+      "latency_ms": 3450.3,
       "top_score": 7.8342,
       "top3": [
         "csb-incident-reports-vol4.pdf \u203a VOLUME: 4",
@@ -249,7 +249,7 @@
       "first_rank": 1,
       "gold_found_top10": 2,
       "gold_total": 2,
-      "latency_ms": 3076.2,
+      "latency_ms": 3219.6,
       "top_score": 6.5999,
       "top3": [
         "csb-incident-reports-vol4.pdf \u203a VOLUME: 4",
@@ -262,7 +262,7 @@
       "first_rank": 1,
       "gold_found_top10": 3,
       "gold_total": 3,
-      "latency_ms": 2829.8,
+      "latency_ms": 3082.2,
       "top_score": 1.29,
       "top3": [
         "csb-incident-reports-vol4.pdf \u203a 12. PBF Energy \u203a February 1, 2025 \u203a Incident Summary",
@@ -275,7 +275,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 2,
-      "latency_ms": 3161.3,
+      "latency_ms": 3348.9,
       "top_score": 6.8889,
       "top3": [
         "csb-bio-lab-conyers.pdf \u203a Investigation Report \u203a EXECUTIVE SUMMARY",
@@ -288,12 +288,12 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 3,
-      "latency_ms": 2887.3,
+      "latency_ms": 3165.3,
       "top_score": 0.8227,
       "top3": [
         "csb-bio-lab-conyers.pdf \u203a 1 BACKGROUND \u203a 1.3 PLANT 12STORAGE WAREHOUSE \u203a 1.3.5 INVENTORY AND STORAGE CONFIGURATION",
         "csb-bio-lab-conyers.pdf \u203a Investigation Report \u203a EXECUTIVE SUMMARY",
-        "csb-bio-lab-conyers.pdf \u203a Investigation Report \u203a EXECUTIVE SUMMARY"
+        "csb-bio-lab-conyers.pdf \u203a 1 BACKGROUND \u203a 1.3 PLANT 12STORAGE WAREHOUSE \u203a 1.3.5 INVENTORY AND STORAGE CONFIGURATION"
       ]
     },
     {
@@ -301,7 +301,7 @@
       "first_rank": 1,
       "gold_found_top10": 2,
       "gold_total": 2,
-      "latency_ms": 2557.9,
+      "latency_ms": 3370.5,
       "top_score": 6.0599,
       "top3": [
         "csb-bio-lab-conyers.pdf \u203a Investigation Report \u203a EXECUTIVE SUMMARY",
@@ -314,7 +314,7 @@
       "first_rank": 3,
       "gold_found_top10": 1,
       "gold_total": 3,
-      "latency_ms": 3150.7,
+      "latency_ms": 3318.3,
       "top_score": 4.9039,
       "top3": [
         "csb-bio-lab-conyers.pdf \u203a 1 BACKGROUND \u203a 1.6 DESCRIPTION OF SURROUNDING AREA",
@@ -324,15 +324,15 @@
     },
     {
       "id": "real-q19",
-      "first_rank": null,
-      "gold_found_top10": 0,
+      "first_rank": 1,
+      "gold_found_top10": 1,
       "gold_total": 2,
-      "latency_ms": 2721.5,
-      "top_score": 0.8441,
+      "latency_ms": 3320.2,
+      "top_score": 3.9344,
       "top3": [
         "csb-bio-lab-conyers.pdf \u203a 2 INCIDENT DESCRIPTION \u203a 2.2 INITIAL OFF-GASSING EVENT",
-        "csb-bio-lab-conyers.pdf \u203a Investigation Report \u203a EXECUTIVE SUMMARY",
-        "csb-bio-lab-conyers.pdf \u203a 2 INCIDENT DESCRIPTION \u203a 2.1 PRE-INCIDENT HURRICANE PREPAREDNESS"
+        "csb-bio-lab-conyers.pdf \u203a 2 INCIDENT DESCRIPTION \u203a 2.2 INITIAL OFF-GASSING EVENT",
+        "csb-bio-lab-conyers.pdf \u203a Investigation Report \u203a EXECUTIVE SUMMARY"
       ]
     },
     {
@@ -340,12 +340,12 @@
       "first_rank": 6,
       "gold_found_top10": 4,
       "gold_total": 6,
-      "latency_ms": 2442.7,
+      "latency_ms": 3347.1,
       "top_score": 6.3199,
       "top3": [
         "csb-bio-lab-conyers.pdf \u203a Investigation Report \u203a EXECUTIVE SUMMARY",
         "csb-bio-lab-conyers.pdf \u203a Investigation Report \u203a EXECUTIVE SUMMARY \u203a SAFETY ISSUES",
-        "csb-bio-lab-conyers.pdf \u203a 3 TECHNICAL ANALYSIS \u203a 3.1 IDENTIFYING THE INITIATING WATER SOURCE \u203a 3.1.2 SPRINKLER SYSTEM FAILURES AS WATER SOURCE \u203a 3.1.2.1 Corrosion Damage to the Sprinkle System"
+        "csb-bio-lab-conyers.pdf \u203a 4 SAFETY ISSUES \u203a 4.3 RISK MANAGEMENT AND OVERSIGHT \u203a KEY LESSON"
       ]
     },
     {
@@ -353,7 +353,7 @@
       "first_rank": 4,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 2953.1,
+      "latency_ms": 3281.5,
       "top_score": 5.579,
       "top3": [
         "csb-bio-lab-conyers.pdf \u203a 1 BACKGROUND \u203a 1.4 PREVIOUS INCIDENTS INVOLVING POOL-TREATMENT CHEMICALS \u203a PREVIOUS BIO-LAB INCIDENTS INVOLVING POOL-TREATMENT",
@@ -366,12 +366,12 @@
       "first_rank": 1,
       "gold_found_top10": 4,
       "gold_total": 9,
-      "latency_ms": 2822.5,
+      "latency_ms": 3353.1,
       "top_score": 0.9916,
       "top3": [
         "csb-bio-lab-conyers.pdf \u203a Investigation Report \u203a EXECUTIVE SUMMARY \u203a CAUSE",
         "csb-bio-lab-conyers.pdf \u203a Chemical Decomposition, Fires, and Toxic Gas Release",
-        "csb-bio-lab-conyers.pdf \u203a 3 TECHNICAL ANALYSIS \u203a 3.1 IDENTIFYING THE INITIATING WATER SOURCE \u203a 3.1.2 SPRINKLER SYSTEM FAILURES AS WATER SOURCE \u203a 3.1.2.4 Recent Sprinkler System Component Failures"
+        "csb-bio-lab-conyers.pdf \u203a 5 CONCLUSIONS \u203a 5.1 FINDINGS"
       ]
     },
     {
@@ -379,7 +379,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 2,
-      "latency_ms": 2996.4,
+      "latency_ms": 3240.3,
       "top_score": -2.6006,
       "top3": [
         "csb-incident-reports-vol4.pdf \u203a 12. PBF Energy \u203a February 1, 2025 \u203a Incident Summary",
@@ -392,7 +392,7 @@
       "first_rank": 2,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 2853.9,
+      "latency_ms": 3627.5,
       "top_score": -0.6081,
       "top3": [
         "csb-bio-lab-conyers.pdf \u203a Investigation Report \u203a EXECUTIVE SUMMARY",
@@ -405,7 +405,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 0,
-      "latency_ms": 3014.9,
+      "latency_ms": 3393.5,
       "top_score": 0.5094,
       "top3": [
         "bsee-mp64-panel-report.pdf \u203a EXECUTIVE SUMMARY",
@@ -418,7 +418,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 0,
-      "latency_ms": 2962.4,
+      "latency_ms": 3577.8,
       "top_score": 4.3706,
       "top3": [
         "csb-incident-reports-vol4.pdf \u203a 6. Marathon \u203a February 21, 2022 \u203a Incident Summary",
@@ -431,7 +431,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 2,
-      "latency_ms": 2826.1,
+      "latency_ms": 3424.9,
       "top_score": 6.4933,
       "top3": [
         "bsee-mp64-panel-report.pdf \u203a BSEE INVESTIGATION \u203a OPERATION PLANNING",
@@ -444,7 +444,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 0,
-      "latency_ms": 2958.6,
+      "latency_ms": 3318.7,
       "top_score": -7.8926,
       "top3": [
         "csb-incident-reports-vol4.pdf \u203a 12. PBF Energy \u203a February 1, 2025 \u203a Incident Summary",

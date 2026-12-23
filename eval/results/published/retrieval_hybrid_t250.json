@@ -1,7 +1,8 @@
 {
   "kind": "retrieval",
   "name": "hybrid_t250",
-  "created_at": "2026-12-17T11:41:35+00:00",
+  "corpus": "synthetic",
+  "created_at": "2026-12-22T13:52:58+00:00",
   "config": {
     "name": "hybrid_t250",
     "mode": "hybrid",
@@ -23,7 +24,8 @@
     "path": "eval/retrieval_cases.jsonl",
     "sha256": "d5d8c6d2c1fa57c8",
     "answerable": 50,
-    "unanswerable": 10
+    "unanswerable": 10,
+    "known_limitations": 0
   },
   "metrics": {
     "n": 50,
@@ -92,9 +94,9 @@
     }
   },
   "latency": {
-    "mean_ms": 210.9,
-    "p50_ms": 157.8,
-    "p95_ms": 465.5
+    "mean_ms": 154.2,
+    "p50_ms": 121.3,
+    "p95_ms": 406.4
   },
   "score_separation": {
     "answerable_mean_top_score": 0.032,
@@ -108,7 +110,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 1386.0,
+      "latency_ms": 344.3,
       "top_score": 0.0323,
       "top3": [
         "sp-01_hot_work_procedure.pdf \u203a Hot Work Procedure (SP-01)",
@@ -121,7 +123,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 326.5,
+      "latency_ms": 112.6,
       "top_score": 0.0328,
       "top3": [
         "sp-01_hot_work_procedure.pdf \u203a Hot Work Procedure (SP-01)",
@@ -134,7 +136,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 465.5,
+      "latency_ms": 96.8,
       "top_score": 0.0325,
       "top3": [
         "sp-01_hot_work_procedure.pdf \u203a Hot Work Procedure (SP-01)",
@@ -147,7 +149,7 @@
       "first_rank": 7,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 152.2,
+      "latency_ms": 105.0,
       "top_score": 0.0328,
       "top3": [
         "ir-0015_simops.txt \u203a Incident Investigation Report IR-0015",
@@ -160,7 +162,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 369.3,
+      "latency_ms": 134.3,
       "top_score": 0.0328,
       "top3": [
         "sp-01_hot_work_procedure.pdf \u203a Hot Work Procedure (SP-01)",
@@ -173,7 +175,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 195.7,
+      "latency_ms": 132.0,
       "top_score": 0.0325,
       "top3": [
         "sp-02_confined_space_entry_procedure.docx \u203a Confined Space Entry Procedure (SP-02)",
@@ -186,7 +188,7 @@
       "first_rank": 2,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 220.4,
+      "latency_ms": 166.7,
       "top_score": 0.0325,
       "top3": [
         "ir-0043_confined_space.pdf \u203a Incident Investigation Report IR-0043",
@@ -199,7 +201,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 1,
-      "latency_ms": 320.1,
+      "latency_ms": 195.3,
       "top_score": 0.0313,
       "top3": [
         "ir-0037_mechanical_maintenance.docx \u203a Incident Investigation Report IR-0037",
@@ -212,7 +214,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 244.4,
+      "latency_ms": 129.9,
       "top_score": 0.0328,
       "top3": [
         "sp-02_confined_space_entry_procedure.docx \u203a Confined Space Entry Procedure (SP-02)",
@@ -225,7 +227,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 191.0,
+      "latency_ms": 89.5,
       "top_score": 0.0315,
       "top3": [
         "sp-02_confined_space_entry_procedure.docx \u203a Confined Space Entry Procedure (SP-02)",
@@ -238,7 +240,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 496.5,
+      "latency_ms": 134.3,
       "top_score": 0.0318,
       "top3": [
         "sp-03_energy_isolation_and_lockout_tagout.pdf \u203a Energy Isolation and Lockout/Tagout (LOTO) Procedure (SP-03)",
@@ -251,7 +253,7 @@
       "first_rank": 5,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 344.9,
+      "latency_ms": 135.3,
       "top_score": 0.0305,
       "top3": [
         "sp-03_energy_isolation_and_lockout_tagout.pdf \u203a Energy Isolation and Lockout/Tagout (LOTO) Procedure (SP-03)",
@@ -264,7 +266,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 219.3,
+      "latency_ms": 110.0,
       "top_score": 0.0318,
       "top3": [
         "sp-03_energy_isolation_and_lockout_tagout.pdf \u203a Energy Isolation and Lockout/Tagout (LOTO) Procedure (SP-03)",
@@ -277,7 +279,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 121.6,
+      "latency_ms": 123.2,
       "top_score": 0.0328,
       "top3": [
         "sp-03_energy_isolation_and_lockout_tagout.pdf \u203a Energy Isolation and Lockout/Tagout (LOTO) Procedure (SP-03)",
@@ -290,7 +292,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 106.5,
+      "latency_ms": 113.2,
       "top_score": 0.0328,
       "top3": [
         "sp-04_working_at_height_procedure.docx \u203a Working at Height Procedure (SP-04)",
@@ -303,7 +305,7 @@
       "first_rank": 4,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 72.2,
+      "latency_ms": 84.9,
       "top_score": 0.032,
       "top3": [
         "nm-0004_work_at_height.txt \u203a Near Miss Report NM-0004",
@@ -316,7 +318,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 63.4,
+      "latency_ms": 84.7,
       "top_score": 0.0313,
       "top3": [
         "sp-04_working_at_height_procedure.docx \u203a Working at Height Procedure (SP-04)",
@@ -329,7 +331,7 @@
       "first_rank": 2,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 71.2,
+      "latency_ms": 94.0,
       "top_score": 0.0325,
       "top3": [
         "incident_log.csv \u203a IL-0019",
@@ -342,7 +344,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 185.4,
+      "latency_ms": 131.8,
       "top_score": 0.0328,
       "top3": [
         "sp-05_lifting_operations_procedure.txt \u203a Lifting Operations Procedure (SP-05)",
@@ -355,7 +357,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 85.3,
+      "latency_ms": 87.9,
       "top_score": 0.0325,
       "top3": [
         "sp-05_lifting_operations_procedure.txt \u203a Lifting Operations Procedure (SP-05)",
@@ -368,7 +370,7 @@
       "first_rank": 6,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 62.9,
+      "latency_ms": 81.6,
       "top_score": 0.027,
       "top3": [
         "nm-0012_lifting.pdf \u203a Near Miss Report NM-0012",
@@ -381,7 +383,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 87.4,
+      "latency_ms": 78.2,
       "top_score": 0.0328,
       "top3": [
         "sp-05_lifting_operations_procedure.txt \u203a Lifting Operations Procedure (SP-05)",
@@ -394,7 +396,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 164.9,
+      "latency_ms": 114.5,
       "top_score": 0.0325,
       "top3": [
         "sp-06_gas_testing_procedure.pdf \u203a Gas Testing Procedure (SP-06)",
@@ -407,7 +409,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 114.4,
+      "latency_ms": 132.8,
       "top_score": 0.0325,
       "top3": [
         "sp-06_gas_testing_procedure.pdf \u203a Gas Testing Procedure (SP-06)",
@@ -420,7 +422,7 @@
       "first_rank": 2,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 117.6,
+      "latency_ms": 131.7,
       "top_score": 0.0325,
       "top3": [
         "sp-02_confined_space_entry_procedure.docx \u203a Confined Space Entry Procedure (SP-02)",
@@ -433,7 +435,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 136.7,
+      "latency_ms": 118.1,
       "top_score": 0.0325,
       "top3": [
         "sp-06_gas_testing_procedure.pdf \u203a Gas Testing Procedure (SP-06)",
@@ -446,7 +448,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 157.9,
+      "latency_ms": 70.7,
       "top_score": 0.0328,
       "top3": [
         "sp-07_chemical_handling_and_transfer_procedure.docx \u203a Chemical Handling and Transfer Procedure (SP-07)",
@@ -459,7 +461,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 1,
-      "latency_ms": 226.9,
+      "latency_ms": 87.8,
       "top_score": 0.0295,
       "top3": [
         "ir-0003_chemical_handling.docx \u203a Incident Investigation Report IR-0003",
@@ -472,7 +474,7 @@
       "first_rank": 5,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 193.0,
+      "latency_ms": 91.6,
       "top_score": 0.0305,
       "top3": [
         "nm-0015_chemical_handling.txt \u203a Near Miss Report NM-0015",
@@ -485,7 +487,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 171.3,
+      "latency_ms": 100.4,
       "top_score": 0.0328,
       "top3": [
         "sp-08_excavation_and_ground_disturbance_procedure.txt \u203a Excavation and Ground Disturbance Procedure (SP-08)",
@@ -498,7 +500,7 @@
       "first_rank": 8,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 220.7,
+      "latency_ms": 119.4,
       "top_score": 0.0315,
       "top3": [
         "ir-0009_gas_release.docx \u203a Incident Investigation Report IR-0009",
@@ -511,7 +513,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 82.8,
+      "latency_ms": 98.5,
       "top_score": 0.0325,
       "top3": [
         "sp-08_excavation_and_ground_disturbance_procedure.txt \u203a Excavation and Ground Disturbance Procedure (SP-08)",
@@ -524,8 +526,8 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 403.0,
-      "top_score": 0.0323,
+      "latency_ms": 283.8,
+      "top_score": 0.0325,
       "top3": [
         "ptw-hw-2025-0412.pdf \u203a Hot Work Permit PTW-HW-2025-0412 (example)",
         "sp-01_hot_work_procedure.pdf \u203a Hot Work Procedure (SP-01)",
@@ -537,7 +539,7 @@
       "first_rank": 2,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 157.7,
+      "latency_ms": 163.3,
       "top_score": 0.0318,
       "top3": [
         "incident_log.csv \u203a IR-0011",
@@ -550,7 +552,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 135.1,
+      "latency_ms": 149.4,
       "top_score": 0.0325,
       "top3": [
         "eic-2025-0077.docx \u203a Electrical Isolation Certificate EIC-2025-0077 (example)",
@@ -563,7 +565,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 99.1,
+      "latency_ms": 176.7,
       "top_score": 0.0328,
       "top3": [
         "jsa_01.docx \u203a Job Safety Analysis: Replace Mechanical Seal on Pump P-101",
@@ -576,7 +578,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 347.1,
+      "latency_ms": 340.5,
       "top_score": 0.0328,
       "top3": [
         "ir-0001_hot_work.docx \u203a Incident Investigation Report IR-0001",
@@ -589,7 +591,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 108.9,
+      "latency_ms": 125.9,
       "top_score": 0.0325,
       "top3": [
         "ir-0004_electrical_isolation.pdf \u203a Incident Investigation Report IR-0004",
@@ -602,7 +604,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 306.0,
+      "latency_ms": 417.1,
       "top_score": 0.0328,
       "top3": [
         "ir-0005_lifting.pdf \u203a Incident Investigation Report IR-0005",
@@ -615,7 +617,7 @@
       "first_rank": 4,
       "gold_found_top10": 2,
       "gold_total": 2,
-      "latency_ms": 254.4,
+      "latency_ms": 493.7,
       "top_score": 0.0323,
       "top3": [
         "incident_log.csv \u203a IR-0010",
@@ -628,7 +630,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 79.1,
+      "latency_ms": 416.2,
       "top_score": 0.0325,
       "top3": [
         "ir-0016_fire.docx \u203a Incident Investigation Report IR-0016",
@@ -641,7 +643,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 152.2,
+      "latency_ms": 327.5,
       "top_score": 0.0328,
       "top3": [
         "ir-0017_gas_release.txt \u203a Incident Investigation Report IR-0017",
@@ -654,7 +656,7 @@
       "first_rank": 3,
       "gold_found_top10": 1,
       "gold_total": 2,
-      "latency_ms": 476.2,
+      "latency_ms": 406.4,
       "top_score": 0.0323,
       "top3": [
         "incident_log.csv \u203a IL-0026",
@@ -667,12 +669,12 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 140.5,
+      "latency_ms": 99.1,
       "top_score": 0.0328,
       "top3": [
         "ir-0040_gas_release.txt \u203a Incident Investigation Report IR-0040",
-        "ir-0009_gas_release.docx \u203a Incident Investigation Report IR-0009",
-        "ir-0040_gas_release.txt \u203a Incident Investigation Report IR-0040"
+        "ir-0031_gas_release.pdf \u203a Incident Investigation Report IR-0031",
+        "ir-0009_gas_release.docx \u203a Incident Investigation Report IR-0009"
       ]
     },
     {
@@ -680,7 +682,7 @@
       "first_rank": 5,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 124.3,
+      "latency_ms": 95.4,
       "top_score": 0.0325,
       "top3": [
         "incident_log.csv \u203a IL-0029",
@@ -693,7 +695,7 @@
       "first_rank": 1,
       "gold_found_top10": 2,
       "gold_total": 2,
-      "latency_ms": 222.1,
+      "latency_ms": 172.8,
       "top_score": 0.0325,
       "top3": [
         "nm-0016_electrical_isolation.pdf \u203a Near Miss Report NM-0016",
@@ -706,7 +708,7 @@
       "first_rank": 1,
       "gold_found_top10": 2,
       "gold_total": 2,
-      "latency_ms": 154.3,
+      "latency_ms": 153.6,
       "top_score": 0.0325,
       "top3": [
         "nm-0014_electrical_isolation.pdf \u203a Near Miss Report NM-0014",
@@ -719,7 +721,7 @@
       "first_rank": 1,
       "gold_found_top10": 2,
       "gold_total": 2,
-      "latency_ms": 291.4,
+      "latency_ms": 249.4,
       "top_score": 0.0325,
       "top3": [
         "nm-0013_hot_work.docx \u203a Near Miss Report NM-0013",
@@ -732,7 +734,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 195.0,
+      "latency_ms": 131.0,
       "top_score": 0.0325,
       "top3": [
         "incident_log.csv \u203a IL-0007",
@@ -745,7 +747,7 @@
       "first_rank": 1,
       "gold_found_top10": 1,
       "gold_total": 1,
-      "latency_ms": 134.6,
+      "latency_ms": 103.9,
       "top_score": 0.0307,
       "top3": [
         "corrective_actions.csv \u203a CA-0010",
@@ -758,7 +760,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 0,
-      "latency_ms": 91.5,
+      "latency_ms": 96.7,
       "top_score": 0.0311,
       "top3": [
         "ir-0026_electrical_isolation.txt \u203a Incident Investigation Report IR-0026",
@@ -771,12 +773,12 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 0,
-      "latency_ms": 73.5,
-      "top_score": 0.0318,
+      "latency_ms": 83.3,
+      "top_score": 0.0323,
       "top3": [
         "ir-0010_hot_work.txt \u203a Incident Investigation Report IR-0010",
         "ir-0001_hot_work.docx \u203a Incident Investigation Report IR-0001",
-        "ir-0027_work_at_height.pdf \u203a Incident Investigation Report IR-0027"
+        "ir-0038_simops.pdf \u203a Incident Investigation Report IR-0038"
       ]
     },
     {
@@ -784,7 +786,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 0,
-      "latency_ms": 103.1,
+      "latency_ms": 97.8,
       "top_score": 0.0315,
       "top3": [
         "sp-03_energy_isolation_and_lockout_tagout.pdf \u203a Energy Isolation and Lockout/Tagout (LOTO) Procedure (SP-03)",
@@ -797,7 +799,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 0,
-      "latency_ms": 144.8,
+      "latency_ms": 82.3,
       "top_score": 0.0328,
       "top3": [
         "jsa_04.docx \u203a Job Safety Analysis: Scaffold Erection at Flare Header",
@@ -810,7 +812,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 0,
-      "latency_ms": 197.9,
+      "latency_ms": 135.1,
       "top_score": 0.0299,
       "top3": [
         "ir-0043_confined_space.pdf \u203a Incident Investigation Report IR-0043",
@@ -823,7 +825,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 0,
-      "latency_ms": 145.8,
+      "latency_ms": 131.4,
       "top_score": 0.0323,
       "top3": [
         "jsa_01.docx \u203a Job Safety Analysis: Replace Mechanical Seal on Pump P-101",
@@ -836,7 +838,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 0,
-      "latency_ms": 83.7,
+      "latency_ms": 86.3,
       "top_score": 0.0328,
       "top3": [
         "ir-0032_environmental_spill.pdf \u203a Incident Investigation Report IR-0032",
@@ -849,7 +851,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 0,
-      "latency_ms": 90.3,
+      "latency_ms": 80.4,
       "top_score": 0.0164,
       "top3": [
         "ir-0025_chemical_handling.pdf \u203a Incident Investigation Report IR-0025",
@@ -862,7 +864,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 0,
-      "latency_ms": 177.1,
+      "latency_ms": 209.2,
       "top_score": 0.0323,
       "top3": [
         "sp-01_hot_work_procedure.pdf \u203a Hot Work Procedure (SP-01)",
@@ -875,7 +877,7 @@
       "first_rank": null,
       "gold_found_top10": 0,
       "gold_total": 0,
-      "latency_ms": 392.4,
+      "latency_ms": 110.1,
       "top_score": 0.0294,
       "top3": [
         "ir-0012_chemical_handling.docx \u203a Incident Investigation Report IR-0012",

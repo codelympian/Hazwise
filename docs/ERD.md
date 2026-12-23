@@ -21,6 +21,7 @@ erDiagram
     organizations ||--o{ documents : owns
     users |o--o{ documents : uploaded
     documents ||--o{ document_chunks : "split into"
+    document_chunks ||--o{ chunk_windows : "searched by"
 
     documents {
         uuid id PK
@@ -62,12 +63,24 @@ erDiagram
         tsvector tsv "GENERATED from header+body, GIN index"
         jsonb metadata
     }
+
+    chunk_windows {
+        uuid id PK
+        uuid org_id FK
+        uuid chunk_id FK "with org_id, CASCADE"
+        int window_index "unique with chunk_id"
+        smallint version "splitter version; 0 = copy made by migration 0014"
+        text text "file name, section and about 110 tokens"
+        vector embedding "vector(384), HNSW cosine index"
+        text embedding_model
+    }
 ```
 
 **Choices to note**
 - **Metadata lives twice, on purpose.** `documents.metadata` (JSONB) is the source of truth for every field and its provenance. The five fields the retrieval filters need (doc_type, site, incident_date, category, severity) are also promoted to real indexed columns, so filtering is plain SQL rather than JSON digging.
 - **Chunks don't copy the filter fields.** Retrieval joins `document_chunks → documents` on `document_id` and filters on the document's columns. At this scale (~100 documents, a few thousand chunks) the join is cheap, and nothing can drift out of sync.
 - **`tsv` is a generated column** (`to_tsvector('english', header || ' ' || body)`), so keyword search can never fall out of step with the text. Glossary expansion happens on the *query* side.
+- **`chunk_windows` holds derived data** (ADR-093). Search compares the question with these short pieces and ranks a chunk by its best one; the assistant still reads and cites the chunk. The table can be rebuilt from the chunks at any time with `make embed-windows`. Its foreign key includes `org_id`, so Postgres refuses a window whose organization differs from its chunk's.
 - **`sha256` unique per org** gives a clear "already uploaded" error instead of silent duplicates.
 
 ---
@@ -399,5 +412,6 @@ erDiagram
 | 5 | `sites`, `incidents`, `incident_sources`, `incident_extractions`, `corrective_actions` |
 | 6 | `activities`, `hazards`, `activity_hazards`, `safety_controls`, `risk_rules`, `risk_matrix_config`; GIN indexes on incident codes |
 | 7 | `job_assessments`, `job_activities`, `risk_findings`, `finding_evidence` |
+| After 9 | `chunk_windows` (migration 0014, ADR-093) |
 
 One migration per phase keeps each one small and reviewable.

@@ -5284,6 +5284,17 @@
       },
       "SearchHitOut": {
         "properties": {
+          "bm25_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bm25 Rank"
+          },
           "body": {
             "title": "Body",
             "type": "string"
@@ -5393,6 +5404,7 @@
           "page_end",
           "vector_rank",
           "keyword_rank",
+          "bm25_rank",
           "rrf_score",
           "rerank_score"
         ],
@@ -5420,7 +5432,9 @@
               "vector",
               "keyword",
               "hybrid",
-              "hybrid_rerank"
+              "hybrid_rerank",
+              "hybrid_windows",
+              "hybrid_windows_rerank"
             ],
             "title": "Mode",
             "type": "string"
@@ -9700,7 +9714,9 @@
                     "vector",
                     "keyword",
                     "hybrid",
-                    "hybrid_rerank"
+                    "hybrid_rerank",
+                    "hybrid_windows",
+                    "hybrid_windows_rerank"
                   ],
                   "type": "string"
                 },

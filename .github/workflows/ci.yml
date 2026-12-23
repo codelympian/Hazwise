@@ -81,8 +81,8 @@ jobs:
       - name: Tests
         run: uv run pytest
 
-      # Builds the eval index from the committed corpus and fails if hybrid retrieval
-      # quality drops below the floor (same value as EVAL_FAST_FLOOR in the Makefile).
+      # Builds the eval index from the committed corpus and fails if the default
+      # retrieval's quality drops below the floor (same value as EVAL_FAST_FLOOR in the Makefile).
       - name: Fast retrieval eval (regression floor)
         env:
           EVAL_DATABASE_URL: postgresql+asyncpg://hazwise:ci-only-password@localhost:5432/hazwise_eval

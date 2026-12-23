@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import replace
 from datetime import date
 from typing import Annotated
 
@@ -16,7 +17,7 @@ from app.embeddings.fastembed_provider import get_embedding_provider
 from app.retrieval.rerank import get_reranker
 from app.retrieval.search import PgVectorSearcher
 from app.retrieval.service import Retriever, config_from_settings
-from app.retrieval.types import RetrievalFilters, RetrievalMode
+from app.retrieval.types import RERANKED_MODES, RetrievalFilters, RetrievalMode
 from app.schemas.errors import error_responses
 
 router = APIRouter(prefix="/search", tags=["search"], responses=error_responses(401, 403))
@@ -34,6 +35,7 @@ class SearchHitOut(BaseModel):
     page_end: int | None
     vector_rank: int | None
     keyword_rank: int | None
+    bm25_rank: int | None
     rrf_score: float | None
     rerank_score: float | None
 
@@ -64,10 +66,9 @@ async def search(
     limit: Annotated[int, Query(ge=1, le=50)] = 8,
 ) -> SearchOut:
     """Hybrid retrieval over the caller's own documents, with per-stage ranks for inspection."""
-    config = config_from_settings(settings)
-    config = type(config)(**{**config.__dict__, "mode": mode or config.mode, "top_n": limit})
+    config = replace(config_from_settings(settings, mode), top_n=limit)
     try:
-        reranker = get_reranker() if config.mode == "hybrid_rerank" else None
+        reranker = get_reranker() if config.mode in RERANKED_MODES else None
         searcher = PgVectorSearcher(get_embedding_provider(), settings.hnsw_ef_search)
         retriever = Retriever(session, ctx, searcher, reranker, config)
     except ModelNotAvailableError as exc:

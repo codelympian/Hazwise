@@ -3,7 +3,7 @@
 from app.db.models.assessment import FindingEvidence, JobActivity, JobAssessment, RiskFinding
 from app.db.models.audit import AuditLog
 from app.db.models.conversation import Conversation, Feedback, Message
-from app.db.models.document import Document, DocumentChunk
+from app.db.models.document import ChunkWindow, Document, DocumentChunk
 from app.db.models.incident import (
     CorrectiveAction,
     Incident,
@@ -26,6 +26,7 @@ __all__ = [
     "Activity",
     "ActivityHazard",
     "AuditLog",
+    "ChunkWindow",
     "Conversation",
     "CorrectiveAction",
     "Document",

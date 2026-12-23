@@ -1,0 +1,378 @@
+{
+  "kind": "retrieval",
+  "name": "real_heldout_windows_rerank12",
+  "corpus": "real",
+  "created_at": "2026-12-22T13:42:28+00:00",
+  "config": {
+    "name": "windows_rerank12",
+    "mode": "hybrid_windows_rerank",
+    "query_expansion": true,
+    "rerank_candidates": 12,
+    "rerank_max_tokens": 256,
+    "chunk_target_tokens": 400,
+    "chunk_overlap_ratio": 0.12,
+    "top_k": 10,
+    "candidates_per_search": 30,
+    "max_per_document": 3,
+    "rrf_k": 60,
+    "embedding_model": "BAAI/bge-small-en-v1.5@aa8f8b060edb",
+    "reranker_model": "Xenova/ms-marco-MiniLM-L-6-v2@a09144355ade",
+    "index_fingerprint": "31f9bd6fbc28b0d5",
+    "index_chunks": 353
+  },
+  "dataset": {
+    "path": "eval/real/heldout_cases.jsonl",
+    "sha256": "66d179aa463d87cf",
+    "answerable": 23,
+    "unanswerable": 0,
+    "known_limitations": 0
+  },
+  "metrics": {
+    "n": 23,
+    "recall@5": 0.833,
+    "hit@5": 0.913,
+    "recall@10": 0.865,
+    "hit@10": 0.957,
+    "mrr@10": 0.714
+  },
+  "by_tag": {
+    "procedure": {
+      "n": 0
+    },
+    "permit": {
+      "n": 0
+    },
+    "jsa": {
+      "n": 0
+    },
+    "incident": {
+      "n": 23,
+      "recall@5": 0.833,
+      "hit@5": 0.913,
+      "recall@10": 0.865,
+      "hit@10": 0.957,
+      "mrr@10": 0.714
+    },
+    "log": {
+      "n": 0
+    },
+    "jargon": {
+      "n": 0
+    },
+    "paraphrase": {
+      "n": 0
+    }
+  },
+  "latency": {
+    "mean_ms": 1284.6,
+    "p50_ms": 1279.8,
+    "p95_ms": 1536.3
+  },
+  "score_separation": {
+    "answerable_mean_top_score": 5.067,
+    "answerable_min_top_score": -4.463,
+    "unanswerable_mean_top_score": null,
+    "unanswerable_max_top_score": null
+  },
+  "per_query": [
+    {
+      "id": "real-h01",
+      "first_rank": 1,
+      "gold_found_top10": 1,
+      "gold_total": 1,
+      "latency_ms": 1149.3,
+      "top_score": 4.6807,
+      "top3": [
+        "bsee-mp64-panel-report.pdf \u203a BSEE INVESTIGATION \u203a TIMELINE OF EVENTS",
+        "bsee-mp64-panel-report.pdf \u203a EXECUTIVE SUMMARY",
+        "bsee-mp64-panel-report.pdf \u203a EXECUTIVE SUMMARY"
+      ]
+    },
+    {
+      "id": "real-h02",
+      "first_rank": 1,
+      "gold_found_top10": 2,
+      "gold_total": 2,
+      "latency_ms": 943.5,
+      "top_score": 3.5714,
+      "top3": [
+        "bsee-mp64-panel-report.pdf \u203a CONCLUSIONS",
+        "bsee-mp64-panel-report.pdf \u203a PANEL REPORT",
+        "bsee-mp64-panel-report.pdf \u203a EXECUTIVE SUMMARY"
+      ]
+    },
+    {
+      "id": "real-h03",
+      "first_rank": 1,
+      "gold_found_top10": 1,
+      "gold_total": 1,
+      "latency_ms": 1532.3,
+      "top_score": 3.701,
+      "top3": [
+        "bsee-mp64-panel-report.pdf \u203a BSEE INVESTIGATION \u203a OPERATION PLANNING",
+        "bsee-mp64-panel-report.pdf \u203a BSEE INVESTIGATION \u203a EQUIPMENT",
+        "bsee-mp64-panel-report.pdf \u203a BSEE INVESTIGATION \u203a EQUIPMENT"
+      ]
+    },
+    {
+      "id": "real-h04",
+      "first_rank": 2,
+      "gold_found_top10": 1,
+      "gold_total": 1,
+      "latency_ms": 1421.0,
+      "top_score": -0.667,
+      "top3": [
+        "bsee-mp64-panel-report.pdf \u203a EXECUTIVE SUMMARY",
+        "bsee-mp64-panel-report.pdf \u203a BSEE INVESTIGATION \u203a OTHER CONSIDERATIONS",
+        "bsee-mp64-panel-report.pdf \u203a INTRODUCTION \u203a AUTHORITY"
+      ]
+    },
+    {
+      "id": "real-h05",
+      "first_rank": 2,
+      "gold_found_top10": 1,
+      "gold_total": 1,
+      "latency_ms": 1396.5,
+      "top_score": 7.5975,
+      "top3": [
+        "csb-incident-reports-vol4.pdf \u203a 2. Eastman \u203a November 29, 2020 \u203a Incident Summary",
+        "csb-incident-reports-vol4.pdf \u203a VOLUME: 4",
+        "csb-incident-reports-vol4.pdf \u203a 2. Eastman \u203a November 29, 2020 \u203a Incident Summary"
+      ]
+    },
+    {
+      "id": "real-h06",
+      "first_rank": 2,
+      "gold_found_top10": 1,
+      "gold_total": 1,
+      "latency_ms": 1335.5,
+      "top_score": 0.9584,
+      "top3": [
+        "csb-incident-reports-vol4.pdf \u203a 3. Phillips 66 \u203a March 22, 2021 \u203a Incident Summary",
+        "csb-incident-reports-vol4.pdf \u203a 3. Phillips 66 \u203a March 22, 2021 \u203a Incident Summary",
+        "csb-incident-reports-vol4.pdf \u203a 3. Phillips 66 \u203a March 22, 2021 \u203a Incident Summary"
+      ]
+    },
+    {
+      "id": "real-h07",
+      "first_rank": 1,
+      "gold_found_top10": 1,
+      "gold_total": 1,
+      "latency_ms": 1536.3,
+      "top_score": 6.0723,
+      "top3": [
+        "csb-incident-reports-vol4.pdf \u203a 4. AdvanSix \u203a December 20, 2021 \u203a Incident Summary",
+        "csb-incident-reports-vol4.pdf \u203a 4. AdvanSix \u203a December 20, 2021 \u203a Incident Summary",
+        "csb-incident-reports-vol4.pdf \u203a VOLUME: 4"
+      ]
+    },
+    {
+      "id": "real-h08",
+      "first_rank": 1,
+      "gold_found_top10": 1,
+      "gold_total": 1,
+      "latency_ms": 1180.0,
+      "top_score": 5.5181,
+      "top3": [
+        "csb-incident-reports-vol4.pdf \u203a 8. Atalco \u203a February 6, 2023 \u203a Incident Summary",
+        "csb-incident-reports-vol4.pdf \u203a VOLUME: 4",
+        "csb-bio-lab-conyers.pdf \u203a 4 SAFETY ISSUES \u203a 4.2 IDENTIFICATION OF STORAGE HAZARDS \u203a ERT Response"
+      ]
+    },
+    {
+      "id": "real-h09",
+      "first_rank": 1,
+      "gold_found_top10": 1,
+      "gold_total": 1,
+      "latency_ms": 1339.1,
+      "top_score": 3.3276,
+      "top3": [
+        "csb-incident-reports-vol4.pdf \u203a 9. SABIC \u203a December 10, 2023 \u203a Incident Summary",
+        "csb-incident-reports-vol4.pdf \u203a 9. SABIC \u203a December 10, 2023 \u203a Incident Summary",
+        "csb-incident-reports-vol4.pdf \u203a VOLUME: 4"
+      ]
+    },
+    {
+      "id": "real-h10",
+      "first_rank": 1,
+      "gold_found_top10": 1,
+      "gold_total": 1,
+      "latency_ms": 1183.2,
+      "top_score": 8.2443,
+      "top3": [
+        "csb-incident-reports-vol4.pdf \u203a 12. PBF Energy \u203a February 1, 2025 \u203a Incident Summary",
+        "csb-incident-reports-vol4.pdf \u203a 12. PBF Energy \u203a February 1, 2025 \u203a Incident Summary",
+        "csb-incident-reports-vol4.pdf \u203a 3. Phillips 66 \u203a March 22, 2021 \u203a Incident Summary"
+      ]
+    },
+    {
+      "id": "real-h11",
+      "first_rank": 1,
+      "gold_found_top10": 1,
+      "gold_total": 1,
+      "latency_ms": 1312.8,
+      "top_score": 5.4329,
+      "top3": [
+        "csb-incident-reports-vol4.pdf \u203a 13. Olin \u203a May 20, 2025 \u203a Incident Summary",
+        "csb-incident-reports-vol4.pdf \u203a 4. AdvanSix \u203a December 20, 2021 \u203a Incident Summary",
+        "csb-incident-reports-vol4.pdf \u203a 13. Olin \u203a May 20, 2025 \u203a Incident Summary"
+      ]
+    },
+    {
+      "id": "real-h12",
+      "first_rank": null,
+      "gold_found_top10": 0,
+      "gold_total": 1,
+      "latency_ms": 1203.2,
+      "top_score": 9.7941,
+      "top3": [
+        "csb-bio-lab-conyers.pdf \u203a Investigation Report \u203a EXECUTIVE SUMMARY",
+        "csb-bio-lab-conyers.pdf \u203a 1 BACKGROUND \u203a 1.3 PLANT 12STORAGE WAREHOUSE \u203a 1.3.5 INVENTORY AND STORAGE CONFIGURATION",
+        "csb-bio-lab-conyers.pdf \u203a 5 CONCLUSIONS \u203a 5.1 FINDINGS"
+      ]
+    },
+    {
+      "id": "real-h13",
+      "first_rank": 1,
+      "gold_found_top10": 1,
+      "gold_total": 1,
+      "latency_ms": 1060.3,
+      "top_score": 7.5626,
+      "top3": [
+        "csb-bio-lab-conyers.pdf \u203a 1 BACKGROUND \u203a 1.3 PLANT 12STORAGE WAREHOUSE \u203a 1.3.4 SUPER SACKS",
+        "csb-bio-lab-conyers.pdf \u203a 1 BACKGROUND \u203a 1.3 PLANT 12STORAGE WAREHOUSE \u203a 1.3.4 SUPER SACKS",
+        "csb-bio-lab-conyers.pdf \u203a 3 TECHNICAL ANALYSIS \u203a 3.3 INCIDENT PROGRESSION"
+      ]
+    },
+    {
+      "id": "real-h14",
+      "first_rank": 6,
+      "gold_found_top10": 1,
+      "gold_total": 2,
+      "latency_ms": 1279.8,
+      "top_score": 6.9176,
+      "top3": [
+        "csb-bio-lab-conyers.pdf \u203a 4 SAFETY ISSUES \u203a 4.2 IDENTIFICATION OF STORAGE HAZARDS \u203a KEY LESSON",
+        "csb-bio-lab-conyers.pdf \u203a 5 CONCLUSIONS \u203a 5.1 FINDINGS",
+        "csb-bio-lab-conyers.pdf \u203a 4 SAFETY ISSUES \u203a 4.2 IDENTIFICATION OF STORAGE HAZARDS \u203a 4.2.2 STORAGE QUANTITY REQUIREMENTS"
+      ]
+    },
+    {
+      "id": "real-h15",
+      "first_rank": 3,
+      "gold_found_top10": 1,
+      "gold_total": 1,
+      "latency_ms": 1203.0,
+      "top_score": 7.1254,
+      "top3": [
+        "csb-bio-lab-conyers.pdf \u203a 1 BACKGROUND",
+        "csb-bio-lab-conyers.pdf \u203a 1 BACKGROUND",
+        "csb-bio-lab-conyers.pdf \u203a 1 BACKGROUND \u203a 1.4 PREVIOUS INCIDENTS INVOLVING POOL-TREATMENT CHEMICALS \u203a PREVIOUS BIO-LAB INCIDENTS INVOLVING POOL-TREATMENT"
+      ]
+    },
+    {
+      "id": "real-h16",
+      "first_rank": 1,
+      "gold_found_top10": 1,
+      "gold_total": 1,
+      "latency_ms": 1109.0,
+      "top_score": 8.2544,
+      "top3": [
+        "csb-bio-lab-conyers.pdf \u203a 1 BACKGROUND \u203a 1.6 DESCRIPTION OF SURROUNDING AREA",
+        "csb-bio-lab-conyers.pdf \u203a 1 BACKGROUND",
+        "csb-bio-lab-conyers.pdf \u203a 7 KEY LESSONS FOR THE INDUSTRY \u203a APPENDIX C\u2014DESCRIPTION OF SURROUNDING AREA"
+      ]
+    },
+    {
+      "id": "real-h17",
+      "first_rank": 1,
+      "gold_found_top10": 1,
+      "gold_total": 1,
+      "latency_ms": 1104.9,
+      "top_score": 2.933,
+      "top3": [
+        "csb-bio-lab-conyers.pdf \u203a 3 TECHNICAL ANALYSIS \u203a 3.1 IDENTIFYING THE INITIATING WATER SOURCE \u203a 3.1.2 SPRINKLER SYSTEM FAILURES AS WATER SOURCE",
+        "csb-bio-lab-conyers.pdf \u203a 4 SAFETY ISSUES \u203a 4.2 IDENTIFICATION OF STORAGE HAZARDS \u203a Storage Warehouse*",
+        "csb-bio-lab-conyers.pdf \u203a 5 CONCLUSIONS \u203a 5.1 FINDINGS"
+      ]
+    },
+    {
+      "id": "real-h18",
+      "first_rank": 1,
+      "gold_found_top10": 1,
+      "gold_total": 1,
+      "latency_ms": 1431.2,
+      "top_score": 8.4478,
+      "top3": [
+        "csb-bio-lab-conyers.pdf \u203a 4 SAFETY ISSUES \u203a 4.1 RUN TO FAILURE \u203a Plant 12 Storage Warehouse",
+        "csb-bio-lab-conyers.pdf \u203a 3 TECHNICAL ANALYSIS \u203a 3.1 IDENTIFYING THE INITIATING WATER SOURCE \u203a 3.1.2 SPRINKLER SYSTEM FAILURES AS WATER SOURCE \u203a 3.1.2.1 Corrosion Damage to the Sprinkle System",
+        "csb-bio-lab-conyers.pdf \u203a 3 TECHNICAL ANALYSIS \u203a 3.1 IDENTIFYING THE INITIATING WATER SOURCE \u203a 3.1.2 SPRINKLER SYSTEM FAILURES AS WATER SOURCE \u203a 3.1.2.2 Sprinkler Corrosion Deficiency Observations"
+      ]
+    },
+    {
+      "id": "real-h19",
+      "first_rank": 1,
+      "gold_found_top10": 2,
+      "gold_total": 2,
+      "latency_ms": 1451.7,
+      "top_score": 8.0809,
+      "top3": [
+        "csb-bio-lab-conyers.pdf \u203a 4 SAFETY ISSUES \u203a 4.1 RUN TO FAILURE \u203a Plant 12 Storage Warehouse",
+        "csb-bio-lab-conyers.pdf \u203a 3 TECHNICAL ANALYSIS \u203a 3.1 IDENTIFYING THE INITIATING WATER SOURCE \u203a 3.1.2 SPRINKLER SYSTEM FAILURES AS WATER SOURCE \u203a 3.1.2.3 Sprinkler System Failure Frequency",
+        "csb-bio-lab-conyers.pdf \u203a 4 SAFETY ISSUES \u203a 4.3 RISK MANAGEMENT AND OVERSIGHT \u203a Fire Protection System Deficiencies"
+      ]
+    },
+    {
+      "id": "real-h20",
+      "first_rank": 4,
+      "gold_found_top10": 1,
+      "gold_total": 1,
+      "latency_ms": 1532.1,
+      "top_score": 5.005,
+      "top3": [
+        "csb-bio-lab-conyers.pdf \u203a 4 SAFETY ISSUES \u203a 4.3 RISK MANAGEMENT AND OVERSIGHT \u203a Learning from Previous Incidents",
+        "csb-bio-lab-conyers.pdf \u203a 4 SAFETY ISSUES \u203a 4.2 IDENTIFICATION OF STORAGE HAZARDS \u203a KEY LESSON",
+        "csb-bio-lab-conyers.pdf \u203a 4 SAFETY ISSUES \u203a 4.5 OSHAPSM AND EPARMPCOVERAGE OF REACTIVE HAZARDS \u203a Incident Investigation"
+      ]
+    },
+    {
+      "id": "real-h21",
+      "first_rank": 2,
+      "gold_found_top10": 1,
+      "gold_total": 2,
+      "latency_ms": 1738.9,
+      "top_score": 2.4169,
+      "top3": [
+        "csb-bio-lab-conyers.pdf \u203a 2 INCIDENT DESCRIPTION \u203a 2.5 IMPACTS AND CONSEQUENCES OF INCIDENT \u203a IMPACTS TO SURROUNDING COMMUNITY",
+        "csb-incident-reports-vol4.pdf \u203a 13. Olin \u203a May 20, 2025 \u203a Incident Summary",
+        "csb-bio-lab-conyers.pdf \u203a 2 INCIDENT DESCRIPTION \u203a 2.5 IMPACTS AND CONSEQUENCES OF INCIDENT \u203a IMPACTS TO SURROUNDING COMMUNITY"
+      ]
+    },
+    {
+      "id": "real-h22",
+      "first_rank": 3,
+      "gold_found_top10": 2,
+      "gold_total": 4,
+      "latency_ms": 1030.0,
+      "top_score": 6.0394,
+      "top3": [
+        "csb-incident-reports-vol4.pdf \u203a 13. Olin \u203a May 20, 2025 \u203a Incident Summary",
+        "csb-incident-reports-vol4.pdf \u203a 12. PBF Energy \u203a February 1, 2025 \u203a Incident Summary",
+        "csb-incident-reports-vol4.pdf \u203a 12. PBF Energy \u203a February 1, 2025 \u203a Incident Summary"
+      ]
+    },
+    {
+      "id": "real-h23",
+      "first_rank": 3,
+      "gold_found_top10": 2,
+      "gold_total": 5,
+      "latency_ms": 1071.4,
+      "top_score": -4.4629,
+      "top3": [
+        "csb-bio-lab-conyers.pdf \u203a 4 SAFETY ISSUES \u203a 4.1 RUN TO FAILURE",
+        "csb-bio-lab-conyers.pdf \u203a 4 SAFETY ISSUES \u203a 4.3 RISK MANAGEMENT AND OVERSIGHT \u203a Learning from Previous Incidents",
+        "csb-bio-lab-conyers.pdf \u203a Investigation Report \u203a EXECUTIVE SUMMARY"
+      ]
+    }
+  ]
+}
