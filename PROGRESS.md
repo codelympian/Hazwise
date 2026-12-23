@@ -1,6 +1,6 @@
 # PROGRESS
 
-_Last updated: 2026-12-22_
+_Last updated: 2026-12-23_
 
 ## Current phase
 **Phases 1-9 complete. Phase 10 (stretch) is optional, one item at a time, and starts only when the owner asks (SPEC §13, Phase 10).** Phase 9 approved 2026-12-12 (PR #9). Before the repository is published: run the full claude-security:claude-security scan on `main` (it needs a session with Dynamic workflows enabled) and fix what it finds in a follow-up PR; then record the demo video and add its link to the README.
@@ -75,7 +75,7 @@ The owner tested the app on three real public PDFs (BSEE MP64 panel report, CSB 
 - [x] Checked unchanged: every link, path, image, make target and setting in the README exists; 82-file corpus and 78 Kestrel files are right. The DEMO VIDEO comment and the License section are untouched.
 
 
-## After Phase 9: Ranking gaps Q7, Q18 and Q19 (owner's goal, branch feat/ranking-gaps)
+## After Phase 9: Ranking gaps Q7, Q18 and Q19 (owner's goal, PR #41, merged 2026-12-23 as dd0e275)
 - [x] Owner's limit: up to 2 s more per question. Four options were measured on 23 real, 23 held-out and 50 synthetic questions; owner chose "windows plus rerank" (ADR-093).
 - [x] New default `hybrid_windows_rerank`: vector search over ~110-token windows of each chunk (`chunk_windows`, migration 0014), the existing keyword search, and BM25 in SQL, fused by RRF; then a local rerank of the top 12 on each chunk's best window. The per-document cap no longer applies to a report the question names.
 - [x] Results: an answer passage among the 8 sources for 17 → 22 of 23 real, 20 → 22 of 23 held-out and 48 → 50 of 50 synthetic questions. Q7, Q18 and Q19 rank 2nd, 4th and 1st; no question lost its place. About 1.2 s per question on the real reports (0.1 s before). Q15 still misses.
