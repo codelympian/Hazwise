@@ -85,7 +85,7 @@ The assistant's 65-question results were measured before the current search rank
 
 Haiku answers at about a sixteenth of the cost with similar grounding. The judge and the answers both vary from run to run, so a gap this small isn't a clear difference. For extraction, both models get every fact right, but Sonnet's summaries describe the event where Haiku's often copy the report's one-line summary. Hazwise uses Sonnet for answers, where declining correctly matters most, and Haiku for extraction, where the facts are what gets reviewed.
 
-> **Caveat:** the corpus and questions are synthetic and templated, and the same author wrote the rules, synonyms and test cases, so these numbers are likely optimistic compared with real HSE documents. The real-report rows show how far: on the 23 real questions, hybrid retrieval puts at least one gold passage in the top 10 for 0.783 of them (Hit@10), but finds only 0.616 of all gold passages (Recall@10) ([ADR-084](docs/DECISIONS.md)).
+> **Caveat:** the corpus and questions are synthetic and templated, and the same author wrote the rules, synonyms and test cases, so these numbers are likely optimistic compared with real HSE documents. The real-report rows show how far: on the 23 real questions, search puts at least one gold passage in the top 10 for 0.957 of them (Hit@10), but finds only 0.778 of all gold passages (Recall@10), against 1.000 on the synthetic questions ([ADR-093](docs/DECISIONS.md)).
 
 ## What real documents broke
 
